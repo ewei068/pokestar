@@ -25,13 +25,6 @@ files, evidence, remaining work and the next action in the owning document.
   tab, open another and verify both the saved result and the replacement view.
   Request findings first. Repair accepted defects and rerun affected checks.
 
-For Web Parity, match established Discord behavior on this for-fun bot.
-Check the [technical debt log](../technical-debt.md) before treating an existing
-gap as a new requirement. Record what you find and proceed with the feature
-at the existing level of reliability. Raise severe inherited problems with the
-maintainer before taking on a broader fix. Preserve the established
-authorization boundaries and correct regressions introduced by the web change.
-
 For unfamiliar disciplines identify the professional criteria and evidence
 before building. Check a representative sample in context before repeating it.
 Get a specialist check where a consequential question exceeds current expertise.
@@ -130,6 +123,13 @@ context. Keep the maintainer focused on product decisions.
 - Use Wayfinder when the user chooses a persistent map of unresolved decisions.
   Its issue operations are in [issue-tracker.md](issue-tracker.md). Hand settled
   decisions to a CE plan; keep a single owner for each stage.
+
+For Web Parity, match established Discord behavior on this for-fun bot.
+Check the [technical debt log](../technical-debt.md) before treating an existing
+gap as a new requirement. Record what you find and proceed with the feature
+at the existing level of reliability. Raise severe inherited problems with the
+maintainer before taking on a broader fix. Preserve the established
+authorization boundaries and correct regressions introduced by the web change.
 
 Personal skills are optional and are not vendored here. Explicitly select an
 older general review/debug/prototype skill if its behavior is desired; otherwise

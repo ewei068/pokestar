@@ -12,6 +12,11 @@ For interface copy, battle narration or error wording, read its
 [Copy voice](../docs/web-ui-style-guide.md#copy-voice) section and linked approved
 review before editing. It owns the author's voice and copy source boundaries.
 
+For examples see [Equipment](src/upgrades/EquipmentFeature.tsx) and
+[its panel](src/upgrades/EquipmentPanel.tsx). Use the
+[batch guide](../docs/web-ui-style-guide.md#design-as-features-are-built)
+for the full review process.
+
 For battlefield layout, floating HUDs, sprite anchoring or event labels, also
 read [`docs/arena-design-guide.md`](../docs/arena-design-guide.md).
 
@@ -44,8 +49,3 @@ step. Reopen only material departures or unresolved product decisions.
   See [battle audio](../docs/battle-audio.md) and [move timing](../docs/battle-move-audio-guide.md).
   Retain editable sources and settings. Identify any unobserved playback or
   device behavior separately from verified results.
-
-For examples see [Equipment](src/upgrades/EquipmentFeature.tsx) and
-[its panel](src/upgrades/EquipmentPanel.tsx). Use the
-[batch guide](../docs/web-ui-style-guide.md#design-as-features-are-built)
-for the full review process.

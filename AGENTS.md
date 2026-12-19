@@ -14,10 +14,6 @@ expected work is missing, locate its checkout with `git worktree list`
 before proceeding. Keep the checkpoint current at meaningful boundaries
 and decide when to [refresh context](docs/agents/workflow.md#refreshing-context).
 
-For a fresh session without another active task, start at the
-[web parity checkpoint](docs/efforts/web-parity.md#resume-here) and proceed
-with the next authorized action in the same turn.
-
 ## Read for the task
 
 - Web-battler planning, implementation, debugging or review: read
@@ -30,6 +26,10 @@ with the next authorized action in the same turn.
   [src/battle/README.md](src/battle/README.md).
 - Local setup and production operations: [runbook.md](runbook.md) and
   [web/README.md](web/README.md). Use environment templates to discover settings.
+
+For a fresh session without another active task, start at the
+[web parity checkpoint](docs/efforts/web-parity.md#resume-here) and proceed
+with the next authorized action in the same turn.
 
 ## Web parity scope
 
