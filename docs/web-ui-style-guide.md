@@ -106,25 +106,41 @@ after visiting Pokémon to edit the party.
 
 ## Design as features are built
 
-Before implementing each affected screen in the first playable slice, inspect
-its real data, actions and states, then make a small editable Jewel preview at
-desktop and phone widths. Include relevant loading, empty, error and pending
-states, plus realistic long labels. Present it to the maintainer and wait for
-design feedback/approval before implementing that screen's first production
-version. This includes straightforward lists and settings; an affected section
-is enough. The accepted shell does not need another whole-site review.
+Review related player journeys together. This replaces the 2026-10-30
+screen-by-screen approval rule. Aim for one navigable batch (often three to
+six related interactions) that the maintainer can try in a single sitting.
+Keep implementation changes independently testable.
 
-Backend discovery and independently useful service work may continue while
-feedback is pending. After implementation, verify the production screen at
-desktop and phone widths. Material departures return for feedback; routine
-implementation choices remain autonomous. Apply this review to profile/resources,
-collection/detail, party/presets, NPC selection and receipts as each is reached.
-This is the maintainer's 2026-10-30 direction, superseding the earlier exception
-for straightforward screens.
+1. Inspect real Discord behavior, data, shared controls and the closest approved
+   screen. Build one recommended editable Jewel study. Offer alternatives only
+   for a consequential unresolved choice. Reuse established patterns directly
+   for routine changes.
+2. Critique and repair the whole flow before requesting attention. Follow the
+   [UI checks](#review-a-ui-change), including realistic labels and failure
+   states. Give one working entry point, a short path to try, simulation limits
+   and grouped decisions. Continue independent authorized work while waiting.
+3. Get feedback on the batch before its first production UI. Apply clear
+   feedback across the batch and proceed through authorized implementation
+   without another routine approval. Reopen only material departures or
+   unresolved product decisions. Verify production on desktop and phone.
+   Preserve approved examples and promote recurring preferences here.
 
-Extract only repeated tokens/components these screens demonstrate. Keep pending,
-failed and unknown outcomes distinct. Studies establish presentation, not gameplay
-or reward rules, and remain proposals until reviewed.
+### Before showing a design
+
+- Remove panels, subtitles and footers that repeat visible information. Keep
+  costs, consequences and quantities near the action (for example, “Owned”).
+  Move detailed mechanics into optional help while keeping decision-critical
+  odds and risks discoverable before spending.
+- Let players select a visible row directly with a keyboard-accessible equivalent.
+  Distinguish selection from spending. Avoid duplicate review for reversible
+  actions with a clear preview. Preserve confirmation for consequential actions
+  and where the entry point lacks a preview.
+- Show recognizable item art and useful stat labels. Preserve familiar Discord
+  conventions such as `+2 → ???` for unknown rerolls. Check sibling tabs,
+  Back behavior and destination URLs in context.
+- Compare with [Item & nature](design/nature-held-items/README.md) and
+  [Equipment](design/equipment/README.md). Keep pending, failed and uncertain
+  outcomes distinct. A study cannot establish gameplay or reward rules.
 
 ## Design decisions
 

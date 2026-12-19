@@ -1,7 +1,15 @@
 # Web parity: roadmap and session coordination
 
-Updated 2026-10-30, America/Los_Angeles. Current stage: **Navigation and working
-visual direction selected; bounded operation discovery and first-slice planning.**
+## Resume here
+
+Use the latest [verified milestone](web-battler.md) and the active
+worktree to resume the approved release. Check for local work in other
+checkouts before treating a missing study or feature as unstarted.
+See [how to continue](#continuing-across-sessions).
+
+## Roadmap background
+
+The following planning snapshot is from 2026-10-30.
 The [coverage audit](web-parity-coverage.md) records the inspected checkout,
 individual assessments, issue reuse, work groups and reconciliation receipt.
 No runtime behavior was changed by the audit or ticket publication. The
@@ -9,7 +17,7 @@ No runtime behavior was changed by the audit or ticket publication. The
 priorities, G23 split and read-back checks; it supersedes the earlier recommendations
 and review checkpoints retained below.
 
-## Current design checkpoint — 2026-10-30
+## Historical design checkpoint — 2026-10-30
 
 Selected main tabs: Play, Pokémon, Catch, Rewards, More. Play is the default;
 Bag is beside resources and Settings a cog. The maintainer selected Dusk Arcade's
@@ -325,13 +333,34 @@ authorized by the user. The audit does not need production mutations to finish.
 
 ## Continuing across sessions
 
-Start each session from the current phase or selected issue, inspect the checkout
-and current evidence, and choose one bounded deliverable. At the end, update the
-owning artifact with completed work, verification limits, open decisions and the
-next concrete action. Once tickets exist, link the relevant plan and evidence
-from the ticket instead of copying the full roadmap into its body.
+Use the same active agent as coordinator. A plain “continue” resumes the
+approved scope. It does not approve a proposal, expand scope or authorize
+publication, merging or deployment.
 
-Repository documents must be committed and made available on the next checkout
-before another worktree can rely on them. Until then, continue in this checkout
-or explicitly transfer the local changes. No background monitoring or automatic
-cross-chat orchestration is established by this document.
+1. Read the short checkpoint above, the latest user direction and relevant
+   [milestone](web-battler.md). Check branch, status including untracked files,
+   recent commits and the relevant diff. Check the linked issue/PR when needed.
+   If interrupted, recover partial work from the tree and run the smallest
+   check that establishes where to resume. Prefer observed state over stale notes.
+   If a local study is missing, locate its worktree before rebuilding it.
+2. Finish in-flight work first. When done, follow the maintainer's sequence,
+   otherwise select the highest-priority unblocked agent task in the approved
+   [GitHub queue](../agents/issue-tracker.md) using the `web-release` label.
+   Check dependencies, ownership, open PRs and acceptance evidence. An open
+   issue may already be implemented in the stack. If offline, continue known
+   local work and flag any unverified queue decision.
+3. Work through authorized steps without waiting at routine boundaries. If
+   review is pending, restore the preview and give one short path to try.
+   Continue independent authorized work without accumulating more batches
+   awaiting attention. If blocked, record the specific decision or missing
+   evidence and what can proceed. Never infer approval from silence.
+4. Replace the checkpoint when accepting feedback or changing scope, at
+   meaningful milestones, before long verification runs and when pausing.
+   Keep it to one screen. Include scope, current stage,
+   branch/local artifacts, evidence and gaps, any decision needed and the next
+   executable step. Link details in their owning documents. When reporting back,
+   lead with what changed, what to try and what happens next.
+
+This is an on-demand workflow. Another checkout needs the checkpoint and
+any local artifacts transferred or committed before it can rely on them.
+There is no background worker or scheduled restart.
