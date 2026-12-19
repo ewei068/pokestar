@@ -5,13 +5,22 @@ backend uses discord.js, MongoDB and JavaScript typed with JSDoc/checkJs.
 The backend owns identity, battle rules and durable state; both surfaces use
 the shared battle service.
 
+## Resuming work
+
+On “continue”, follow the active conversation and the latest relevant
+checkpoint. Check the branch, local files and verification evidence first.
+For web parity use `docs/efforts/web-parity.md` where available. If the
+expected work is missing, locate its checkout with `git worktree list`
+before proceeding. Keep the checkpoint current at meaningful boundaries
+and decide when to [refresh context](docs/agents/workflow.md#refreshing-context).
+
 ## Read for the task
 
 - Web-battler planning, implementation, debugging or review: read
-  [docs/efforts/web-battler.md](docs/efforts/web-battler.md) first. It indexes
-  accepted decisions, contracts, verification and remaining work. Update it at
+  [docs/efforts/web-battler.md](docs/efforts/web-battler.md) first for relevant
+  milestones, accepted decisions, contracts and verification. Update it at
   meaningful milestones, keeping observed results separate from proposals.
-- Browser UI: also read [web/AGENTS.md](web/AGENTS.md) for visual, copy and
+- Browser UI, including navigation studies and prototypes: also read [web/AGENTS.md](web/AGENTS.md) for visual, copy and
   presentation ownership rules.
 - Backend structure: [src/README.md](src/README.md). Engine/data changes:
   [src/battle/README.md](src/battle/README.md).
@@ -51,14 +60,32 @@ the shared battle service.
 
 ## Skills and work tracking
 
+Keep design sign-off for new UI. Once implementation is authorized, plan
+internally as useful and proceed through verification without asking for
+plan approval. Write a plan only for future reference, delegation or an
+independent check, unless explicitly requested. Avoid interactive planning
+menus on implementation requests.
+
+On “continue” and each change of stage, identify the next task first, then
+apply the [model guidance](docs/agents/workflow.md#choosing-a-model) yourself.
+For new visual studies, animation, VFX or sound design, delegate the creative
+work to `presentation_designer` by default when available, unless already
+using the recommended model and effort or working as the assigned designer.
+Keep routine edits local. Delegate other bounded tasks when specialist
+judgment, independent review or context savings justify the cost. Choose
+the role and effort where supported, including for unfamiliar domains.
+Ask the maintainer about product tradeoffs, not model selection.
+
 Repository skills live in `.agents/skills/`; `.cursor/skills` is a compatibility
 link to the same files. Read the matching skill for battle data, Jest helpers,
 Deact, commands, Pokémon configuration or Discord verification.
 
-Compound Engineering is the default general workflow when installed. Personal
-grilling, codebase-design, improve-codebase-architecture and Wayfinder remain
-optional tools; [workflow guidance](docs/agents/workflow.md) defines their scope.
-Missing plugins do not prevent following the repository's contracts directly.
+Use the [risk-based workflow](docs/agents/workflow.md). Handle routine work
+directly. Prefer Compound Engineering (CE) when a general workflow is useful.
+Keep one owner per stage and reserve independent review for concrete risks.
+Personal grilling, codebase-design, improve-codebase-architecture and Wayfinder
+remain optional tools. Missing plugins do not prevent following the repository's
+contracts directly.
 
 project_tracker: github
 
