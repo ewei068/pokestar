@@ -10,8 +10,8 @@ Pokestar-specific behavior.
 The active agent coordinates the task. Keep ordinary planning internal and
 continue through authorized implementation, verification and repair. Ask
 together about consequential decisions that evidence cannot settle. Continue
-independent work while waiting. Use the [parity checkpoint](../efforts/web-parity.md#resume-here)
-for cross-session progress instead of starting a handoff workflow by default.
+independent work while waiting. Keep a short checkpoint with decisions,
+files, evidence, remaining work and the next action in the owning document.
 
 - **Routine** (copy, spacing, established controls). Inspect the change directly
   and run affected checks. Use one read-only pass in context if a built-in
@@ -41,13 +41,13 @@ pipeline only on request or when specific risks need the additional coverage.
 
 ## Design and implementation decisions
 
-Keep [design review](../web-ui-style-guide.md#design-as-features-are-built)
+Keep [design review](../../web/AGENTS.md#design-review)
 for new UI. “Go ahead and implement” on a presented design authorizes that
 design with the stated feedback. Continue through planning, implementation,
 verification and repair. Ask about unresolved product choices or scope changes
 only when they affect the outcome. Respect explicit plan-only requests.
 
-Use plan-work for the assessment. Skip interactive ce-plan on implementation
+Use plan-work when available. Skip interactive ce-plan on implementation
 requests because its handoff menu waits for input. Write the minimum useful
 plan only if it helps a later session resume, coordinates workers or gives an
 independent reviewer a decision to check. Prefer the checkpoint or an existing

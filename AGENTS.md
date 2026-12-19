@@ -7,13 +7,16 @@ the shared battle service.
 
 ## Resuming work
 
-On “continue”, follow the active conversation first. For web parity, or a
-fresh session in this checkout with no other active task, start at the
-[web parity checkpoint](docs/efforts/web-parity.md#resume-here). Reconcile
-it with the worktree and proceed with the next authorized action in the same
-turn. Keep that checkpoint current at meaningful boundaries. Decide when
-to [refresh context](docs/agents/workflow.md#refreshing-context) without
-asking the maintainer to manage chat length.
+On “continue”, follow the active conversation and the latest relevant
+checkpoint. Check the branch, local files and verification evidence first.
+For web parity use `docs/efforts/web-parity.md` where available. If the
+expected work is missing, locate its checkout with `git worktree list`
+before proceeding. Keep the checkpoint current at meaningful boundaries
+and decide when to [refresh context](docs/agents/workflow.md#refreshing-context).
+
+For a fresh session without another active task, start at the
+[web parity checkpoint](docs/efforts/web-parity.md#resume-here) and proceed
+with the next authorized action in the same turn.
 
 ## Read for the task
 
