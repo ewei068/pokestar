@@ -73,6 +73,7 @@ const {
 const { renderBattle } = require("../battle/discord/durableBattleMessages");
 const { buildNpcBattle } = require("./npcBattle");
 
+const { getParticipantGrants, recordBattleRewards } = require("../battle/service/battleCompletionNotices");
 const { yieldToEventLoop } = require("../battle/service/simulateAutoBattle");
 
 /**
@@ -122,12 +123,12 @@ const getCanUserAutoBattle = async (user, cost) => {
  * Applies battle completion effects and returns the reward summary.
  * Call once for a completed battle.
  * @param {Battle} battle
- * @param {{ strict?: boolean }=} options
+ * @param {{ strict?: boolean, grants?: import("../battle/service/battleCompletionNotices").BattleGrants }=} options
  * @returns {Promise<string>}
  */
 const processBattleCompletionRewards = async (
   battle,
-  { strict = false } = {},
+  { strict = false, grants } = {},
 ) => {
   if (strict && (battle.winCallback || battle.loseCallback)) {
     throw new Error("Callback-backed completion needs a durable mode handler");
@@ -272,6 +273,10 @@ const processBattleCompletionRewards = async (
             throw new Error(`Failed to grant trainer rewards to ${user.id}`);
           }
 
+          if (grants) {
+            recordBattleRewards(grants, user.id, { ...allRewards, money: (allRewards.money || 0) + moneyReward });
+          }
+
           const levelUps = [];
           // add pokemon rewards
           for (const pokemon of Object.values(battle.allPokemon).filter(
@@ -308,6 +313,14 @@ const processBattleCompletionRewards = async (
             const newLevel = trainResult.data.level;
 
             if (newLevel > oldLevel) {
+              if (grants) getParticipantGrants(grants, user.id).levelUps.push({
+                id: pokemon.id,
+                name: dbPokemon.data.name,
+                speciesId: dbPokemon.data.speciesId,
+                shiny: Boolean(dbPokemon.data.shiny),
+                fromLevel: oldLevel,
+                toLevel: newLevel,
+              });
               levelUps.push({
                 pokemonName: dbPokemon.data.name,
                 oldLevel,
@@ -1008,11 +1021,16 @@ const applyDurableTowerCompletion = async (battle, mode) => {
   battle.rewards = { ...towerData.rewards };
 };
 
-const processDurableBattleCompletion = async (battle, record) => {
+/**
+ * @param {Battle} battle
+ * @param {{mode: any}} record
+ * @param {import("../battle/service/battleCompletionNotices").BattleGrants=} grants
+ */
+const processDurableBattleCompletion = async (battle, record, grants) => {
   if (record.mode.type === "tower") {
     await applyDurableTowerCompletion(battle, record.mode);
   }
-  return processBattleCompletionRewards(battle, { strict: true });
+  return processBattleCompletionRewards(battle, { strict: true, grants });
 };
 
 const onBattleTowerAccept = async ({ stateId = null, user = null } = {}) => {

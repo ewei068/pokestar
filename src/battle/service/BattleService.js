@@ -4,6 +4,8 @@ const { chooseNpcAction } = require("../../utils/battleUtils");
 const { logger } = require("../../log");
 const { simulateAutoBattle } = require("./simulateAutoBattle");
 
+const COMPLETION_NOTICE_MS = 2 * 60 * 1000;
+
 /**
  * Surface-neutral battle reads and actions. Authorization belongs here, not
  * in Discord component handlers or a future HTTP route.
@@ -19,13 +21,15 @@ class BattleService {
       autoCharge = null,
       autoAction = chooseNpcAction,
       maxAutoActions = 300,
-      yieldAuto,
+      yieldAuto = undefined,
     } = {},
   ) {
     this.store = store;
     this.maxNpcActions = maxNpcActions;
     this.npcAction = npcAction;
     this.onCompleted = onCompleted;
+    /** @type {Map<string, import("./battleCompletionNotices").BattleGrants>} */
+    this.completionGrants = new Map();
     this.autoEligibility = autoEligibility;
     this.autoCharge = autoCharge;
     this.autoAction = autoAction;
@@ -254,15 +258,31 @@ class BattleService {
     return { accepted: true, duplicate: false };
   }
 
+  /**
+   * @param {string} battleId
+   * @param {string} userId
+   */
+  getCompletionGrants(battleId, userId) {
+    return this.completionGrants.get(battleId)?.get(userId);
+  }
+
   async settleCompletion(battleId) {
     if (!this.onCompleted) return;
     const claimId = randomUUID();
     if (!(await this.store.claimCompletion(battleId, claimId))) return;
     try {
       const record = await this.store.get(battleId);
-      const summary = await this.onCompleted(restoreBattle(record), record);
+      /** @type {import("./battleCompletionNotices").BattleGrants} */
+      const grants = new Map();
+      const summary = await this.onCompleted(restoreBattle(record), record, grants);
+      // A reader may see the applied marker as soon as MongoDB finishes the write.
+      if (grants.size) this.completionGrants.set(battleId, grants);
       await this.store.finishCompletion(battleId, claimId, { summary });
+      if (grants.size) {
+        setTimeout(() => this.completionGrants.delete(battleId), COMPLETION_NOTICE_MS).unref();
+      }
     } catch (error) {
+      this.completionGrants.delete(battleId);
       logger.error(`Battle ${battleId} completion requires review: ${error}`);
       await this.store.finishCompletion(battleId, claimId, {
         error: String(error),

@@ -16,6 +16,7 @@ const {
 } = require("../config/backpackConfig");
 const {
   dailyRewardChances,
+  pokemonRollRules,
   pokeballConfig,
   bannerConfig,
   MAX_PITY,
@@ -170,7 +171,7 @@ const generateRandomEquipments = (equipmentLevel = 1) => {
   return equipments;
 };
 
-const BASE_SHINY_CHANCE = process.env.STAGE === stageNames.ALPHA ? 2 : 1024;
+const BASE_SHINY_CHANCE = process.env.STAGE === stageNames.ALPHA ? 2 : pokemonRollRules.productionShinyDenominator;
 
 /**
  * @param {string} userId
@@ -198,23 +199,20 @@ const generateRandomPokemon = (
 ) => {
   const speciesData = pokemonConfig[pokemonId];
 
-  const ivs = drawUniform(0, 31, 6);
+  const { ivCount, maxIv, legendaryPerfectIvs } = pokemonRollRules;
+  const ivs = drawUniform(0, maxIv, ivCount);
   // if legendary, set 3 random IVs to 31
   if (speciesData.rarity === rarities.LEGENDARY || betterIvs) {
-    let indices = drawUniform(0, 5, 3);
+    let indices = drawUniform(0, ivCount - 1, legendaryPerfectIvs);
 
     // while dupes, reroll indices
     // TODO: make this better lol im lazy
-    while (
-      indices[0] === indices[1] ||
-      indices[0] === indices[2] ||
-      indices[1] === indices[2]
-    ) {
-      indices = drawUniform(0, 5, 3);
+    while (new Set(indices).size !== legendaryPerfectIvs) {
+      indices = drawUniform(0, ivCount - 1, legendaryPerfectIvs);
     }
 
     for (const index of indices) {
-      ivs[index] = 31;
+      ivs[index] = maxIv;
     }
   }
 
@@ -652,6 +650,7 @@ const buildBannerSend = async ({
 };
 
 module.exports = {
+  BASE_SHINY_CHANCE,
   drawDaily,
   generateRandomEquipments,
   giveNewPokemons,

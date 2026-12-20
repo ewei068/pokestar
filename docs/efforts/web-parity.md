@@ -2,10 +2,20 @@
 
 ## Resume here
 
-Use the latest [verified milestone](web-battler.md) and the active
-worktree to resume the approved release. Check for local work in other
-checkouts before treating a missing study or feature as unstarted.
-See [how to continue](#continuing-across-sessions).
+- **Goal** — Deliver the approved [web release](web-parity-tickets.md) in
+  playable journeys. Keep later parity-only tickets separate.
+- **Now** — [#236 Battle reward notifications](https://github.com/ewei068/pokestar/issues/236)
+  is implemented locally. It uses the same 3.2-second queue as quest claims,
+  with separate Pokémon level-up notices and one failure message. See the
+  [design and verification notes](../design/battle-receipt/README.md).
+- **Where** — The designated worktree is on `codex/web-catch` with local
+  Catch, Crafting, Bag, Rewards, and battle notification changes. Keep the
+  verified localhost OAuth setup.
+- **Next on “continue”** — Check for battle notification feedback in
+  [local Play](http://localhost:5173/#play), then resume the release queue.
+
+[How to continue](#continuing-across-sessions) · [Release branches](#release-branch-workflow--2026-10-29)
+· [Milestones and verification](web-battler.md)
 
 ## Roadmap background
 

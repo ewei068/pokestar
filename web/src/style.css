@@ -1,4 +1,7 @@
 @import "./ui.css";
+@import "./components/reward-list.css";
+@import "./components/toast-feed.css";
+@import "./rewards/rewards.css";
 
 :root {
   --system-bar-height: 0px;

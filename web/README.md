@@ -298,3 +298,12 @@ adds Pokémon; it skips existing files (`--force` re-encodes them, adding their
 full size to Git history). It needs `ffmpeg` on `PATH` or in `FFMPEG`. Custom
 species must be mapped to a real cry in `src/battles/audio/crySpecies.json`;
 `npm test` fails when a configured species has no cry.
+
+### Catch recovery
+
+Web Catch uses the same save sequence as Discord and works on standalone
+MongoDB. The browser remembers unfinished requests per account. **Check result**
+uses the same request ID to retrieve a saved receipt. A request that already
+started will never spend again under that ID. If the save was interrupted and
+there is no receipt, check the collection before starting another catch.
+See the [known gap](../docs/technical-debt.md#catch-can-stop-between-debit-and-award).

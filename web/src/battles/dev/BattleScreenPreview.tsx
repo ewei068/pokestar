@@ -1,6 +1,7 @@
 /** Development-only stories render the production screen without HTTP or game writes. */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BattleScreen } from "../BattleScreen";
+import { BattleReceiptStudy } from "./BattleReceiptStudy";
 import { useBattleMusic } from "../audio/useBattleMusic";
 import { SettingsMenu } from "../../settings/AudioSettings";
 import { applyEventView } from '../results/events';
@@ -103,7 +104,7 @@ const StoryScreen = ({ story, studyPlaying, generation, excerptStart, playCue }:
   </>;
 };
 
-export const BattleScreenPreview = () => {
+const BattleStoryBrowser = () => {
   const [labSelection, setLabSelection] = useState(initialLabSelection);
   const [story, setStory] = useState(() => makeBattleStory(requestedStory, initialLabSelection));
   const [replayKey, setReplayKey] = useState(0);
@@ -201,3 +202,5 @@ export const BattleScreenPreview = () => {
       playCue={playStudyCue} />
   </div>;
 };
+
+export const BattleScreenPreview = requestedStory === "receipt" ? BattleReceiptStudy : BattleStoryBrowser;

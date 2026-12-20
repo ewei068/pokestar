@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Catch · Pokestar design study</title
+  ><link rel="icon" href="data:," /><link rel="stylesheet" href="/study.css" />
+  <body>
+    <header><b>✦ Pokestar</b></header>
+    <main id="app"></main>
+    <nav class="site-nav">Play　 Pokémon　 <b>Catch</b>　 Rewards　 More</nav>
+    <details class="review">
+      <summary>Design study</summary>
+      <label
+        >Outcome
+        <select id="outcome">
+          <option value="legendary">Legendary</option>
+          <option value="shiny">Shiny</option>
+          <option value="ordinary">Ordinary</option>
+          <option value="empty">No balls</option>
+          <option value="error">Catch failed</option>
+          <option value="unknown">Connection lost</option>
+        </select></label
+      ><label
+        >Reveal
+        <select id="variant">
+          <option>Random</option>
+          <option>Eclipse</option>
+          <option>Storm</option>
+          <option>Prism</option>
+        </select></label
+      >
+      <label><input id="sound" type="checkbox" /> Sound</label
+      ><button id="reset">Reset</button>
+      <p>Simulated catches. Reload resets results.</p>
+    </details>
+    <dialog id="roll" aria-label="Catch"></dialog>
+    <dialog id="inspect">
+      <button id="close">Close</button>
+      <div id="detail"></div>
+    </dialog>
+    <script type="module" src="/study.js"></script>
+  </body>
+</html>

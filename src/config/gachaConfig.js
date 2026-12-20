@@ -11,6 +11,13 @@ const { pokemonIdEnum } = require("../enums/pokemonEnums");
 const { celebiMythicConfig } = require("./mythicConfig");
 const { emojis } = require("../enums/emojis");
 
+const pokemonRollRules = Object.freeze({
+  ivCount: 6,
+  maxIv: 31,
+  legendaryPerfectIvs: 3,
+  productionShinyDenominator: 1024,
+});
+
 const dailyRewardChances = Object.freeze({
   [backpackItems.POKEBALL]: 0.7,
   [backpackItems.GREATBALL]: 0.25,
@@ -840,6 +847,7 @@ const voteRewardsConfigRaw = {
 const voteRewardsConfig = Object.freeze(voteRewardsConfigRaw);
 
 module.exports = {
+  pokemonRollRules,
   dailyRewardChances,
   pokeballConfig,
   bannerTypes,

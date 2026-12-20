@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
+import { RewardList } from "../components/RewardList";
 import { CollectionArtwork } from "../collection/CollectionArtwork";
 import { playHref, readPlayRoute } from "../navigation/routes";
 import type { BattleSummary } from "../battles/types";
-import type { DungeonEncounter, ModeReward, ModeSpecies, TowerFloor } from "../player/types";
+import type { DungeonEncounter, ModeSpecies, TowerFloor } from "../player/types";
 
 const imageSrc = (icon: string) => {
   const base = import.meta.env?.BASE_URL || "/";
@@ -16,16 +17,6 @@ export const towerResetLabel = (now = Date.now()) => {
   const days = Math.ceil((((Math.floor(now / fortnightMs) + 1) * fortnightMs) - now) / 86400000);
   return days <= 0 ? "Progress resets today." : `Progress resets in ${days} ${days === 1 ? "day" : "days"}.`;
 };
-
-const Rewards = ({ rewards, label }: { rewards: ModeReward[]; label: string }) => (
-  <section className="npc-rewards" aria-label={label}><header><h3>{label}</h3></header>
-    {rewards.map((reward, index) => <div className="npc-reward" key={index}>
-      {reward.kind === "money" ? <span aria-hidden="true">₽</span> : reward.icon ? <img src={imageSrc(reward.icon)} alt="" /> : <span aria-hidden="true">◆</span>}
-      <span>{reward.kind === "money" ? reward.label.replace("₽", "") : reward.quantity}</span>
-      <span>{reward.kind === "money" ? "Money" : reward.name}</span>
-    </div>)}
-  </section>
-);
 
 const Species = ({ species }: { species: ModeSpecies[] }) => (
   <ul className="npc-species" tabIndex={0} aria-label="Pokémon, scroll horizontally. Bosses are marked with a red border.">
@@ -64,7 +55,7 @@ export function DungeonPlay({ dungeons, selectedId, difficultyId, pending, canSt
         <button type="button" key={value.id} data-difficulty={value.id} aria-pressed={value.id === difficulty.id} disabled={pending} onClick={() => onSelect(dungeon.id, value.id)}>{value.name}</button>)}</div>
         <div className="npc-facts"><span>Levels {difficulty.minLevel}–{difficulty.maxLevel}</span></div>
         <h3>Pokémon</h3><Species species={difficulty.species} />
-        <Rewards rewards={difficulty.rewards} label="Reward" />
+        <RewardList rewards={difficulty.rewards} label="Reward" />
       </div>
       <footer className="npc-start-bar"><button type="button" className="primary-button" disabled={!canStart || pending} aria-busy={pending}
         onClick={() => { if (!pending) onStart(dungeon.id, difficulty.id); }}>{pending ? "Starting battle…" : "Start battle"}<span aria-hidden="true">⚔</span></button></footer>
@@ -109,7 +100,7 @@ export function TowerPlay({ floors, savedStage, selectedStage, battles, pending,
         <div className="npc-facts"><span>Levels {floor.minLevel}–{floor.maxLevel}</span><span>{flag}</span></div>
         {state === "locked" && <p className="npc-notice">Clear floor {savedStage + 1} first.</p>}
         <h3>Pokémon</h3><Species species={floor.species} />
-        <Rewards rewards={floor.rewards} label="Reward" />
+        <RewardList rewards={floor.rewards} label="Reward" />
       </div>
       <footer className="npc-start-bar">{continueHref ? <a className="primary-button" href={continueHref}>Continue<span aria-hidden="true">→</span></a> :
         <button type="button" className="primary-button" disabled={state !== "next" || !canStart || pending} aria-busy={pending}

@@ -1,0 +1,51 @@
+* { box-sizing: border-box }
+body { margin: 0; min-height: 100dvh; color: #fff4dc; background: linear-gradient(#191329c4, #191329e8), url(/landscape.webp) center/cover fixed; font: 16px "Trebuchet MS", sans-serif }
+.site-header, footer { display: flex; align-items: center; background: #292139f2; border: solid #907da8; border-width: 0 0 1px; min-height: 56px; padding: 0 max(16px, calc((100vw - 1100px)/2)); gap: 12px }
+.site-header { justify-content: space-between }
+.site-header strong, footer strong, #money { color: #efd183 }
+.site-header strong { font-size: 22px }
+main { max-width: 1132px; margin: auto; padding: 18px 16px 90px }
+h1 { margin: 4px 0 16px; font-size: clamp(25px, 4vw, 35px) }
+.workspace { display: grid; grid-template-columns: minmax(245px, 1fr) minmax(0, 1.6fr); gap: 14px; align-items: start }
+.panel { border: 1px solid #8a789c; border-radius: 10px; background: #2c2642f7; padding: 16px }
+button, select, input { font: inherit; border: 1px solid #8f7ea1; color: inherit; background: #423553; border-radius: 6px; min-height: 42px; padding: 7px 11px }
+button, summary, select { cursor: pointer }
+button:disabled { opacity: .56; cursor: default }
+:focus-visible { outline: 2px solid #ffdfa0; outline-offset: 2px }
+.catalog label { display: block; margin-bottom: 6px; color: #e6d6ed }
+.catalog input { width: 100%; margin-bottom: 10px }
+.recipes { display: grid; gap: 5px; max-height: min(56dvh, 465px); overflow-y: auto; padding: 3px }
+.recipes button, .material { display: grid; grid-template-columns: 33px minmax(0,1fr) auto; align-items: center; gap: 9px; text-align: left }
+.recipes button[aria-pressed="true"], .quantities button[aria-pressed="true"] { border-color: #edbe43; box-shadow: inset 0 0 0 1px #edbe4366 }
+img, .fallback { width: 31px; height: 31px; object-fit: contain; image-rendering: pixelated }
+.fallback { display: grid; place-items: center; color: #e4c882 }
+.identity { display: flex; align-items: center; gap: 12px }
+.identity img, .identity .fallback { width: 61px; height: 61px }
+.identity h2 { font-size: clamp(20px, 3vw, 32px); margin: 0 }
+.identity p, .description { color: #e6d6ed; margin: 5px 0 }
+.description { line-height: 1.45; margin: 10px 0 16px }
+.heading, .actions { display: flex; gap: 8px; align-items: center; justify-content: space-between }
+h3 { margin: 0; font-size: 17px; font-weight: normal }
+.quantities { display: flex; gap: 4px }
+.quantities button { min-width: 50px }
+.materials { margin: 10px 0 4px; border-top: 1px solid #756588 }
+.material { padding: 8px 0; border-bottom: 1px solid #756588 }
+.amount { text-align: right; font-variant-numeric: tabular-nums }
+.amount small { display: block; color: #ddcee7 }
+.short, .short small { color: #ffb5a8 }
+.actions p { margin: 8px 0; font-size: 14px; color: #e5d7ea }
+.actions button { flex: none }
+.primary { background: linear-gradient(135deg,#f2d27b,#dcae3a); border-color: #ffe3a0; color: #261d31; font-weight: bold; margin-top: 8px }
+.study { margin-top: 15px; font-size: 13px; color: #dbcce6 }
+.study[open] summary { margin-bottom: 6px }
+footer { position: fixed; bottom: 0; width: 100%; justify-content: space-evenly; border-width: 1px 0 0; font-size: 14px }
+.back { display: none }
+@media (max-width: 650px) {
+  .workspace { grid-template-columns: 1fr }
+  .workspace:not([data-view="detail"]) .detail, .workspace[data-view="detail"] .catalog { display: none }
+  .recipes { max-height: none }
+  .back { display: block; margin-bottom: 12px }
+  .panel { padding: 12px }
+  .material { font-size: 14px }
+  .actions { align-items: stretch; flex-direction: column }
+}

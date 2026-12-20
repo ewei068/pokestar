@@ -1,0 +1,88 @@
+.crafting-page > h1 { margin: 8px 0 15px; }
+.craft-entry { padding: 14px; }
+.craft-entry a { display: flex; gap: 10px; max-width: 280px; }
+.craft-entry a > span:first-of-type { flex: 1; }
+.craft-entry svg { width: 22px; height: 22px; color: #f5d98d; }
+.craft-workspace { display: grid; grid-template-columns: minmax(235px, 1fr) minmax(0, 1.6fr); align-items: start; gap: 14px; }
+.craft-catalog, .craft-detail { min-width: 0; padding: 14px; }
+.craft-catalog label { display: block; margin-bottom: 6px; }
+.craft-catalog input {
+  width: 100%;
+  min-height: 42px;
+  padding: 7px 10px;
+  margin-bottom: 9px;
+  color: inherit;
+  background: #433557;
+  border: 1px solid #9c8eb0;
+  border-radius: 5px;
+  font: inherit;
+}
+.craft-recipes {
+  display: grid;
+  gap: 5px;
+  max-height: min(54dvh, 500px);
+  overflow: auto;
+  padding: 4px;
+  scrollbar-color: #c2aed2 transparent;
+}
+.craft-recipes::-webkit-scrollbar { width: 8px; }
+.craft-recipes::-webkit-scrollbar-track { background: transparent; }
+.craft-recipes::-webkit-scrollbar-thumb { background: #a890b8; border-radius: 8px; }
+.craft-row, .craft-material {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.craft-row {
+  padding: 6px 8px;
+  min-height: 44px;
+  color: inherit;
+  border: 1px solid #80708f;
+  border-radius: 6px;
+  background: #3b314e;
+  text-decoration: none;
+}
+.craft-row[aria-current="true"] { border-color: #e6c25f; background: #4b3d56; }
+.craft-row:hover:not([aria-disabled="true"]) { background: #50405c; }
+.craft-row small { color: #e1d4e8; white-space: nowrap; }
+.craft-page :is(a, button, input):focus-visible { outline: 2px solid #ffdfa0; outline-offset: 2px; }
+.craft-page button:disabled { opacity: .52; }
+.craft-art, .craft-money-icon, .craft-money-icon svg {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.craft-money-icon { display: grid; place-items: center; color: #f5d98d; }
+.craft-money-icon svg { width: 25px; height: 25px; }
+.craft-art--fallback { display: grid; place-items: center; color: #e8cf83; }
+.craft-identity { display: flex; align-items: center; gap: 12px; }
+.craft-identity h2 { margin: 0; font-size: clamp(22px, 3vw, 30px); }
+.craft-identity p { margin: 4px 0 0; }
+.craft-identity .craft-art { width: 58px; height: 58px; flex: none; }
+.craft-description { color: #e6d6ed; line-height: 1.45; margin: 10px 0 15px; }
+.craft-heading, .craft-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.craft-heading h3 { margin: 0; font-size: 16px; font-weight: normal; }
+.craft-quantities { display: flex; gap: 5px; }
+.craft-quantities button { min-height: 42px; min-width: 48px; }
+.craft-quantities button[aria-pressed="true"] { border-color: #edbe43; background: #50405c; }
+.craft-materials { margin: 9px 0; border-top: 1px solid #746785; }
+.craft-material { padding: 8px 0; border-bottom: 1px solid #746785; }
+.craft-material > span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.craft-material small { display: block; color: #e2d3ec; }
+.craft-material .craft-short, .craft-material .craft-short small { color: #ffb9a9; }
+.craft-actions > p { margin: 5px 0; min-block-size: 1.4em; color: #e6d6ed; font-size: 14px; line-height: 1.4; }
+.craft-actions > button { flex: none; min-height: 42px; margin-left: auto; }
+.craft-detail .craft-back { display: none; }
+.craft-detail .craft-back[aria-disabled="true"], .craft-row[aria-disabled="true"] { cursor: default; }
+@media (max-width: 650px) {
+  .craft-workspace { grid-template-columns: minmax(0, 1fr); }
+  .craft-workspace[data-detail="true"] .craft-catalog, .craft-workspace:not([data-detail="true"]) .craft-detail { display: none; }
+  .craft-recipes { max-height: none; }
+  .craft-detail .craft-back { display: inline-flex; margin-bottom: 10px; }
+  .craft-material { font-size: 14px; }
+  .craft-actions { align-items: stretch; flex-direction: column; }
+  .craft-actions > button { margin-left: 0; }
+}

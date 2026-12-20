@@ -1,0 +1,20 @@
+.receipt-study-controls {
+  display: grid;
+  gap: 8px;
+  padding: 12px max(10px, calc((100% - 1448px) / 2));
+  background: var(--site-cap);
+  border-bottom: 1px solid var(--site-line);
+}
+.receipt-study-controls > div, .receipt-study-controls nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.receipt-study-controls small { font-size: .75rem; color: var(--site-soft); }
+.receipt-study-controls a[aria-current] { border-color: var(--site-accent); color: var(--site-accent); }
+
+@media (max-width: 640px) {
+  .receipt-study-controls nav { flex-wrap: nowrap; overflow: auto; scrollbar-color: var(--site-line) transparent; }
+  .receipt-study-controls nav a { flex: none; }
+}

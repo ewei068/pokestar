@@ -15,7 +15,7 @@ const {
   chargeAutoBattle,
   recordAutoBattleUsage,
 } = require("../battleAuto");
-const { processDurableBattleCompletion } = require("../battle");
+const { processDurableBattleCompletion } = jest.mocked(require("../battle"));
 const { getDurableBattleService } = require("../durableBattle");
 const { BattleStore } = require("../../battle/persistence/BattleStore");
 const {

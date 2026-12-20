@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { bagHref, navigationHref, playHref, pokemonHref, pokemonUpgradeHref,
+import { bagHref, craftingHref, isCraftingRoute, readCraftRecipe, navigationHref, playHref, pokemonHref, pokemonUpgradeHref,
   readBagItem, readOwnedPokemon, readPlayRoute, readPokemonUpgrade, readRoute, routeHref } from "./routes";
 import { loginReturnTo } from "../auth/loginState";
 
@@ -70,4 +70,15 @@ it("keeps only the current Play view and its own valid selection in Play and bat
   }
   assert.equal(readPlayRoute(new URL("https://example.test/?playView=later&dungeon=missing&floor=nope")).view, null);
   assert.equal(readPlayRoute(new URL("https://example.test/?playView=dungeons&dungeon=mindTemple#bag")).view, null);
+});
+
+
+it("links to a recipe under More and drops source-only query parameters", () => {
+  const url = new URL("https://example.test/pokestar/?ball=3#catch");
+  const href = craftingHref(url, "h-123");
+  assert.equal(href, "/pokestar/?moreView=crafting&recipe=h-123#more");
+  const recipe = new URL(href, url);
+  assert.equal(isCraftingRoute(recipe), true);
+  assert.equal(readCraftRecipe(recipe), "h-123");
+  assert.equal(readCraftRecipe(new URL("https://example.test/?moreView=crafting&recipe=h-123#bag")), null);
 });

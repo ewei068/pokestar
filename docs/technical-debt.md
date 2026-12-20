@@ -28,7 +28,21 @@ spend, a reward or progress from the newer snapshot. Catch can encounter this
 when another command runs concurrently. See
 [trainer writes](../src/services/trainer.js) and
 [the daily reward and Catch writes](../src/services/gacha.js).
+The same legacy pattern affects [Discord quest claims](../src/services/quest.js).
+An already-running Discord write can overwrite newer quest progress or rewards.
+Web claims compare their quest snapshot and save their own payout and receipt
+together. A simultaneous legacy Discord write still has the original risk.
 
 Revisit when concurrent activity produces repeatable lost or restored
 resources. Start with the commands implicated by the report and prioritize
 fixes by player impact.
+
+## Crafting can skip a missing ingredient on Discord
+
+**Deferred for Discord.** The [existing craft check](../src/services/shop.js)
+compares a missing backpack entry with the required quantity. JavaScript
+doesn't treat that missing entry as zero in the comparison. The
+[debit helper](../src/utils/trainerUtils.js) floors the resulting stock at zero.
+The web Crafting design treats a missing entry as zero at its own boundary.
+Revisit the Discord path if the gap is used repeatedly or reports point to
+an effect on inventory balance.

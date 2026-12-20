@@ -186,53 +186,28 @@ it("shows owned rows for a signed-in trainer and leaves a signed-out bag unavail
   assert.equal(calls.some(path => path.includes("/player/bag")), false);
   const app = readFileSync(new URL("../App.tsx", import.meta.url), "utf8");
   assert.match(app, /route\.page === "bag"\) return <BagFeature \/>/);
-  assert.match(app, /route\.page !== "play" && route\.page !== "pokemon" \? <UnavailablePage page=\{route\.page\} \/>/);
+  assert.match(app, /route\.page === "bag"\) return <UnavailablePage page=\{route\.page\} \/>/);
 });
 
 const shard = { id: "4", name: "Knowledge Shard", description: "A shard.", category: "1", categoryName: "Materials", quantity: 3, icon: "knowledge-shard.png" };
 const bootsUse = { ...boots, icon: "heavy-duty-boots.png" };
 
-it("names a destination without spending the item or calling the server", async () => {
-  setDesktop(true);
-  let calls = 0;
-  globalThis.fetch = async () => { calls += 1; return json({ items: [ball, mint, shard, bootsUse] }); };
-  const view = mount();
-  assert.ok(await view.findByRole("heading", { name: "Pokeball" }));
-  const before = calls;
-  fireEvent.click(view.getByRole("button", { name: "Catch" }));
-  assert.match(view.getByRole("status").textContent || "", /This ball stays in your bag/);
-  assert.equal(itemRow(view, "Pokeball").textContent?.includes("24"), true);
-  assert.equal(calls, before);
-  fireEvent.click(view.getByRole("button", { name: "Pokeballs" }));
-  assert.equal(view.queryByRole("status"), null);
-  fireEvent.click(view.getByRole("button", { name: "All" }));
-  fireEvent.click(view.getByRole("button", { name: "Catch" }));
-  fireEvent.click(itemRow(view, "Mint"));
-  await waitFor(() => assert.equal(new URL(dom.window.location.href).searchParams.get("item"), "7"));
-  assert.equal(view.queryByText(/This ball stays in your bag/), null);
-  assert.ok(view.getByRole("button", { name: "Change nature" }));
-  fireEvent.click(itemRow(view, "Heavy-Duty Boots"));
-  await waitFor(() => assert.ok(view.getByRole("button", { name: "Equip" })));
-  fireEvent.click(itemRow(view, "Knowledge Shard"));
-  await waitFor(() => assert.ok(view.getByRole("heading", { name: "Knowledge Shard" })));
-  assert.equal(view.queryByRole("button", { name: "Catch" }), null);
-  assert.equal(view.queryByRole("button", { name: "Change nature" }), null);
-  assert.equal(view.queryByRole("button", { name: "Equip" }), null);
-  cleanup();
-  setDesktop(false);
-  calls = 0;
-  const phone = mount();
-  assert.ok(await phone.findByRole("heading", { name: "Items" }));
-  fireEvent.click(itemRow(phone, "Pokeball"));
-  fireEvent.click(await phone.findByRole("button", { name: "Catch" }));
-  assert.match(phone.getByRole("status").textContent || "", /This ball stays in your bag/);
-  fireEvent.click(phone.getByRole("button", { name: "All items" }));
-  await waitFor(() => assert.ok(phone.queryByRole("status") === null));
-  fireEvent.click(itemRow(phone, "Pokeball"));
-  fireEvent.click(phone.getByRole("button", { name: "Catch" }));
-  await act(async () => { currentData.client.setQueryData(currentData.bag().queryKey, [mint]); });
-  await waitFor(() => assert.ok(phone.queryByText(/This ball stays in your bag/) === null));
-  assert.equal(calls, 1);
+it("opens Catch with the ball selected without spending from Bag", async () => {
+  let requests = 0;
+  globalThis.fetch = async () => { requests += 1; return json({ items: [ball, mint, shard, bootsUse] }); };
+  for (const desktop of [true, false]) {
+    dom.window.history.replaceState(null, "", "/pokestar/#bag");
+    setDesktop(desktop);
+    const view = mount();
+    if (!desktop) fireEvent.click(await view.findByRole("button", { name: /Pokeball.*24/ }));
+    const open = await view.findByRole("button", { name: "Catch" });
+    const before = requests;
+    fireEvent.click(open);
+    assert.equal(dom.window.location.hash, "#catch");
+    assert.equal(new URL(dom.window.location.href).searchParams.get("ball"), "0");
+    assert.equal(requests, before);
+    cleanup();
+  }
 });
 
 const pika = { id: "a".repeat(24), speciesId: "25", speciesName: "Pikachu", name: "Pikachu", level: 41,

@@ -1,3 +1,6 @@
+import type { QuestCatalog, QuestClaim, QuestReceipt } from "../rewards/types";
+import type { CraftCatalog, CraftCommand, CraftResult } from "../crafting/types";
+import type { CatchCatalog, CatchCommand, CatchReceipt } from "../catch/types";
 import { QueryClient, queryOptions } from "@tanstack/react-query";
 import { ApiError, request } from "../http";
 import type { BattleSummary } from "../battles/types";
@@ -58,6 +61,73 @@ export class PlayerData {
   trainer() {
     return queryOptions({ queryKey: [...this.prefix, "trainer"], refetchInterval: 30000,
       queryFn: async ({ signal }) => (await this.read<PlayerEnvelope>("/player/trainer", signal)).trainer ?? null });
+  }
+
+  refreshBattleProgress() {
+    if (this.closed) return;
+    for (const key of ["trainer", "bag", "quests", "catch", "crafting", "collection", "pokemon"]) {
+      void this.client.invalidateQueries({ queryKey: [...this.prefix, key] });
+    }
+  }
+
+  catchCatalog() {
+    return queryOptions({ queryKey: [...this.prefix, "catch"], queryFn: ({ signal }) =>
+      this.read<CatchCatalog & PlayerEnvelope>("/player/catch", signal) });
+  }
+
+  async catchPokemon(selection: CatchCommand) {
+    if (this.closed) throw new Error("session_closed");
+    const epoch = this.epoch;
+    const receipt = await this.send<CatchReceipt & PlayerEnvelope>("/player/catch", {
+      method: "POST", body: JSON.stringify(selection),
+    });
+    if (this.closed || this.epoch !== epoch) throw new Error("session_closed");
+    const affected = ["trainer", "bag", "collection", "catch", "quests"].map(key => [...this.prefix, key]);
+    await Promise.all(affected.map(queryKey => this.client.cancelQueries({ queryKey })));
+    if (this.closed || this.epoch !== epoch) throw new Error("session_closed");
+    for (const queryKey of affected) void this.client.invalidateQueries({ queryKey });
+    return receipt;
+  }
+
+  quests() {
+    return queryOptions({ queryKey: [...this.prefix, "quests"], refetchInterval: 30000,
+      queryFn: ({ signal }) => this.read<QuestCatalog & PlayerEnvelope>("/player/quests", signal) });
+  }
+
+  async claimQuests(command: QuestClaim) {
+    if (this.closed) throw new Error("session_closed");
+    const epoch = this.epoch;
+    const receipt = await this.send<QuestReceipt & PlayerEnvelope>("/player/quests", {
+      method: "POST", body: JSON.stringify(command),
+    });
+    if (this.closed || epoch !== this.epoch) throw new Error("session_closed");
+    const keys = ["trainer", "bag", "quests", "catch", "crafting"].map(key => [...this.prefix, key]);
+    await Promise.all(keys.map(queryKey => this.client.cancelQueries({ queryKey })));
+    if (this.closed || epoch !== this.epoch) throw new Error("session_closed");
+    const [trainer, bag, quests, catchCatalog, crafting] = keys;
+    for (const queryKey of [trainer, bag, catchCatalog, crafting]) void this.client.invalidateQueries({ queryKey });
+    await this.client.invalidateQueries({ queryKey: quests });
+    if (this.closed || epoch !== this.epoch) throw new Error("session_closed");
+    return receipt;
+  }
+
+  crafting() {
+    return queryOptions({ queryKey: [...this.prefix, "crafting"], queryFn: ({ signal }) =>
+      this.read<CraftCatalog & PlayerEnvelope>("/player/crafting", signal) });
+  }
+
+  async craftItem(command: CraftCommand) {
+    if (this.closed) throw new Error("session_closed");
+    const epoch = this.epoch;
+    const result = await this.send<CraftResult & PlayerEnvelope>("/player/crafting", {
+      method: "POST", body: JSON.stringify(command),
+    });
+    if (this.closed || this.epoch !== epoch) throw new Error("session_closed");
+    const keys = ["trainer", "bag", "crafting"].map(key => [...this.prefix, key]);
+    await Promise.all(keys.map(queryKey => this.client.cancelQueries({ queryKey })));
+    if (this.closed || this.epoch !== epoch) throw new Error("session_closed");
+    for (const queryKey of keys) void this.client.invalidateQueries({ queryKey });
+    return result;
   }
 
   collection(query: CollectionQuery) {
@@ -141,6 +211,7 @@ export class PlayerData {
       return result;
     } finally {
       if (submitted && !this.closed && epoch === this.epoch) {
+        void this.client.invalidateQueries({ queryKey: this.quests().queryKey });
         const previews = [this.build(id).queryKey, this.equipment(id).queryKey];
         const transformation = this.transformation(id).queryKey;
         await Promise.all([...previews, transformation].map(queryKey => this.client.cancelQueries({ queryKey })));
@@ -297,6 +368,9 @@ export class PlayerData {
       throw error;
     } finally {
       if (submitted && !this.closed && epoch === this.epoch) {
+        if (action.startsWith("equipment/") || action === "transformation") {
+          void this.client.invalidateQueries({ queryKey: this.quests().queryKey });
+        }
         await Promise.all(affected.map(queryKey => this.client.cancelQueries({ queryKey })));
         if (!this.closed && epoch === this.epoch) await Promise.all(affected.map(queryKey =>
           this.client.invalidateQueries({ queryKey, refetchType: isCurrent() ? "none" : "active" })));

@@ -1,8 +1,8 @@
 export type ItemUseAction = "catch" | "change-nature" | "equip";
-export type ItemUse = { action: ItemUseAction; label: string; closed?: string };
+export type ItemUse = { action: ItemUseAction; label: string };
 
 const actions: Record<ItemUseAction, ItemUse> = {
-  catch: { action: "catch", label: "Catch", closed: "Catch isn't on the web yet. This ball stays in your bag." },
+  catch: { action: "catch", label: "Catch" },
   "change-nature": { action: "change-nature", label: "Change nature" },
   equip: { action: "equip", label: "Equip" },
 };

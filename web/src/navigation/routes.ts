@@ -82,11 +82,34 @@ export const playHref = (current: URL, selection: PlayRoute & { battleId?: strin
 export const readBagItem = (url: URL) => readRoute(url).page === "bag" ? url.searchParams.get("item") || null : null;
 export const bagHref = (current: URL, item: string | null) => siteHref(current, "bag", { item });
 
+export const readCatchBall = (url: URL) => readRoute(url).page === "catch" ? url.searchParams.get("ball") : null;
+export const catchHref = (current: URL, ball: string | null) => siteHref(current, "catch", { ball });
+
+export type RewardsRoute = { view: "daily" | "achievements"; questId: string | null };
+
+export const readRewardsRoute = (url: URL): RewardsRoute => readRoute(url).page === "rewards"
+  ? { view: url.searchParams.get("rewardsView") === "achievements" ? "achievements" : "daily",
+    questId: url.searchParams.get("quest") || null }
+  : { view: "daily", questId: null };
+
+export const rewardsHref = (current: URL, view: RewardsRoute["view"], questId: string | null = null) =>
+  siteHref(current, "rewards", { rewardsView: view === "achievements" ? view : null, quest: questId });
+
+export const isCraftingRoute = (url: URL) => readRoute(url).page === "more" && url.searchParams.get("moreView") === "crafting";
+export const readCraftRecipe = (url: URL) => isCraftingRoute(url) ? url.searchParams.get("recipe") : null;
+export const craftingHref = (current: URL, recipe: string | null = null) =>
+  siteHref(current, "more", { moreView: "crafting", recipe });
+
 /** Reselecting a page keeps its local selection while closing an upgrade or battle. */
 export const navigationHref = (current: URL, page: SitePage): string => {
   if (readRoute(current).page === page) {
     if (page === "play") return playHref(current, readPlayRoute(current));
     if (page === "pokemon") return pokemonHref(current, readOwnedPokemon(current));
+    if (page === "catch") return catchHref(current, readCatchBall(current));
+    if (page === "rewards") {
+      const { view, questId } = readRewardsRoute(current);
+      return rewardsHref(current, view, questId);
+    }
     if (page === "bag") return bagHref(current, readBagItem(current));
   }
   return routeHref(current, { page, battleId: null });

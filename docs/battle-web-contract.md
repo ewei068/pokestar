@@ -35,6 +35,20 @@ The HTTP adapter must derive the Discord user ID from the authenticated session
 and pass it to `BattleWebService`; it must not accept a user ID from request
 parameters or send the unprojected `BattleService` result to the browser.
 
+### Completion notifications
+
+A continuing participant can receive optional `completionGrants` on an action
+response or changed poll after successful completion. It carries the viewer's
+own item and money rows and Pokémon level changes. The process that finished
+the battle keeps these details in memory for two minutes. They are absent from
+fresh battle reads and are never saved in the battle record. Failed completion
+sends the existing failed status and no payout details.
+
+The browser queues the notice once after the final combat frames. It starts
+the rewards toast before level-up toasts and sends no grant request to render
+them. The existing completion marker, Discord summary, and battle expiration
+still govern settlement and old links.
+
 ## Static app and assets
 
 - Serve a small JSON display catalog at `GET /api/catalog`, generated from the

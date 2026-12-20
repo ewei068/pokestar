@@ -590,6 +590,23 @@ const tryCompleteAllQuestStagesForTrainer = async (
 };
 
 /**
+ * Apply the stages that are currently claimable, using Discord's per-quest limit.
+ * @param {WithId<Trainer>} trainer
+ * @param {FlattenedRewards} accumulator
+ */
+const collectQuestClaims = async (trainer, accumulator) => {
+  const results = await Promise.all([
+    ...getDailyQuests().map((questId) =>
+      tryCompleteAllQuestStagesForTrainer(trainer, questId, questTypeEnum.DAILY, { accumulator })
+    ),
+    ...getAchievements().map((questId) =>
+      tryCompleteAllQuestStagesForTrainer(trainer, questId, questTypeEnum.ACHIEVEMENT, { accumulator })
+    ),
+  ]);
+  return results.flatMap(({ questsCompleted }) => questsCompleted);
+};
+
+/**
  * @param {CompactUser} user
  * @returns {Promise<{data?: WithId<Trainer>, err?: string, rewards?: FlattenedRewards, didProgress?: boolean}>}
  */
@@ -599,37 +616,8 @@ const claimAllQuestRewardsForUserAndUpdate = async (user) => {
     return { err: trainerErr };
   }
   const accumulator = {};
-  const promises = [];
-  const dailyQuestIds = getDailyQuests();
-  const achievementQuestIds = getAchievements();
-  const allQuestsCompleted = [];
-  for (const questId of dailyQuestIds) {
-    promises.push(
-      tryCompleteAllQuestStagesForTrainer(
-        trainer,
-        questId,
-        questTypeEnum.DAILY,
-        { accumulator }
-      )
-    );
-  }
-  for (const questId of achievementQuestIds) {
-    promises.push(
-      tryCompleteAllQuestStagesForTrainer(
-        trainer,
-        questId,
-        questTypeEnum.ACHIEVEMENT,
-        { accumulator }
-      )
-    );
-  }
-  const results = await Promise.all(promises);
-  const didProgress = results.some((result) => result.didProgress);
-  for (const result of results) {
-    if (result.questsCompleted) {
-      allQuestsCompleted.push(...result.questsCompleted);
-    }
-  }
+  const allQuestsCompleted = await collectQuestClaims(trainer, accumulator);
+  const didProgress = allQuestsCompleted.length > 0;
 
   if (!didProgress) {
     return {
@@ -805,6 +793,10 @@ module.exports = {
   registerAllQuestListeners,
   getQuestConfigData,
   canTrainerClaimQuestRewards,
+  checkAndProgressQuest,
+  claimQuestRewardsForTrainer,
+  tryCompleteAllQuestStagesForTrainer,
+  collectQuestClaims,
   claimQuestRewardsForUserAndUpdate,
   canTrainerClaimAllRewards,
   tryProgressAndUpdateBooleanQuests,

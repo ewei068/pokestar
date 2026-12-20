@@ -39,6 +39,12 @@ These are reference sources, not production components to copy wholesale.
   short copy. Details belong beside their action, not in repeated explanatory
   subtitles. Sprite art may be playful; controls must remain recognizable.
 
+- **Scrollbars.** Use transparent tracks on vertical and horizontal scroll
+  areas. Keep the thumb visible at readable contrast when content overflows.
+  Respect the system's scrollbar visibility preference.
+- **Pokédollars.** Use the `₽` symbol for the currency mark and amounts,
+  including costs, rewards, and balances. Match the trainer header treatment.
+
 Starting values from the selected study, to extract only where implementation
 shows shared use:
 
@@ -103,6 +109,29 @@ hosting path. Add new page-specific parameters there with their readers. Put
 return context in the relevant route or browser history entry. For example,
 a battle can keep its Play selection, and browser Back restores the encounter
 after visiting Pokémon to edit the party.
+
+### Rewards
+
+Use the [shared reward list](../web/src/components/RewardList.tsx) from
+Play for previewed and granted rewards. Each row has an icon, quantity, and
+name. Reuse the same rows in claim receipts. Add a compact density only when
+space requires it, preserving those three cues.
+
+Show completed claims in a dismissible toast that leaves the rest of the page
+interactive. Let the toast stay visible on hover or keyboard focus and respect
+reduced motion. Use the [shared toast feed](../web/src/components/ToastFeed.tsx)
+to present one notice at a time in arrival order. Put a gold dot on Rewards when a reward can be claimed, with
+availability in the link's accessible label.
+
+### Dismissing overlays
+
+Clicking or tapping the backdrop closes only the topmost modal or temporary
+panel. Keep a visible close or back action and keyboard dismissal. Restore
+focus to the opener and preserve the underlying selection and scroll position.
+A press inside followed by a release outside should leave the panel open.
+Dismissal never confirms a spend or discards a pending result. Keep unresolved
+actions recoverable and guard against duplicate submission. Persistent inline
+panels have no backdrop.
 
 ## Design as features are built
 
@@ -232,9 +261,9 @@ erase the user's word choices.
 Use the approved “attack” instruction for Physical/Special moves and neutral
 “use this move” wording for status, healing and unknown categories. Shortening
 copy must still describe the actual action and state. In particular, pending
-and failed rewards are different states even when the player needs only a
-short message: “Awarding battle rewards…” while pending, and the explicitly
-confirmed “Couldn't award battle rewards.” on failure. If an action request's
+and failed rewards are different states. The battle notification feed waits
+for completion. A failed or partial save shows “Rewards failed to save.”
+If an action request's
 outcome is uncertain, ask the player to check the battle before retrying;
 the message must preserve that uncertainty.
 

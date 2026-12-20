@@ -1,4 +1,9 @@
 const { ObjectId } = require("mongodb");
+const { craftingCatalog, craftForWeb, CraftingError } = require("./crafting");
+const { getQuestRewards, claimQuestRewards, QuestRewardError } = require("./questRewards");
+const { achievementConfig, dailyQuestConfig, questTypeEnum } = require("../config/questConfig");
+const { baseCatchOddsDenominator } = require("./catchOdds");
+const { catchCatalog, catchPokemon, CatchError } = require("./pokemonCatch");
 const { getCollection } = require("../database/mongoHandler");
 const { collectionNames } = require("../config/databaseConfig");
 const { pokemonConfig, natureConfig, typeConfig, rarities } = require("../config/pokemonConfig");
@@ -637,6 +642,94 @@ const createPlayerService = () => {
     } catch (error) { logger.warn("Player interaction grant failed", error); }
     return { ...result, ...await profile(userId) };
   };
+  /** @param {string} userId */
+  const getCatch = async (userId) => catchCatalog(await requireTrainer(userId));
+
+  /**
+   * @param {string} userId
+   * @param {Record<string, unknown>} input
+   */
+  const makeCatch = async (userId, input) => {
+    if (!input || typeof input.requestId !== "string" || !/^[a-f0-9-]{36}$/i.test(input.requestId)
+        || typeof input.pokeballId !== "string" || typeof input.bannerIndex !== "number"
+        || typeof input.quantity !== "number" || typeof input.version !== "string" || input.version.length > 4096
+        || Object.keys(input).some(key => !["requestId", "pokeballId", "bannerIndex", "quantity", "version"].includes(key))) {
+      throw new PlayerError("invalid_catch");
+    }
+    try {
+      const receipt = await catchPokemon(userId, input.requestId, {
+        pokeballId: input.pokeballId, bannerIndex: input.bannerIndex, quantity: input.quantity, version: input.version,
+      });
+      const trainer = await requireTrainer(userId);
+      return {
+        bannerName: receipt.bannerName,
+        pokemons: receipt.pokemons.map(pokemon => {
+          const caught = projectPokemonDetail(pokemon, trainer);
+          return { ...caught, baseOddsDenominator: baseCatchOddsDenominator(caught) };
+        }),
+      };
+    } catch (error) {
+      if (error instanceof CatchError) throw new PlayerError(error.code, error.status);
+      throw error;
+    }
+  };
+  /** @param {string} userId */
+  const getCrafting = async (userId) => craftingCatalog(await requireTrainer(userId));
+
+  /**
+   * @param {string} userId
+   * @param {Record<string, unknown>} input
+   */
+  const makeCraft = async (userId, input) => {
+    if (!input || typeof input.requestId !== "string" || !/^[a-f0-9-]{36}$/i.test(input.requestId)
+      || typeof input.itemId !== "string" || typeof input.version !== "string" || input.version.length > 2048
+      || (input.quantity !== 1 && input.quantity !== 10)
+      || Object.keys(input).some(key => !["requestId", "itemId", "version", "quantity"].includes(key))) {
+      throw new PlayerError("invalid_craft");
+    }
+    try {
+      const { requestId, itemId, version, quantity } = input;
+      return await craftForWeb(userId, { requestId, itemId, version, quantity });
+    } catch (error) {
+      if (error instanceof CraftingError) throw new PlayerError(error.code, error.status);
+      throw error;
+    }
+  };
+  /** @param {string} userId */
+  const quests = async (userId) => getQuestRewards(await requireTrainer(userId));
+
+  /**
+   * @param {string} userId
+   * @param {Record<string, unknown>} input
+   */
+  const claimQuests = async (userId, input) => {
+    if (!input || Object.keys(input).length !== 4 ||
+        typeof input.requestId !== "string" || !/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(input.requestId) ||
+        typeof input.day !== "number" || !Number.isSafeInteger(input.day) ||
+        typeof input.revision !== "number" || !Number.isSafeInteger(input.revision) || input.revision < 0 ||
+        !Object.prototype.hasOwnProperty.call(input, "target")) throw new PlayerError("invalid_quest_claim");
+
+    let target = null;
+    if (input.target !== null) {
+      const value = /** @type {Record<string, unknown>} */ (input.target);
+      if (!value || typeof value !== "object" || Object.keys(value).length !== 3 ||
+          typeof value.id !== "string" || typeof value.stage !== "number" || !Number.isSafeInteger(value.stage) || value.stage < 0 ||
+          !((value.type === questTypeEnum.DAILY && Object.prototype.hasOwnProperty.call(dailyQuestConfig, value.id)) ||
+          (value.type === questTypeEnum.ACHIEVEMENT && Object.prototype.hasOwnProperty.call(achievementConfig, value.id)))) {
+        throw new PlayerError("invalid_quest_claim");
+      }
+      target = { id: /** @type {QuestEnum} */ (value.id), stage: value.stage, type: value.type };
+    }
+    try {
+      return await claimQuestRewards(await requireTrainer(userId), {
+        requestId: input.requestId, day: input.day, revision: input.revision, target,
+      });
+    } catch (error) {
+      if (error instanceof QuestRewardError) throw new PlayerError(error.code, error.status);
+      throw error;
+    }
+  };
+
   return { collection, detail, training, train, build, changeNature, changeHeldItem: changeHeld, equipment,
     /**
      * @param {string} userId
@@ -652,7 +745,7 @@ const createPlayerService = () => {
      * @returns {Promise<PokemonEquipmentViewResult>}
      */
     rerollEquipment: (userId, id, input) => changeEquipment(userId, id, input, "reroll"),
-    transformation, confirmTransformation, party, profile, npcs, dungeons, tower, bag, interact };
+    transformation, confirmTransformation, party, profile, npcs, dungeons, tower, bag, interact, getCatch, makeCatch, getCrafting, makeCraft, quests, claimQuests };
 };
 
 module.exports = { createPlayerService, parseCollectionQuery, projectPokemon, projectPokemonDetail, projectPartyTargets, PlayerError };

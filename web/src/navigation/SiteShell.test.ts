@@ -15,11 +15,13 @@ const { render, cleanup, act, waitFor } = await import("@testing-library/react")
 const userEvent = (await import("@testing-library/user-event")).default;
 afterEach(() => { cleanup(); dom.window.localStorage.clear(); dom.reconfigure({ url: "https://example.test/pokestar/?battle=first" }); });
 
-const shell = () => createElement(AudioSettingsProvider, { children: createElement(SiteShell, {
+const shell = (rewardsAvailable = false) => createElement(AudioSettingsProvider, { children: createElement(SiteShell, {
+  rewardsAvailable,
   children: route => route.page === "play"
     ? createElement("main", {}, createElement("h1", {}, route.battleId ? `Battle ${route.battleId}` : "Play"),
       createElement("a", { href: "/pokestar/?battle=second" }, "Open second battle"))
-    : createElement(UnavailablePage, { page: route.page }),
+    : route.page === "rewards" ? createElement("h1", {}, "Rewards")
+      : createElement(UnavailablePage, { page: route.page }),
 }) });
 
 describe("Jewel navigation", () => {
@@ -85,6 +87,17 @@ describe("Jewel navigation", () => {
       assert.ok(page.getByRole("heading", { name: "Bag" }));
       assert.equal(requests, 0);
     } finally { globalThis.fetch = originalFetch; }
+  });
+
+  it("keeps the claimable badge visible across navigation and removes it when rewards clear", async () => {
+    const page = render(shell(true));
+    const user = userEvent.setup({ document: dom.window.document });
+    await user.click(page.getByRole("link", { name: "Rewards, rewards available" }));
+    assert.ok(page.getByRole("heading", { name: "Rewards" }));
+    await user.click(page.getByRole("link", { name: "Play" }));
+    assert.ok(page.getByRole("link", { name: "Rewards, rewards available" }).querySelector(".nav-rewards-dot"));
+    page.rerender(shell());
+    assert.equal(page.getByRole("link", { name: "Rewards" }).querySelector(".nav-rewards-dot"), null);
   });
 
   it("keeps audio preferences under the cog, persists them and closes with Escape", async () => {

@@ -8,6 +8,7 @@ export const storyGroups = [
     { id: "waiting", title: "Waiting for NPC", description: "The opponent has the turn and actions are unavailable." },
     { id: "playback", title: "Move playback", description: "A resolved area move lights occupied and empty tiles." },
     { id: "completed", title: "Completed result", description: "A finished battle is readable without action controls." },
+    { id: "receipt", title: "Battle reward notifications", description: "Try battle rewards, Pokémon level-ups, and failed saves." },
     { id: "dense", title: "Dense and missing art", description: "Full formations, long names, mixed cues, and an absent sprite." },
   ] },
   { title: "Battle music", stories: [

@@ -23,7 +23,7 @@ const getDurableBattleService = () => {
           new BattleService(store, {
             autoEligibility: getAutoBattleEligibility,
             autoCharge: chargeAutoBattle,
-            onCompleted: async (battle, record) => {
+            onCompleted: async (battle, record, grants) => {
               // Resolve after battle.js has loaded; it also starts durable battles.
               // eslint-disable-next-line global-require
               const { processDurableBattleCompletion } = require("./battle");
@@ -40,11 +40,13 @@ const getDurableBattleService = () => {
                 modeSummary = await applyDurableRaidCompletion(
                   battle,
                   record.mode,
+                  grants,
                 );
               }
               const rewardSummary = await processDurableBattleCompletion(
                 battle,
                 record,
+                grants,
               );
               return [modeSummary, rewardSummary].filter(Boolean).join("\n");
             },

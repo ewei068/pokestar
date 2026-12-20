@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { SettingsMenu } from "../settings/AudioSettings";
-import { mainPages, navigationHref, routeHref } from "./routes";
+import { isCraftingRoute, mainPages, navigationHref, routeHref } from "./routes";
 import type { SitePage, SiteRoute } from "./routes";
 import { SiteIcon } from "./SiteIcon";
 import { useSiteRoute } from "./useSiteRoute";
@@ -10,21 +10,23 @@ export const pageLabels: Record<SitePage, string> = {
   play: "Play", pokemon: "Pokémon", catch: "Catch", rewards: "Rewards", more: "More", bag: "Bag",
 };
 
-export const SiteShell = ({ children, account, resources }: {
-  children: ReactNode | ((route: SiteRoute) => ReactNode); account?: ReactNode; resources?: ReactNode;
+export const SiteShell = ({ children, account, resources, rewardsAvailable }: {
+  children: ReactNode | ((route: SiteRoute) => ReactNode); account?: ReactNode; resources?: ReactNode; rewardsAvailable?: boolean;
 }) => {
   const { route, followLink } = useSiteRoute();
   const content = useRef<HTMLDivElement>(null);
-  const previousRoute = useRef(route);
   const currentUrl = new URL(window.location.href);
+  const title = route.battleId ? "Battle" : isCraftingRoute(currentUrl) ? "Crafting" : pageLabels[route.page];
+  const previous = useRef({ route, title });
   useEffect(() => {
-    document.title = `${route.battleId ? "Battle" : pageLabels[route.page]} | Pokestar`;
-    if (previousRoute.current.page !== route.page || previousRoute.current.battleId !== route.battleId) {
+    document.title = `${title} | Pokestar`;
+    if (previous.current.title !== title || previous.current.route.page !== route.page ||
+      previous.current.route.battleId !== route.battleId) {
       content.current?.focus();
       window.scrollTo(0, 0);
     }
-    previousRoute.current = route;
-  }, [route]);
+    previous.current = { route, title };
+  }, [route, title]);
   return <div className="app" onClick={followLink}>
     <a className="skip-link" href="#site-content" onClick={(event) => {
       event.preventDefault();
@@ -44,8 +46,11 @@ export const SiteShell = ({ children, account, resources }: {
     <div className="site-layout">
       <nav className="system-bar" aria-label="Main navigation">
         {mainPages.map(page => <a key={page} href={navigationHref(currentUrl, page)}
-          aria-current={route.page === page ? "page" : undefined}>
-          <SiteIcon name={page} /><span>{pageLabels[page]}</span><span className="nav-arrow" aria-hidden="true">›</span>
+          aria-current={route.page === page ? "page" : undefined}
+          aria-label={page === "rewards" && rewardsAvailable ? "Rewards, rewards available" : undefined}>
+          <SiteIcon name={page} /><span className="nav-label">{pageLabels[page]}
+            {page === "rewards" && rewardsAvailable && <span className="nav-rewards-dot" aria-hidden="true" />}</span>
+          <span className="nav-arrow" aria-hidden="true">›</span>
         </a>)}
       </nav>
       <div className="site-content" id="site-content" ref={content} tabIndex={-1}>{typeof children === "function" ? children(route) : children}</div>
@@ -53,15 +58,14 @@ export const SiteShell = ({ children, account, resources }: {
   </div>;
 };
 
-const availability: Record<Exclude<SitePage, "play">, string> = {
+const availability: Record<Exclude<SitePage, "play" | "rewards">, string> = {
   pokemon: "Your Pokémon collection isn't available on the web yet. Manage your Pokémon in Discord.",
   catch: "Catching Pokémon isn't available on the web yet. Catch Pokémon in Discord.",
-  rewards: "Daily rewards, quests, achievements and tutorials aren't available on the web yet. Find them in Discord.",
   more: "More activities will be available here as they come to the web. Keep playing in Discord.",
   bag: "Your Bag isn't available on the web yet. Use your items in Discord.",
 };
 
-export const UnavailablePage = ({ page }: { page: Exclude<SitePage, "play"> }) => (
+export const UnavailablePage = ({ page }: { page: Exclude<SitePage, "play" | "rewards"> }) => (
   <main className="page-shell destination-page">
     <h1>{pageLabels[page]}</h1>
     <section className="site-panel availability-panel">

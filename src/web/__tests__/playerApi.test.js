@@ -6,7 +6,7 @@ let server;
 let url;
 let service;
 beforeEach(async () => {
-  service = { transformation: jest.fn(), confirmTransformation: jest.fn(), equipment: jest.fn(), upgradeEquipment: jest.fn(), rerollEquipment: jest.fn(), build: jest.fn(), changeNature: jest.fn(), changeHeldItem: jest.fn(), npcs: jest.fn(), dungeons: jest.fn(), tower: jest.fn(), bag: jest.fn(), collection: jest.fn().mockResolvedValue({ items: [] }), detail: jest.fn(), training: jest.fn().mockResolvedValue({ pokemon: {}, locations: [] }), train: jest.fn().mockResolvedValue({ trained: true, gains: { exp: 35, evs: [0, 0, 0, 0, 0, 0] }, trainer: {}, pokemon: {}, locations: [] }), party: jest.fn(), profile: jest.fn(), interact: jest.fn().mockResolvedValue({ trainer: {} }) };
+  service = { quests: jest.fn(), claimQuests: jest.fn(), getCrafting: jest.fn(), makeCraft: jest.fn(), getCatch: jest.fn(), makeCatch: jest.fn(), transformation: jest.fn(), confirmTransformation: jest.fn(), equipment: jest.fn(), upgradeEquipment: jest.fn(), rerollEquipment: jest.fn(), build: jest.fn(), changeNature: jest.fn(), changeHeldItem: jest.fn(), npcs: jest.fn(), dungeons: jest.fn(), tower: jest.fn(), bag: jest.fn(), collection: jest.fn().mockResolvedValue({ items: [] }), detail: jest.fn(), training: jest.fn().mockResolvedValue({ pokemon: {}, locations: [] }), train: jest.fn().mockResolvedValue({ trained: true, gains: { exp: 35, evs: [0, 0, 0, 0, 0, 0] }, trainer: {}, pokemon: {}, locations: [] }), party: jest.fn(), profile: jest.fn(), interact: jest.fn().mockResolvedValue({ trainer: {} }) };
   const app = express();
   app.use(express.json());
   app.use('/api', createBattleApi({ battleService: { listActive: async () => [{ battleId: "owned-battle" }] }, sessionStore: { get: async (token) => token === 'valid' ? { userId: 'owner' } : null },
@@ -159,5 +159,57 @@ test('transformation preview and confirmation use the authenticated owner and en
   expect(service.confirmTransformation).not.toHaveBeenCalled();
   expect(await (await fetch(path, { method: 'POST', headers, body })).json()).toEqual({ change: { kind: 'form' }, discordUserId: 'owner' });
   expect(service.confirmTransformation).toHaveBeenCalledWith('owner', 'one', choice);
+  expect(service.interact).not.toHaveBeenCalled();
+});
+
+test('Catch reads and writes use the authenticated actor and enforce site origin', async () => {
+  service.getCatch = jest.fn().mockResolvedValue({ banners: [] });
+  service.makeCatch = jest.fn().mockResolvedValue({ pokemons: [] });
+  expect((await fetch(`${url}/catch`)).status).toBe(401);
+  expect(await (await fetch(`${url}/catch`, { headers })).json()).toEqual({ banners: [], discordUserId: 'owner' });
+  const body = { requestId: 'same-attempt', bannerIndex: 0 };
+  const post = (requestHeaders) => fetch(`${url}/catch`, { method: 'POST', headers: requestHeaders, body: JSON.stringify(body) });
+  expect((await post({ ...headers, Origin: 'https://other.example' })).status).toBe(403);
+  expect((await post({ ...headers, 'X-Player-Id': 'other' })).status).toBe(409);
+  expect(service.makeCatch).not.toHaveBeenCalled();
+  expect(await (await post(headers)).json()).toEqual({ pokemons: [], discordUserId: 'owner' });
+  expect(service.makeCatch).toHaveBeenCalledWith('owner', body);
+  expect(service.interact).not.toHaveBeenCalled();
+});
+
+
+test('Crafting reads use the session and crafting requires the asserted actor and site origin', async () => {
+  service.getCrafting.mockResolvedValue({ recipes: [] });
+  service.makeCraft.mockResolvedValue({ quantity: 1 });
+  expect((await fetch(`${url}/crafting`)).status).toBe(401);
+  expect((await fetch(`${url}/crafting`, { headers })).status).toBe(200);
+  expect(service.getCrafting).toHaveBeenCalledWith('owner');
+  const body = { itemId: 'recipe', quantity: 1 };
+  const post = (overrides = {}) => fetch(`${url}/crafting`, {
+    method: 'POST', headers: { ...headers, ...overrides }, body: JSON.stringify(body),
+  });
+  expect((await post({ Origin: 'https://other.example' })).status).toBe(403);
+  expect((await post({ 'X-Player-Id': 'other' })).status).toBe(409);
+  expect(service.makeCraft).not.toHaveBeenCalled();
+  expect(await (await post()).json()).toEqual({ quantity: 1, discordUserId: 'owner' });
+  expect(service.makeCraft).toHaveBeenCalledWith('owner', body);
+});
+
+
+test('Quest catalog and claims use the authenticated player and check the write origin', async () => {
+  service.quests.mockResolvedValue({ available: true });
+  service.claimQuests.mockResolvedValue({ summary: 'Catch Pokémon', rewards: [{ kind: 'money', quantity: 200 }] });
+  const path = `${url}/quests`;
+  const command = { day: 20000, revision: 0, target: null, requestId: 'd2ace7f0-fc95-4d0d-b833-51bbf204ac72' };
+  const body = JSON.stringify(command);
+  expect((await fetch(path)).status).toBe(401);
+  expect((await fetch(path, { headers: { ...headers, 'X-Player-Id': 'other' } })).status).toBe(409);
+  expect(await (await fetch(path, { headers })).json()).toEqual({ available: true, discordUserId: 'owner' });
+  expect((await fetch(path, { method: 'POST', headers: { ...headers, Origin: 'https://other.example' }, body })).status).toBe(403);
+  expect(service.claimQuests).not.toHaveBeenCalled();
+  const response = await fetch(path, { method: 'POST', headers, body });
+  expect(await response.json()).toEqual({ summary: 'Catch Pokémon', rewards: [{ kind: 'money', quantity: 200 }], discordUserId: 'owner' });
+  expect(service.quests).toHaveBeenCalledWith('owner');
+  expect(service.claimQuests).toHaveBeenCalledWith('owner', command);
   expect(service.interact).not.toHaveBeenCalled();
 });

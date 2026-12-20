@@ -3,6 +3,8 @@ import { webcrypto } from "node:crypto";
 import { afterEach, describe, it } from "node:test";
 import { JSDOM } from "jsdom";
 import { useBattleSession } from "./useBattleSession";
+import type { BattleResponse } from "./types";
+import type { ToastNotice } from "../components/ToastFeed";
 import { makeBattleStory } from "./dev/battleStories";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "https://play.example/" });
@@ -26,7 +28,7 @@ afterEach(() => {
   dom.window.setInterval = originalInterval;
 });
 const story = makeBattleStory("result-sequence");
-const initial = { ...story.battle, found: true, stateId: "state-1", updates: [] };
+const initial: BattleResponse = { ...story.battle, found: true, stateId: "state-1", updates: [] };
 const json = (body: unknown, status = 200, headers = {}) => new Response(JSON.stringify(body), { status, headers });
 const mount = () => renderHook(() => useBattleSession("battle-1", story.catalog));
 const focus = () => dom.window.dispatchEvent(new dom.window.Event("focus"));
@@ -168,5 +170,56 @@ describe("battle transport recovery", () => {
     assert.match(hook.result.current.error || "", /session has expired/);
     await act(async () => { await hook.result.current.refresh(); });
     assert.match(hook.result.current.error || "", /isn't available/);
+  });
+});
+
+
+describe("battle completion notifications", () => {
+  const finished: BattleResponse = {
+    ...initial, stateId: "state-completed", revision: initial.revision + 1,
+    status: "completed", completionStatus: "applied", isMyTurn: false,
+    view: { ...initial.view, ended: true, winner: initial.myTeamNames[0] },
+    completionGrants: {
+      rewards: [{ kind: "money" as const, quantity: 300 }],
+      levelUps: [{ id: "mon", speciesId: "157", name: "Typhlosion", shiny: false, fromLevel: 25, toLevel: 26 }],
+    },
+    updates: [{ revision: initial.revision + 1, action: { action: "skipTurn" as const },
+      events: [{ type: "battleEnded", sequence: 0, winner: initial.myTeamNames[0] }], log: [] }],
+  };
+
+  it("waits for final playback, queues rewards then levels once, and keeps reopening quiet", async () => {
+    const batches: (readonly ToastNotice[])[] = [];
+    const onCompletion = (notices: readonly ToastNotice[]) => { batches.push(notices); };
+    let response: typeof initial = initial;
+    globalThis.fetch = async () => json(response);
+    const hook = renderHook(() => useBattleSession("battle-1", story.catalog, onCompletion));
+    await waitFor(() => assert.equal(hook.result.current.battle?.revision, initial.revision));
+    response = finished;
+    await act(async () => { await hook.result.current.refresh(); });
+    assert.ok(hook.result.current.playing);
+    assert.equal(batches.length, 0);
+    await act(async () => { hook.result.current.skipPlayback(); });
+    await waitFor(() => assert.deepEqual(batches[0]?.map(notice => notice.kind), ["reward", "levelUp"]));
+    await act(async () => { await hook.result.current.refresh(); });
+    assert.equal(batches.length, 1);
+
+    hook.unmount();
+    const reopened = renderHook(() => useBattleSession("battle-1", story.catalog, onCompletion));
+    await waitFor(() => assert.equal(reopened.result.current.battle?.status, "completed"));
+    assert.equal(batches.length, 1);
+  });
+
+  it("announces only a save failure when terminal data includes partial grants", async () => {
+    const batches: (readonly ToastNotice[])[] = [];
+    const onCompletion = (notices: readonly ToastNotice[]) => { batches.push(notices); };
+    let response = initial;
+    globalThis.fetch = async () => json(response);
+    const hook = renderHook(() => useBattleSession("battle-1", story.catalog, onCompletion));
+    await waitFor(() => assert.equal(hook.result.current.battle?.revision, initial.revision));
+    response = { ...finished, completionStatus: "failed", updates: [] };
+    await act(async () => { await hook.result.current.refresh(); });
+    await waitFor(() => assert.deepEqual(batches[0], [
+      { id: "battle:battle-1", kind: "error", title: "Rewards failed to save." },
+    ]));
   });
 });

@@ -3,10 +3,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getBattle, submitAction } from "./api";
 import { isApiError, rateLimitDeadline } from "../http";
 import { battleCopy } from "./copy";
+import type { ToastNotice } from "../components/ToastFeed";
 import type { BattleAction, BattleCatalog, BattleResponse } from "./types";
 
 /** Owns transport, action submission, and playback timing. Renderers consume its plain state. */
-export const useBattleSession = (battleId: string, catalog: BattleCatalog) => {
+export const useBattleSession = (battleId: string, catalog: BattleCatalog,
+  onCompletion?: (notices: readonly ToastNotice[]) => void) => {
   const playback = useBattlePlayback(catalog);
   const { battle, playing } = playback;
   const [loading, setLoading] = useState(true);
@@ -16,6 +18,8 @@ export const useBattleSession = (battleId: string, catalog: BattleCatalog) => {
   const [selectedMoveId, setSelectedMoveId] = useState<string | null>(null);
   const [inspectedPokemonId, setInspectedPokemonId] = useState<string | null>(null);
   const revisionRef = useRef<number | null>(null);
+  const completionSeen = useRef(false);
+  const [completion, setCompletion] = useState<ToastNotice[] | null>(null);
   const stateIdRef = useRef<string | null>(null);
   const readRef = useRef<AbortController | null>(null);
   const actionRef = useRef<AbortController | null>(null);
@@ -34,13 +38,40 @@ export const useBattleSession = (battleId: string, catalog: BattleCatalog) => {
   const applyResponse = useCallback((response: BattleResponse) => {
     if (revisionRef.current !== null && response.revision < revisionRef.current) return;
     const previousRevision = revisionRef.current;
+    const { completionStatus, completionGrants } = response;
+    if (!completionSeen.current && (completionStatus === "applied" || completionStatus === "failed")) {
+      completionSeen.current = true;
+      if (previousRevision !== null) {
+        const id = `battle:${battleId}`;
+        const notices: ToastNotice[] = [];
+        if (completionStatus === "failed") notices.push({ id, kind: "error", title: battleCopy.rewardsFailed });
+        else if (completionGrants) {
+          const { rewards, levelUps } = completionGrants;
+          if (rewards.length) notices.push({ id, kind: "reward", title: "Battle rewards", rewards });
+          for (const pokemon of levelUps) {
+            const species = catalog.species[pokemon.speciesId];
+            notices.push({
+              ...pokemon, id: `${id}:${pokemon.id}`, kind: "levelUp",
+              sprite: pokemon.shiny ? species?.shinySprite || species?.sprite : species?.sprite,
+            });
+          }
+        }
+        setCompletion(notices);
+      }
+    }
     revisionRef.current = response.revision;
     stateIdRef.current = response.stateId;
     playback.receive(response);
     if (previousRevision === null || response.revision > previousRevision) {
       setSelectedMoveId(null);
     }
-  }, [playback.receive]);
+  }, [battleId, catalog, playback.receive]);
+
+  useEffect(() => {
+    if (!completion || playing || !battle?.view.ended) return;
+    setCompletion(null);
+    onCompletion?.(completion);
+  }, [battle?.view.ended, completion, onCompletion, playing]);
 
   const refresh = useCallback(async () => {
     if (!activeRef.current || document.visibilityState === "hidden" || readRef.current ||

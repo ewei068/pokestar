@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { PageBack } from "../navigation/PageBack";
-import { bagHref, readBagItem } from "../navigation/routes";
+import { bagHref, catchHref, readBagItem } from "../navigation/routes";
 import { usePlayer } from "../player/PlayerProvider";
 import type { BagItem } from "../player/types";
 import { BagPokemonUse } from "./BagPokemonUse";
@@ -32,7 +32,6 @@ export function BagFeature() {
   const [category, setCategory] = useState("all");
   const [flowItem, setFlowItem] = useState<BagItem | null>(null);
   const [selectedSnapshot, setSelectedSnapshot] = useState<BagItem | null>(null);
-  const [usedId, setUsedId] = useState<string | null>(null);
   const [broken, setBroken] = useState<Record<string, boolean>>({});
   const [desktop, setDesktop] = useState(() => window.matchMedia?.("(min-width: 761px)").matches === true);
   useEffect(() => {
@@ -58,7 +57,6 @@ export function BagFeature() {
   const itemUse = open ? resolveItemUse(open.id, open.category) : null;
   useEffect(() => {
     if (!items || !itemId || items.some(item => item.id === itemId) || retained) return;
-    setUsedId(null);
     navigate(bagHref(new URL(window.location.href), null), true);
   }, [items, itemId, retained]);
   useEffect(() => { setFlowItem(null); }, [itemId, category]);
@@ -66,11 +64,10 @@ export function BagFeature() {
   const chooseCategory = (next: string) => {
     setCategory(next);
     setSelectedSnapshot(null);
-    setUsedId(null);
     const stillThere = (items || []).some(item => item.id === itemId && (next === "all" || item.category === next));
     if (itemId && !stillThere) navigate(bagHref(new URL(window.location.href), null), true);
   };
-  const pick = (id: string) => { setSelectedSnapshot(null); setUsedId(null); navigate(bagHref(new URL(window.location.href), id)); };
+  const pick = (id: string) => { setSelectedSnapshot(null); navigate(bagHref(new URL(window.location.href), id)); };
   if (bag.isPending) return <main className="page-shell bag-page"><h1 className="bag-heading">Bag</h1>
     <section className="ui-panel bag-empty" aria-busy="true"><h2>Loading your bag…</h2></section></main>;
   if (bag.isError && !items) return <main className="page-shell bag-page"><h1 className="bag-heading">Bag</h1>
@@ -91,7 +88,7 @@ export function BagFeature() {
     <div className="bag-filters" role="toolbar" aria-label="Item categories">
       {categories.map(chip => <button type="button" key={chip.id} aria-pressed={category === chip.id} onClick={() => chooseCategory(chip.id)}>{chip.name}</button>)}
     </div>
-    {phoneDetail && <PageBack className="bag-mobile-back" label="All items" onBack={() => { setUsedId(null); navigate(bagHref(new URL(window.location.href), null)); }} />}
+    {phoneDetail && <PageBack className="bag-mobile-back" label="All items" onBack={() => { navigate(bagHref(new URL(window.location.href), null)); }} />}
     <div className="bag-layout">
       <section className="ui-panel bag-panel bag-list" aria-label="Owned items">
         <header className="ui-panel-heading bag-list-head"><h2>Items</h2><small>{items?.length || 0} owned</small></header>
@@ -107,9 +104,9 @@ export function BagFeature() {
           <div><p className="item-kind">{open.categoryName}</p><h2 tabIndex={-1}>{open.name}</h2></div></div>
         <p className="item-owned">Owned: <b>{open.quantity.toLocaleString()}</b></p>
         <p className="item-description">{open.description}</p>
-        {itemUse && <div className="use-bar">{usedId === open.id && <p className="use-note" role="status">{itemUse.closed}</p>}
+        {itemUse && <div className="use-bar">
           <button type="button" className="primary-button" disabled={open.quantity <= 0} onClick={() => {
-            if (itemUse.action === "catch") setUsedId(open.id); else {
+            if (itemUse.action === "catch") navigate(catchHref(new URL(window.location.href), open.id)); else {
               // Keep the item detail before the Bag cache can drop the last copy.
               setSelectedSnapshot({ ...open, quantity: 0 });
               setFlowItem(open);

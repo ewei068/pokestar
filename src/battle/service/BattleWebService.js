@@ -1,3 +1,4 @@
+const { projectBattleGrants } = require("./battleCompletionNotices");
 const { projectBattleRecord } = require("./battleWebView");
 const { battleStateId, revisionFromStateId } = require("./battleStateCursor");
 
@@ -34,15 +35,17 @@ class BattleWebService {
         (record.resultExpiresAt && record.resultExpiresAt <= this.battleService.store.now())) {
       return { found: false };
     }
-    if (afterStateId !== null) {
-      if (afterStateId === battleStateId(record)) {
-        return { found: true, unchanged: true };
-      }
-      return projectBattleRecord(
-        record, userId, revisionFromStateId(afterStateId, record),
-      );
+    if (afterStateId !== null && afterStateId === battleStateId(record)) {
+      return { found: true, unchanged: true };
     }
-    return projectBattleRecord(record, userId, sinceRevision);
+    const afterRevision = afterStateId === null ? sinceRevision : revisionFromStateId(afterStateId, record);
+    const view = projectBattleRecord(record, userId, afterRevision);
+    // A fresh visit can see the final board without re-announcing rewards.
+    if (afterRevision !== null && record.completionStatus === "applied") {
+      const grants = this.battleService.getCompletionGrants(battleId, userId);
+      if (grants) return { ...view, completionGrants: projectBattleGrants(grants) };
+    }
+    return view;
   }
 
   async act({ battleId, userId, expectedRevision, requestId, action }) {

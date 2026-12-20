@@ -122,8 +122,6 @@ export const BattleScreen = ({ catalog, session, audio, music }: {
         <span>{displayView.weather.weatherId}<small>{displayView.weather.duration} {displayView.weather.duration === 1 ? "turn" : "turns"}</small></span></div>}
     </div>
     {displayView.ended && <p className="notice">{displayView.winner ? `${teamDisplayName(displayView, displayView.winner)} won the battle!` : "The battle ended in a draw."} {battleCopy.battleEnded}</p>}
-    {!playing && battle.completionStatus === "processing" && <p className="notice">{battleCopy.rewardsPending}</p>}
-    {!playing && battle.completionStatus === "failed" && <p className="notice">{battleCopy.rewardsFailed}</p>}
     {!versionMatches && <p role="alert" className="error">{battleCopy.battleOutdated}</p>}
     {error && <p role="alert" className="error">{error}</p>}
     {notice && <p role="status" className="notice">{notice}</p>}

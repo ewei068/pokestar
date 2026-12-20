@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { usePlayer } from "../player/PlayerProvider";
+import { RewardList } from "../components/RewardList";
 import { CollectionArtwork } from "../collection/CollectionArtwork";
 import { BattleList } from "../battles/BattleList";
 import { ApiError } from "../http";
@@ -129,9 +130,8 @@ export function PlayFeature() {
               <div className="npc-facts"><span>{difficulty.count} Pokémon</span><span>Levels {difficulty.minLevel}–{difficulty.maxLevel}</span></div>
               <h3>Possible Pokémon</h3><ul className="npc-species" tabIndex={0} aria-label="Possible species, scroll horizontally. Ace is marked with a red border.">{difficulty.species.map(species => <li key={species.id} className={species.ace ? "npc-is-ace" : ""} aria-label={`${species.name}${species.ace ? `, Ace, level ${difficulty.maxLevel}` : ""}`} title={species.name}>
                 <CollectionArtwork src={species.spriteUrl} />{species.ace && <span className="npc-ace-tag" aria-hidden="true">Ace</span>}</li>)}</ul>
-              <section className="npc-rewards" aria-label="Daily Reward"><header><h3>Daily Reward</h3>{!difficulty.rewards.length ? <small>None</small> : difficulty.dailyClaimed && <small>Already claimed</small>}</header>
-                {difficulty.rewards.map((reward, index) => <div className="npc-reward" key={index}>{reward.icon ? <img src={`${import.meta.env?.BASE_URL || "/"}images/items/${reward.icon}`} alt="" /> : <span aria-hidden="true">◆</span>}<span>{reward.quantity}</span><span>{reward.name}</span></div>)}
-              </section>
+              <RewardList rewards={difficulty.rewards} label="Daily Reward"
+                status={!difficulty.rewards.length ? "None" : difficulty.dailyClaimed ? "Already claimed" : undefined} />
             </div>
             <footer className="npc-start-bar"><button ref={partyTrigger} type="button" className="ui-button npc-secondary npc-party-trigger" aria-haspopup="dialog" aria-expanded={partyOpen} onClick={() => setPartyOpen(true)}>Your party <small>{party.data ? members.length : "—"}/{party.data?.capacity || 6} ↗</small></button>
               <button type="button" className="primary-button" disabled={!canStart || mutation.isPending} aria-busy={mutation.isPending} onClick={() => {

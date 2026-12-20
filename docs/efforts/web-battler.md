@@ -10,6 +10,65 @@ service contracts and final implementation sequencing remain future work;
 the approved ticket release cut is recorded below.
 The implementation and verification below describe the existing battle experience.
 
+**Battle reward notifications · 2026-12-19:** the approved
+[#236](https://github.com/ewei068/pokestar/issues/236) flow queues confirmed
+battle items, money, and Pokémon level-ups after the combat playback. Failed
+or partial saves show one failure toast. Quest claims share the 3.2-second
+toast timing. Battle notifications use ephemeral participant data and the
+existing board and result retention. See the
+[study and verification](../design/battle-receipt/README.md).
+
+**Quests and Achievements implementation · 2026-12-19:** the approved
+[Rewards design](../design/quests/README.md) is live in the local web app.
+Daily quests follow the shared UTC rotation and achievements show the current
+stage. The shared reward list, gold navigation dot, and 4.5-second nonblocking
+receipt are wired to the authenticated account. Single claims and Claim all
+reuse Discord's progression and payout rules. A trainer update saves quest
+progress, rewards, and the web receipt together on standalone MongoDB. Local
+checks exercised same-request concurrency, a stale stage, sequential claims
+across both surfaces, the daily bonus and UTC rollover. Chrome recovered a
+saved claim after a dropped response and reload and exercised the live page
+at 320px and 1280px.
+
+**Crafting implementation · 2026-12-18:** the approved
+[Crafting study](../design/crafting/README.md) is implemented under More.
+Players can search real recipes and preview costs for one or ten items.
+The web API debits and grants in a guarded standalone MongoDB update and
+keeps a web receipt for same-request recovery. Missing ingredients count
+as zero on web. Discord still uses its existing workflow. An interruption
+between the trainer update and receipt save can leave an unconfirmed receipt,
+but the request marker prevents that same request from spending again.
+Standalone MongoDB checks covered valid costs, once-only retries, concurrent
+web spending, and refusal for missing ingredients. Chrome checked desktop
+and a 320px phone layout, lost response and reload, and leaving Crafting mid-write.
+The style guide now calls for transparent scrollbar tracks and the `₽` currency mark. Follow-up kept the
+recipe controls mounted while a craft is pending and reserved space for the
+receipt status. Chrome saw stable panel dimensions during a delayed request
+at 320px and 1280px. More uses a hammer icon for Crafting.
+
+**Catch reveal readouts · 2026-12-19:** the reveal now shows IV perfection and
+reference odds, while each result tile shows its own IV percentage. Existing
+animation variants and reel timing are preserved. Chrome verified the
+three rare variants and the perfect Shiny Legendary readout at 320px. See the
+[Catch design record](../design/catch/README.md#ivs-and-reveal-odds).
+
+**Catch implementation · 2026-12-18:** the approved
+[study](../design/catch/README.md) is implemented in the web app with live
+banner data, rarity odds, Bag entry, overlays and Collection-based inspection.
+Legendary and Shiny highlights randomly choose Eclipse, Storm or Prism.
+The reel takes an extra half second on its final approach. It samples the
+banner and ball pools, including featured Pokémon and peers at the winner's
+rarity. The web controls offer one catch or up to ten based on available balls. The server uses
+the Discord catch path on standalone MongoDB. Web retains a request marker
+and completed result for retrying the same request. If the existing save flow
+stops before a receipt is recorded, the browser directs the player to check
+their collection. The [technical debt log](../technical-debt.md) tracks the
+inherited risks and when to revisit them. Standalone MongoDB and local HTTP checks
+confirmed one debit on a concurrent retry and no spend on an unfinished
+receipt. Chrome recovered the original catch after a dropped response and
+reload. Backend Jest passed 1,078 tests, web passed 243 tests on Node 24 and
+built successfully, and backend checkJs retained the existing 473 diagnostics.
+
 **Evolution and forms · 2026-11-13 (local acceptance complete):** J21 and J22
 share one **Evolution & forms** tab in the inspected Pokémon workspace. The
 maintainer approved the [desktop list and phone picker](../design/evolution-forms/README.md).
