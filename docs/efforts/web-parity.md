@@ -4,15 +4,15 @@
 
 - **Goal** — Deliver the approved [web release](web-parity-tickets.md) in
   playable journeys. Keep later parity-only tickets separate.
-- **Now** — [#236 Battle reward notifications](https://github.com/ewei068/pokestar/issues/236)
-  is implemented locally. It uses the same 3.2-second queue as quest claims,
-  with separate Pokémon level-up notices and one failure message. See the
-  [design and verification notes](../design/battle-receipt/README.md).
-- **Where** — The designated worktree is on `codex/web-catch` with local
-  Catch, Crafting, Bag, Rewards, and battle notification changes. Keep the
-  verified localhost OAuth setup.
-- **Next on “continue”** — Check for battle notification feedback in
-  [local Play](http://localhost:5173/#play), then resume the release queue.
+- **Now** — [The release handoff](web-release-handoff.md) reconciles the
+  33 P0/P1 GitHub tickets against the stack. It records 14 implemented tickets
+  and 19 with outstanding work or acceptance.
+- **Where** — Start from local `codex/web-catch` in the `d66b` worktree.
+  The branch includes merged [PR #265](https://github.com/ewei068/pokestar/pull/265)
+  and the reviewed Catch, Crafting, Quests, and battle notification checkpoint.
+- **Next authorized task** — The maintainer plans to continue in a separate
+  session. When asked to resume the release queue, check
+  [#199 party presets](https://github.com/ewei068/pokestar/issues/199) first.
 
 [How to continue](#continuing-across-sessions) · [Release branches](#release-branch-workflow--2026-10-29)
 · [Milestones and verification](web-battler.md)
