@@ -652,3 +652,29 @@ it("refreshes an active evolution preview when a Train tick settles after leavin
   assert.equal(reads, 2);
   assert.equal(observer.getCurrentResult().data?.expectedVersion, "fresh");
 });
+
+it("requires a read instead of repeating a swap after a lost response", async () => {
+  const data = new PlayerData("alice", null, () => {});
+  const command = { kind: "swap", number: 1, expectedActive: "old", expectedPreset: "new" } as const;
+  const formation = { rows: 3, cols: 4, capacity: 6, slots: Array<null>(12).fill(null), empty: true };
+  const snapshot = { discordUserId: "alice", active: { ...formation, canSave: false, version: "old" },
+    presets: [{ ...formation, number: 1, version: "new" }] };
+  const swapped = { ...snapshot, active: { ...snapshot.active, version: "new" },
+    presets: [{ ...snapshot.presets[0], version: "old" }] };
+  const calls: string[] = [];
+  data.client.setQueryData(data.partyPresets().queryKey, snapshot);
+  globalThis.fetch = async (url, init) => {
+    calls.push(`${init?.method || "GET"} ${url}`);
+    if (init?.method === "POST") throw new TypeError("connection lost");
+    return json(swapped);
+  };
+  await assert.rejects(data.changePartyPreset(command), /connection lost/);
+  assert.equal(data.needsPartyPresetRefresh, true);
+  assert.deepEqual(data.client.getQueryData(data.partyPresets().queryKey), snapshot);
+  await assert.rejects(data.changePartyPreset(command), /party_presets_refresh_required/);
+  await data.refreshPartyPresets();
+  assert.equal(data.needsPartyPresetRefresh, false);
+  assert.deepEqual(data.client.getQueryData(data.partyPresets().queryKey), swapped);
+  assert.deepEqual(calls, ["POST /api/player/party/presets", "GET /api/player/party/presets"]);
+  data.dispose();
+});

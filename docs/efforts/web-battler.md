@@ -10,6 +10,13 @@ service contracts and final implementation sequencing remain future work;
 the approved ticket release cut is recorded below.
 The implementation and verification below describe the existing battle experience.
 
+**Party presets · 2026-12-19:** [#199](https://github.com/ewei068/pokestar/issues/199)
+is implemented in Pokémon → Your party → Presets. Web and Discord use the same
+nine formations. Load swaps exact positions, and Save active party copies the
+formation into a chosen slot. Invalid loads leave both parties in place. A
+lost reply is resolved through a fresh read. The guarded update works on
+standalone MongoDB. See the [approved study and local verification](../design/party-presets/README.md#implementation-verification).
+
 **Battle reward notifications · 2026-12-19:** the approved
 [#236](https://github.com/ewei068/pokestar/issues/236) flow queues confirmed
 battle items, money, and Pokémon level-ups after the combat playback. Failed

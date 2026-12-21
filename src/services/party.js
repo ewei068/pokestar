@@ -399,6 +399,7 @@ const removePokemonFromParty = async (user, index) =>
 module.exports = {
   updateParty,
   executePartyCommand,
+  validatePartyLayout,
   getPartyPokemons,
   validatePartyForBattle,
   validateParty,

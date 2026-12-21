@@ -110,6 +110,17 @@ return context in the relevant route or browser history entry. For example,
 a battle can keep its Play selection, and browser Back restores the encounter
 after visiting Pokémon to edit the party.
 
+### Party formations
+
+Reuse [PartyView](../web/src/collection/PartyView.tsx) in React formation
+screens and previews. For standalone studies, use the shared
+[sprite placement module](../web/src/battles/arena/spriteLayout.ts) and the
+party platform and sprite rules in
+[collection styles](../web/src/collection/collection.css). These align the
+visible pixels, including padded and non-square artwork, with the platform.
+Check sprite centers and feet in the browser at phone and desktop widths
+using several real sprites, including mirrored artwork.
+
 ### Rewards
 
 Use the [shared reward list](../web/src/components/RewardList.tsx) from

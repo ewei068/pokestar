@@ -33,6 +33,7 @@ export const readOwnedPokemon = (url: URL) =>
 
 export const readPokemonUpgrade = (url: URL): PokemonUpgradeRoute | null => {
   const pokemonId = readOwnedPokemon(url);
+  if (readPartyPreset(url) !== null) return null;
   const feature = (Object.keys(pokemonUpgradeTabs) as PokemonUpgradeRoute["feature"][])
     .find(tab => tab === url.searchParams.get("upgrade"));
   return pokemonId && feature ? { pokemonId, feature } : null;
@@ -43,6 +44,15 @@ export const pokemonHref = (current: URL, pokemonId: string | null) =>
 
 export const pokemonUpgradeHref = (current: URL, pokemonId: string, feature: PokemonUpgradeRoute["feature"] = "train") =>
   siteHref(current, "pokemon", { owned: pokemonId, upgrade: pokemonId ? feature : null });
+
+export const readPartyPreset = (url: URL) => {
+  if (readRoute(url).page !== "pokemon" || url.searchParams.get("partyView") !== "presets") return null;
+  const preset = url.searchParams.get("preset");
+  return preset && /^[1-9]$/.test(preset) ? Number(preset) : 1;
+};
+
+export const partyPresetsHref = (current: URL, number = 1, owned = readOwnedPokemon(current)) =>
+  siteHref(current, "pokemon", { owned, partyView: "presets", preset: String(number) });
 
 const playViews = ["continue", "trainers", "dungeons", "tower"] as const;
 export type PlayRoute = { view: typeof playViews[number] | null; npcId: string | null; difficulty: string | null; dungeonId: string | null; floor: number | null };

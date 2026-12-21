@@ -6,7 +6,7 @@ let server;
 let url;
 let service;
 beforeEach(async () => {
-  service = { quests: jest.fn(), claimQuests: jest.fn(), getCrafting: jest.fn(), makeCraft: jest.fn(), getCatch: jest.fn(), makeCatch: jest.fn(), transformation: jest.fn(), confirmTransformation: jest.fn(), equipment: jest.fn(), upgradeEquipment: jest.fn(), rerollEquipment: jest.fn(), build: jest.fn(), changeNature: jest.fn(), changeHeldItem: jest.fn(), npcs: jest.fn(), dungeons: jest.fn(), tower: jest.fn(), bag: jest.fn(), collection: jest.fn().mockResolvedValue({ items: [] }), detail: jest.fn(), training: jest.fn().mockResolvedValue({ pokemon: {}, locations: [] }), train: jest.fn().mockResolvedValue({ trained: true, gains: { exp: 35, evs: [0, 0, 0, 0, 0, 0] }, trainer: {}, pokemon: {}, locations: [] }), party: jest.fn(), profile: jest.fn(), interact: jest.fn().mockResolvedValue({ trainer: {} }) };
+  service = { quests: jest.fn(), claimQuests: jest.fn(), getCrafting: jest.fn(), makeCraft: jest.fn(), getCatch: jest.fn(), makeCatch: jest.fn(), transformation: jest.fn(), confirmTransformation: jest.fn(), equipment: jest.fn(), upgradeEquipment: jest.fn(), rerollEquipment: jest.fn(), build: jest.fn(), changeNature: jest.fn(), changeHeldItem: jest.fn(), npcs: jest.fn(), dungeons: jest.fn(), tower: jest.fn(), bag: jest.fn(), collection: jest.fn().mockResolvedValue({ items: [] }), detail: jest.fn(), training: jest.fn().mockResolvedValue({ pokemon: {}, locations: [] }), train: jest.fn().mockResolvedValue({ trained: true, gains: { exp: 35, evs: [0, 0, 0, 0, 0, 0] }, trainer: {}, pokemon: {}, locations: [] }), party: jest.fn(), partyPresets: jest.fn(), changePartyPreset: jest.fn(), profile: jest.fn(), interact: jest.fn().mockResolvedValue({ trainer: {} }) };
   const app = express();
   app.use(express.json());
   app.use('/api', createBattleApi({ battleService: { listActive: async () => [{ battleId: "owned-battle" }] }, sessionStore: { get: async (token) => token === 'valid' ? { userId: 'owner' } : null },
@@ -211,5 +211,22 @@ test('Quest catalog and claims use the authenticated player and check the write 
   expect(await response.json()).toEqual({ summary: 'Catch Pokémon', rewards: [{ kind: 'money', quantity: 200 }], discordUserId: 'owner' });
   expect(service.quests).toHaveBeenCalledWith('owner');
   expect(service.claimQuests).toHaveBeenCalledWith('owner', command);
+  expect(service.interact).not.toHaveBeenCalled();
+});
+
+test('party presets use owner-scoped reads and same-origin mutations with no participation grant', async () => {
+  service.partyPresets.mockResolvedValue({ presets: [] });
+  service.changePartyPreset.mockResolvedValue({ active: {} });
+  const path = `${url}/party/presets`;
+  const command = { kind: 'swap', number: 1, expectedActive: 'active', expectedPreset: 'saved' };
+  const post = (requestHeaders) => fetch(path, { method: 'POST', headers: requestHeaders, body: JSON.stringify(command) });
+  expect((await fetch(path)).status).toBe(401);
+  expect((await fetch(path, { headers: { ...headers, 'X-Player-Id': 'other' } })).status).toBe(409);
+  expect(await (await fetch(path, { headers })).json()).toEqual({ presets: [], discordUserId: 'owner' });
+  expect(service.partyPresets).toHaveBeenCalledWith('owner');
+  expect((await post({ ...headers, Origin: 'https://other.example' })).status).toBe(403);
+  expect(service.changePartyPreset).not.toHaveBeenCalled();
+  expect(await (await post(headers)).json()).toEqual({ active: {}, discordUserId: 'owner' });
+  expect(service.changePartyPreset).toHaveBeenCalledWith('owner', command);
   expect(service.interact).not.toHaveBeenCalled();
 });

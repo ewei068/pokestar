@@ -5,7 +5,7 @@ import { QueryClient, queryOptions } from "@tanstack/react-query";
 import { ApiError, request } from "../http";
 import type { BattleSummary } from "../battles/types";
 import type { TrainerProfile } from "../trainer/types";
-import type { BagItem, CollectionPage, CollectionQuery, DungeonEncounter, Party, NpcEncounter, PlayerEnvelope, PlayerOperation, PlayerResult, PokemonDetail, PokemonSummary, PokemonBuildContext, PokemonBuildResult, EquipmentSnapshot, PokemonEquipmentContext, PokemonEquipmentResult, PokemonTransformationChoice, PokemonTransformationContext, PokemonTransformationResult, TrainingContext, TrainingResult, TowerFloor } from "./types";
+import type { BagItem, CollectionPage, CollectionQuery, DungeonEncounter, Party, PartyPresetCommand, PartyPresets, NpcEncounter, PlayerEnvelope, PlayerOperation, PlayerResult, PokemonDetail, PokemonSummary, PokemonBuildContext, PokemonBuildResult, EquipmentSnapshot, PokemonEquipmentContext, PokemonEquipmentResult, PokemonTransformationChoice, PokemonTransformationContext, PokemonTransformationResult, TrainingContext, TrainingResult, TowerFloor } from "./types";
 
 /** One authenticated account's in-memory server data. Battle sessions remain separate. */
 export class PlayerData {
@@ -17,6 +17,8 @@ export class PlayerData {
   private epoch = 0;
   private closed = false;
   private busy = false;
+  private partyPresetsUncertain = false;
+  get needsPartyPresetRefresh() { return this.partyPresetsUncertain; }
   private uncertainBuildId: string | null = null;
   get needsBuildRefresh() { return this.uncertainBuildId !== null; }
   readonly prefix: readonly string[];
@@ -382,6 +384,67 @@ export class PlayerData {
   party() {
     return queryOptions({ queryKey: [...this.prefix, "party"], refetchInterval: 15000,
       queryFn: async ({ signal }) => (await this.read<PlayerEnvelope & { party: Party }>("/player/party", signal)).party });
+  }
+
+  partyPresets() {
+    return queryOptions({ queryKey: [...this.prefix, "party-presets"], refetchOnWindowFocus: "always",
+      queryFn: ({ signal }) => this.read<PartyPresets & PlayerEnvelope>("/player/party/presets", signal) });
+  }
+
+  private async invalidatePartyViews() {
+    const epoch = this.epoch;
+    const keys = ["party", "collection", "pokemon"].map(key => [...this.prefix, key]);
+    await Promise.all(keys.map(queryKey => this.client.cancelQueries({ queryKey })));
+    if (!this.closed && this.epoch === epoch) {
+      for (const queryKey of keys) void this.client.invalidateQueries({ queryKey });
+    }
+  }
+
+  async refreshPartyPresets() {
+    if (this.closed) throw new Error("session_closed");
+    const epoch = this.epoch;
+    const options = this.partyPresets();
+    await this.client.cancelQueries({ queryKey: options.queryKey });
+    if (this.closed || this.epoch !== epoch) throw new Error("session_closed");
+    const snapshot = await this.client.fetchQuery({ ...options, staleTime: 0 });
+    if (this.closed || this.epoch !== epoch) throw new Error("session_closed");
+    void this.invalidatePartyViews();
+    this.partyPresetsUncertain = false;
+    return snapshot;
+  }
+
+  async changePartyPreset(command: PartyPresetCommand) {
+    if (this.closed) throw new Error("session_closed");
+    if (this.busy) throw new Error("interaction_pending");
+    if (this.partyPresetsUncertain) throw new Error("party_presets_refresh_required");
+    this.busy = true;
+    const epoch = this.epoch;
+    const queryKey = this.partyPresets().queryKey;
+    const check = () => {
+      if (this.closed || this.epoch !== epoch) throw new Error("session_closed");
+    };
+    try {
+      await this.client.cancelQueries({ queryKey });
+      check();
+      const result = await this.send<PartyPresets & PlayerEnvelope>("/player/party/presets", {
+        method: "POST", body: JSON.stringify(command),
+      });
+      check();
+      await this.client.cancelQueries({ queryKey });
+      check();
+      this.client.setQueryData(queryKey, result);
+      if (command.kind === "swap") void this.invalidatePartyViews();
+      return result;
+    } catch (error) {
+      if (!this.closed && this.epoch === epoch &&
+          (!(error instanceof ApiError) || error.status >= 500 || error.code === "party_presets_changed")) {
+        this.partyPresetsUncertain = true;
+        void this.invalidatePartyViews();
+      }
+      throw error;
+    } finally {
+      this.busy = false;
+    }
   }
 
   npcs() {

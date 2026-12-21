@@ -18,9 +18,17 @@ export type PokemonDetail = PokemonSummary & {
   exp: { current: number; required: number } | null;
 };
 export type PartyTarget = { kind: "add" | "replace" | "swap" | "move" | "disabled"; reason?: string };
-export type Party = {
+export type Formation = {
   rows: number; cols: number; capacity: number; slots: (PokemonSummary | null)[];
-  targets: Record<string, PartyTarget[]>;
+};
+export type Party = Formation & { targets: Record<string, PartyTarget[]> };
+export type PresetFormation = Formation & { version: string; empty: boolean };
+export type PartyPresets = {
+  active: PresetFormation & { canSave: boolean };
+  presets: (PresetFormation & { number: number })[];
+};
+export type PartyPresetCommand = {
+  kind: "save" | "swap"; number: number; expectedActive: string; expectedPreset: string;
 };
 export type CollectionQuery = {
   page: number; pageSize: number; search: string; sort: "name" | "cp" | "iv" | "recent" | "level";

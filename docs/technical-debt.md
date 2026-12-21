@@ -32,6 +32,9 @@ The same legacy pattern affects [Discord quest claims](../src/services/quest.js)
 An already-running Discord write can overwrite newer quest progress or rewards.
 Web claims compare their quest snapshot and save their own payout and receipt
 together. A simultaneous legacy Discord write still has the original risk.
+[Discord party load](../src/commands/battle/partyLoad.js) also writes an entire
+trainer snapshot. An overlapping Discord command can overwrite a preset swap
+saved by the web app. Sequential loads share the same presets.
 
 Revisit when concurrent activity produces repeatable lost or restored
 resources. Start with the commands implicated by the report and prioritize

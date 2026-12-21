@@ -56,6 +56,9 @@ const createPlayerApi = ({ service, battleService, requireSession, requireSiteOr
   router.post("/pokemon/:id/transformation", requireSiteOrigin, rateLimits.actions, handle((request) => service.confirmTransformation(request.discordUserId, request.params.id, request.body)));
   router.get("/pokemon/:id", rateLimits.reads, handle((request) => service.detail(request.discordUserId, request.params.id)));
   router.get("/party", rateLimits.reads, handle((request) => service.party(request.discordUserId)));
+  router.get("/party/presets", rateLimits.reads, handle((request) => service.partyPresets(request.discordUserId)));
+  router.post("/party/presets", requireSiteOrigin, rateLimits.actions, handle((request) =>
+    service.changePartyPreset(request.discordUserId, request.body)));
   router.post("/interactions", requireSiteOrigin, rateLimits.actions, handle((request) => service.interact(request.discordUserId, request.body)));
   return router;
 };

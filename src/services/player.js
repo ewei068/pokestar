@@ -1,15 +1,17 @@
+const { createHash } = require("node:crypto");
 const { ObjectId } = require("mongodb");
 const { craftingCatalog, craftForWeb, CraftingError } = require("./crafting");
 const { getQuestRewards, claimQuestRewards, QuestRewardError } = require("./questRewards");
 const { achievementConfig, dailyQuestConfig, questTypeEnum } = require("../config/questConfig");
 const { baseCatchOddsDenominator } = require("./catchOdds");
 const { catchCatalog, catchPokemon, CatchError } = require("./pokemonCatch");
-const { getCollection } = require("../database/mongoHandler");
+const { getCollection, updateDocument } = require("../database/mongoHandler");
 const { collectionNames } = require("../config/databaseConfig");
+const { trainerFields } = require("../config/trainerConfig");
 const { pokemonConfig, natureConfig, typeConfig, rarities } = require("../config/pokemonConfig");
 const { calculatePokemonStats, transformPokemon, findOwnedPokemon, findOwnedPokemons, changeHeldItem, removeHeldItem } = require("./pokemon");
 const { getTrainer, addExpAndMoneyTrainer } = require("./trainer");
-const { canAddOrMovePokemonToParty, executePartyCommand } = require("./party");
+const { canAddOrMovePokemonToParty, executePartyCommand, validatePartyLayout } = require("./party");
 const { projectTrainerProfile } = require("../web/trainerProfile");
 const { getMoves } = require("../battle/data/moveRegistry");
 const { getAbilities } = require("../battle/data/abilityRegistry");
@@ -138,7 +140,7 @@ const projectPokemon = (stored, trainer) => {
     types: species.type.map((type) => typeConfig[type].name),
     combatPower: pokemon.combatPower,
     ivPercent: Math.round((pokemon.ivTotal / 186) * 10000) / 100,
-    inParty: trainer.party.pokemonIds.includes(stored._id.toString()),
+    inParty: trainer.party.pokemonIds?.includes(stored._id.toString()) ?? false,
     spriteUrl: stored.shiny ? species.shinySprite : species.sprite,
     battleEligible: Boolean(species.battleEligible),
   };
@@ -262,6 +264,70 @@ const projectTransformation = (pokemon, trainer) => ({
   choices: getTransformChoices(pokemon.speciesId).map(choice => ({
     ...choice, preview: projectPokemonDetail(transformPokemon({ ...pokemon }, choice.targetSpeciesId), trainer),
   })),
+});
+
+const emptyFormation = /** @type {PartyInfo} */ (trainerFields.party.default);
+const presetNumbers = Object.keys(trainerFields.savedParties.default).map(Number);
+const pokemonIdPattern = /^[a-f\d]{24}$/i;
+
+/** @param {PartyInfo} formation */
+const hasFormationSlots = (formation) => formation?.rows === emptyFormation.rows &&
+  formation.cols === emptyFormation.cols && Array.isArray(formation.pokemonIds) &&
+  formation.pokemonIds.length === emptyFormation.pokemonIds.length;
+
+/** @param {PartyInfo} formation */
+const formationVersion = (formation) => createHash("sha256").update(JSON.stringify(
+  hasFormationSlots(formation) ? [formation.rows, formation.cols, formation.pokemonIds] : formation
+)).digest("hex");
+
+/**
+ * @param {string} userId
+ * @param {PartyInfo[]} formations
+ */
+const findPartyMembers = async (userId, formations) => {
+  const ids = new Set(formations.flatMap(formation => Array.isArray(formation?.pokemonIds) ?
+    formation.pokemonIds.filter(id => typeof id === "string" && pokemonIdPattern.test(id)) : []));
+  const store = await getCollection(collectionNames.USER_POKEMON);
+  const records = /** @type {WithId<Pokemon>[]} */ (await store.find({
+    userId, _id: { $in: [...ids].map(id => new ObjectId(id)) },
+  }).toArray());
+  return new Map(records.filter(pokemon => pokemonConfig[pokemon.speciesId]).map(pokemon => [pokemon._id.toString(), pokemon]));
+};
+
+/**
+ * @param {PartyInfo} formation
+ * @param {Awaited<ReturnType<typeof findPartyMembers>>} records
+ */
+const isValidFormation = (formation, records) => hasFormationSlots(formation) &&
+  !validatePartyLayout(formation).err && formation.pokemonIds.every(id => {
+    if (id === null) return true;
+    const pokemon = records.get(id);
+    return pokemon && pokemonConfig[pokemon.speciesId].battleEligible;
+  });
+
+/**
+ * @param {Awaited<ReturnType<typeof findPartyMembers>>} records
+ * @param {Trainer} trainer
+ */
+const projectPartyMembers = (records, trainer) =>
+  new Map([...records].map(([id, pokemon]) => [id, projectPokemon(pokemon, trainer)]));
+
+/**
+ * @param {PartyInfo} formation
+ * @param {ReturnType<typeof projectPartyMembers>} members
+ */
+const projectFormation = (formation, members) => ({
+  rows: formation.rows, cols: formation.cols, capacity: 6, slots: formation.pokemonIds.map(id => members.get(id) || null),
+});
+
+/**
+ * @param {PartyInfo} formation
+ * @param {ReturnType<typeof projectPartyMembers>} members
+ */
+const projectPreset = (formation, members) => ({
+  ...projectFormation(hasFormationSlots(formation) ? formation : emptyFormation, members),
+  version: formationVersion(formation),
+  empty: hasFormationSlots(formation) && formation.pokemonIds.every(id => id === null),
 });
 
 /** @param {PartyInfo} party */
@@ -571,13 +637,60 @@ const createPlayerService = () => {
   /** @param {string} userId */
   const party = async (userId) => {
     const trainer = await requireTrainer(userId);
-    const store = await getCollection(collectionNames.USER_POKEMON);
-    const ids = trainer.party.pokemonIds.filter(Boolean).filter((id) => /^[a-f\d]{24}$/i.test(id));
-    const records = /** @type {WithId<Pokemon>[]} */ (await store.find({ userId, _id: { $in: ids.map((id) => new ObjectId(id)) } }).toArray());
-    const summaries = new Map(records.map((pokemon) => [pokemon._id.toString(), projectPokemon(pokemon, trainer)]));
-    return { party: { rows: trainer.party.rows, cols: trainer.party.cols, capacity: 6,
-      slots: trainer.party.pokemonIds.map((id) => summaries.get(id) || null), targets: projectPartyTargets(trainer.party) } };
+    const records = await findPartyMembers(userId, [trainer.party]);
+    return { party: { ...projectFormation(trainer.party, projectPartyMembers(records, trainer)), targets: projectPartyTargets(trainer.party) } };
   };
+
+  /** @param {string} userId */
+  const partyPresets = async (userId) => {
+    const trainer = await requireTrainer(userId);
+    const saved = presetNumbers.map(number => trainer.savedParties?.[number] === undefined ? emptyFormation : trainer.savedParties[number]);
+    const records = await findPartyMembers(userId, [trainer.party, ...saved]);
+    const members = projectPartyMembers(records, trainer);
+    return {
+      active: { ...projectPreset(trainer.party, members),
+        canSave: isValidFormation(trainer.party, records) && trainer.party.pokemonIds.some(Boolean) },
+      presets: saved.map((formation, index) => ({ number: presetNumbers[index], ...projectPreset(formation, members) })),
+    };
+  };
+
+  /**
+   * @param {string} userId
+   * @param {{kind?: unknown, number?: unknown, expectedActive?: unknown, expectedPreset?: unknown} | undefined} input
+   */
+  const changePartyPreset = async (userId, input) => {
+    if (!input || (input.kind !== "save" && input.kind !== "swap") ||
+        typeof input.number !== "number" || !presetNumbers.includes(input.number) ||
+        typeof input.expectedActive !== "string" || typeof input.expectedPreset !== "string") {
+      throw new PlayerError("invalid_party_preset_command");
+    }
+    const trainer = await requireTrainer(userId);
+    const slot = trainer.savedParties?.[input.number];
+    const saved = slot === undefined ? emptyFormation : slot;
+    const activeVersion = formationVersion(trainer.party);
+    const savedVersion = formationVersion(saved);
+    if (input.expectedActive !== activeVersion || input.expectedPreset !== savedVersion) {
+      throw new PlayerError("party_presets_changed", 409);
+    }
+
+    const saving = input.kind === "save";
+    const source = saving ? trainer.party : saved;
+    if (!isValidFormation(source, await findPartyMembers(userId, [source])) ||
+        (saving && !source.pokemonIds.some(Boolean))) {
+      throw new PlayerError(saving ? "invalid_active_party" : "invalid_saved_party");
+    }
+    if (activeVersion !== savedVersion) {
+      const path = `savedParties.${input.number}`;
+      // A swap is one guarded update to the trainer document on standalone MongoDB.
+      const result = await updateDocument(collectionNames.USERS, {
+        _id: trainer._id, userId, party: { $eq: trainer.party },
+        [path]: slot === undefined ? { $exists: false } : { $eq: slot },
+      }, { $set: { [path]: trainer.party, ...(saving ? {} : { party: saved }) } });
+      if (!result.matchedCount) throw new PlayerError("party_presets_changed", 409);
+    }
+    return partyPresets(userId);
+  };
+
   /** @param {string} userId */
   const npcs = async (userId) => ({ npcs: projectNpcCatalog(await requireTrainer(userId)) });
   const dungeons = async (userId) => {
@@ -745,7 +858,7 @@ const createPlayerService = () => {
      * @returns {Promise<PokemonEquipmentViewResult>}
      */
     rerollEquipment: (userId, id, input) => changeEquipment(userId, id, input, "reroll"),
-    transformation, confirmTransformation, party, profile, npcs, dungeons, tower, bag, interact, getCatch, makeCatch, getCrafting, makeCraft, quests, claimQuests };
+    transformation, confirmTransformation, party, partyPresets, changePartyPreset, profile, npcs, dungeons, tower, bag, interact, getCatch, makeCatch, getCrafting, makeCraft, quests, claimQuests };
 };
 
 module.exports = { createPlayerService, parseCollectionQuery, projectPokemon, projectPokemonDetail, projectPartyTargets, PlayerError };

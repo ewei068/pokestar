@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Party presets · Pokestar study</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="collection/collection.css">
+  <link rel="stylesheet" href="study.css">
+  <script type="module" src="study.js"></script>
+</head>
+<body>
+<div class="app">
+  <header class="site-header has-trainer">
+    <span class="brand"><span class="brand-mark">✦</span>Pokestar</span>
+    <div class="trainer-resources">
+      <div class="trainer-money"><span class="trainer-money-label">Money</span>₽ 12,480</div>
+      <div class="trainer-mobile-identity">Leaf <span class="trainer-level">Lv. 18</span></div>
+    </div>
+    <div class="site-controls">
+      <span class="icon-button" aria-label="Bag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 8h14l1 13H4L5 8Zm3 0V6a4 4 0 0 1 8 0v2M8 13h8v5H8z"/></svg></span>
+      <details class="account-menu trainer-account"><summary><span class="account-mark">L</span><span class="trainer-account-identity">Leaf<small class="trainer-level">Lv. 18</small></span></summary></details>
+      <span class="icon-button" aria-label="Settings">⚙</span>
+    </div>
+  </header>
+  <div class="site-layout">
+    <nav class="system-bar" aria-label="Main navigation"></nav>
+    <main class="site-content">
+      <div class="page-shell">
+        <div id="view"></div>
+        <details class="study ui-panel ui-controls">
+          <summary>Design study</summary>
+          <p>Sample parties only. Save active party is a proposed copy action. Load swaps the parties.</p>
+          <label>Next action
+            <select id="outcome">
+              <option value="success">Success</option>
+              <option value="failure">Failure</option>
+              <option value="stale">Stale preview</option>
+              <option value="unknown">Connection lost</option>
+            </select>
+          </label>
+          <button id="reset">Reset parties</button>
+        </details>
+      </div>
+    </main>
+  </div>
+</div>
+<dialog class="ui-panel" aria-labelledby="question" aria-describedby="consequence">
+  <h2 id="question"></h2>
+  <p id="consequence"></p>
+  <form method="dialog">
+    <button class="ui-button" autofocus>Cancel</button>
+    <button type="button" class="ui-button ui-button--primary" id="confirm"></button>
+  </form>
+</dialog>
+</body>
+</html>

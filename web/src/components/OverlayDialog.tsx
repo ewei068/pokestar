@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 
-export function CatchDialog({ label, onDismiss, children }: {
-  label: string; onDismiss: () => void; children: ReactNode;
+export function OverlayDialog({ label, className, onDismiss, children }: {
+  label: string; className: string; onDismiss: () => void; children: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const beganOutside = useRef(false);
@@ -20,7 +20,7 @@ export function CatchDialog({ label, onDismiss, children }: {
       (event.clientX < rect.left || event.clientX >= rect.right ||
         event.clientY < rect.top || event.clientY >= rect.bottom);
   };
-  return <dialog ref={dialog} className="catch-dialog" aria-label={label}
+  return <dialog ref={dialog} className={className} aria-label={label}
     onCancel={event => { event.preventDefault(); onDismiss(); }}
     onPointerDown={event => { beganOutside.current = outside(event); }}
     onClick={event => {

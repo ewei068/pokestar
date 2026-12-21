@@ -428,3 +428,50 @@ test('rejected equipment operations grant nothing; saved quest/grant/read warnin
   expect(readWarning.warning).toMatch(/saved/i);
   expect(equipmentDomain.upgradeEquipmentLevel).toHaveBeenCalledTimes(1);
 });
+
+test('preset previews retain positions and a guarded swap exchanges only the selected formation', async () => {
+  trainer._id = new ObjectId();
+  trainer.party.pokemonIds[2] = documents[0]._id.toHexString();
+  const saved = { ...trainer.party, pokemonIds: Array(12).fill(null) };
+  saved.pokemonIds[10] = documents[1]._id.toHexString();
+  trainer.savedParties = { 1: saved };
+  const active = trainer.party;
+  const preview = await service.partyPresets(actor);
+  expect(preview.presets).toHaveLength(9);
+  expect(preview.presets[0].slots[10].id).toBe(saved.pokemonIds[10]);
+  expect(preview.presets[1].empty).toBe(true);
+  expect(db.updateDocument).not.toHaveBeenCalled();
+
+  /** @type {jest.Mock} */ (db.updateDocument).mockImplementationOnce(async (collection, filter, update) => {
+    expect(filter).toEqual({ _id: trainer._id, userId: actor, party: { $eq: active }, 'savedParties.1': { $eq: saved } });
+    expect(update.$set).toEqual({ party: saved, 'savedParties.1': active });
+    trainer.party = update.$set.party;
+    trainer.savedParties[1] = update.$set['savedParties.1'];
+    return { matchedCount: 1 };
+  });
+  const command = { kind: 'swap', number: 1, expectedActive: preview.active.version, expectedPreset: preview.presets[0].version };
+  const result = await service.changePartyPreset(actor, command);
+  expect(result.active.slots[10].inParty).toBe(true);
+  expect(result.presets[0].slots[2].id).toBe(active.pokemonIds[2]);
+  await expect(service.changePartyPreset(actor, command)).rejects.toMatchObject({ code: 'party_presets_changed', status: 409 });
+  expect(db.updateDocument).toHaveBeenCalledTimes(1);
+  expect(mockGrant).not.toHaveBeenCalled();
+});
+
+test('an unavailable saved Pokémon renders an empty position and blocks loading before writing', async () => {
+  trainer.party.pokemonIds[0] = documents[0]._id.toHexString();
+  const saved = { ...trainer.party, pokemonIds: Array(12).fill(null) };
+  saved.pokemonIds[11] = new ObjectId().toHexString();
+  trainer.savedParties = { 4: saved };
+  const preview = await service.partyPresets(actor);
+  expect(preview.presets[3].slots[11]).toBeNull();
+  expect(preview.presets[3].empty).toBe(false);
+  const command = { number: 4, expectedActive: preview.active.version, expectedPreset: preview.presets[3].version };
+  await expect(service.changePartyPreset(actor, { ...command, kind: 'swap' })).rejects.toMatchObject({ code: 'invalid_saved_party' });
+  expect(db.updateDocument).not.toHaveBeenCalled();
+  /** @type {jest.Mock} */ (db.updateDocument).mockResolvedValueOnce({ matchedCount: 1 });
+  await service.changePartyPreset(actor, { ...command, kind: 'save' });
+  expect(db.updateDocument).toHaveBeenCalledWith(expect.anything(), expect.anything(), {
+    $set: { 'savedParties.4': trainer.party },
+  });
+});

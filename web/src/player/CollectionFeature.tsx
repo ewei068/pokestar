@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { ApiError } from "../http";
+import { PartyPresetsFeature } from "../collection/PartyPresetsFeature";
 import { CollectionWorkspace } from "../collection/CollectionWorkspace";
 import { usePlayer } from "./PlayerProvider";
-import { pokemonHref, pokemonUpgradeHref, pokemonUpgradeTabs, readOwnedPokemon, readPokemonUpgrade } from "../navigation/routes";
+import { partyPresetsHref, pokemonHref, pokemonUpgradeHref, pokemonUpgradeTabs, readOwnedPokemon, readPartyPreset, readPokemonUpgrade } from "../navigation/routes";
 import { PokemonUpgradeWorkspace } from "../upgrades/PokemonUpgradeWorkspace";
 import { EquipmentFeature } from "../upgrades/EquipmentFeature";
 import type { PokemonUpgradeRoute } from "../navigation/routes";
@@ -37,25 +38,29 @@ export const CollectionFeature = () => {
   const [query, setQuery] = useState<CollectionQuery>(initialQuery);
   const [selectedId, setSelectedId] = useState<string | null>(selectionFromUrl);
   const [upgrade, setUpgrade] = useState(() => readPokemonUpgrade(new URL(window.location.href)));
+  const [presetNumber, setPresetNumber] = useState(() => readPartyPreset(new URL(window.location.href)));
+  const presetsOpen = presetNumber !== null;
+  const subpage = presetsOpen ? "presets" : upgrade ? "upgrade" : null;
   const [message, setMessage] = useState<string | null>(null);
   const collectionView = useRef<HTMLDivElement>(null);
   const returnContext = useRef<{ href: string; focus: HTMLElement | null; scroll: number; panels: number[] } | null>(null);
-  const previousUpgrade = useRef(upgrade);
+  const previousSubpage = useRef(subpage);
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
     const sync = () => {
       setSelectedId(selectionFromUrl());
       setUpgrade(readPokemonUpgrade(new URL(window.location.href)));
+      setPresetNumber(readPartyPreset(new URL(window.location.href)));
     };
     window.addEventListener("popstate", sync);
     window.addEventListener("hashchange", sync);
     return () => { mounted.current = false; window.removeEventListener("popstate", sync); window.removeEventListener("hashchange", sync); };
   }, []);
   useEffect(() => {
-    if (upgrade) {
-      document.querySelector<HTMLElement>(".pokemon-upgrade-workspace h1")?.focus({ preventScroll: true });
-    } else if (previousUpgrade.current && returnContext.current) {
+    if (subpage || upgrade) {
+      document.querySelector<HTMLElement>(presetsOpen ? ".party-presets h1" : ".pokemon-upgrade-workspace h1")?.focus({ preventScroll: true });
+    } else if (previousSubpage.current && returnContext.current) {
       const context = returnContext.current;
       const timer = window.setTimeout(() => {
         collectionView.current?.querySelectorAll<HTMLElement>(".collection-grid-scroll, .collection-inspect-scroll")
@@ -63,24 +68,24 @@ export const CollectionFeature = () => {
         if (context.focus?.isConnected) context.focus.focus({ preventScroll: true });
         window.scrollTo(0, context.scroll);
       }, 0);
-      previousUpgrade.current = upgrade;
+      previousSubpage.current = subpage;
       return () => window.clearTimeout(timer);
     }
-    previousUpgrade.current = upgrade;
-  }, [upgrade]);
+    previousSubpage.current = subpage;
+  }, [subpage, presetsOpen, upgrade]);
   useEffect(() => {
     const url = new URL(window.location.href);
-    if (url.searchParams.has("upgrade") && !readPokemonUpgrade(url)) {
+    if (!presetsOpen && url.searchParams.has("upgrade") && !readPokemonUpgrade(url)) {
       window.history.replaceState(window.history.state, "", pokemonHref(url, readOwnedPokemon(url)));
     }
-  }, [upgrade]);
+  }, [presetsOpen, upgrade]);
   const mutation = useMutation({ mutationKey: [...data.prefix, "interaction"], mutationFn: (operation: PlayerOperation) => data.perform(operation),
     onError: error => { if (mounted.current) setMessage(operationError(error)); } });
-  const collection = useQuery({ ...data.collection(query), placeholderData: keepPreviousData, enabled: !upgrade && !mutation.isPending });
-  const party = useQuery({ ...data.party(), enabled: !upgrade && !mutation.isPending });
-  const detail = useQuery({ ...data.pokemon(selectedId || ""), enabled: !upgrade && Boolean(selectedId) && !mutation.isPending });
+  const collection = useQuery({ ...data.collection(query), placeholderData: keepPreviousData, enabled: !subpage && !mutation.isPending });
+  const party = useQuery({ ...data.party(), enabled: !subpage && !mutation.isPending });
+  const detail = useQuery({ ...data.pokemon(selectedId || ""), enabled: !subpage && Boolean(selectedId) && !mutation.isPending });
   const perform = (operation: PlayerOperation) => {
-    if (upgrade || mutation.isPending) return;
+    if (subpage || mutation.isPending) return;
     setMessage(null);
     mutation.mutate(operation);
   };
@@ -100,27 +105,33 @@ export const CollectionFeature = () => {
     if (readOwnedPokemon(url) !== id) window.history.pushState(null, "", pokemonHref(url, id));
     if (!fresh(data.pokemon(id).queryKey)) perform({ kind: "inspect", pokemonId: id });
   };
-  const train = (id: string) => {
-    if (mutation.isPending) return;
-    const focus = document.activeElement instanceof HTMLElement && collectionView.current?.contains(document.activeElement)
-      ? document.activeElement : collectionView.current?.querySelector<HTMLElement>(".collection-train") || null;
+  const openSubpage = (href: string, fallbackFocus: string, historyKey: string) => {
+    if (mutation.isPending || !collectionView.current) return;
+    const focus = document.activeElement instanceof HTMLElement && collectionView.current.contains(document.activeElement)
+      ? document.activeElement : collectionView.current.querySelector<HTMLElement>(fallbackFocus);
     returnContext.current = { href: `${window.location.pathname}${window.location.search}${window.location.hash}`,
       focus, scroll: window.scrollY,
-      panels: [...collectionView.current!.querySelectorAll<HTMLElement>(".collection-grid-scroll, .collection-inspect-scroll")].map(panel => panel.scrollTop) };
-    window.history.pushState({ ...window.history.state, pokemonUpgradeFrom: returnContext.current.href }, "",
-      pokemonUpgradeHref(new URL(window.location.href), id));
+      panels: [...collectionView.current.querySelectorAll<HTMLElement>(".collection-grid-scroll, .collection-inspect-scroll")].map(panel => panel.scrollTop) };
+    window.history.pushState({ ...window.history.state, [historyKey]: returnContext.current.href }, "", href);
     window.dispatchEvent(new window.PopStateEvent("popstate"));
     window.scrollTo(0, 0);
+  };
+  const train = (id: string) => openSubpage(pokemonUpgradeHref(new URL(window.location.href), id), ".collection-train", "pokemonUpgradeFrom");
+  const openPresets = () => openSubpage(partyPresetsHref(new URL(window.location.href)), ".collection-party-header-actions button", "partyPresetsFrom");
+  const selectPreset = (number: number) => {
+    window.history.replaceState(window.history.state, "", partyPresetsHref(new URL(window.location.href), number));
+    setPresetNumber(number);
   };
   const changeUpgrade = (feature: PokemonUpgradeRoute["feature"]) => {
     if (!upgrade || feature === upgrade.feature) return;
     window.history.replaceState(window.history.state, "", pokemonUpgradeHref(new URL(window.location.href), upgrade.pokemonId, feature));
     window.dispatchEvent(new window.PopStateEvent("popstate"));
   };
-  const closeUpgrade = () => {
-    if (returnContext.current && window.history.state?.pokemonUpgradeFrom === returnContext.current.href) window.history.back();
+  const closeSubpage = () => {
+    const historyKey = presetsOpen ? "partyPresetsFrom" : "pokemonUpgradeFrom";
+    if (returnContext.current && window.history.state?.[historyKey] === returnContext.current.href) window.history.back();
     else {
-      window.history.replaceState(window.history.state, "", pokemonHref(new URL(window.location.href), upgrade?.pokemonId ?? null));
+      window.history.replaceState(window.history.state, "", pokemonHref(new URL(window.location.href), selectedId));
       window.dispatchEvent(new window.PopStateEvent("popstate"));
     }
   };
@@ -129,14 +140,15 @@ export const CollectionFeature = () => {
     collection.isError || party.isError || (selectedId && detail.isError) ? "Couldn't refresh your Pokémon. Try again when you're connected." : null;
   const UpgradeFeature = upgrade && upgradeFeatures[upgrade.feature];
   return <main className="page-shell owned-page">
-    <div ref={collectionView} hidden={Boolean(upgrade)}><h1>Your Pokémon</h1>
+    <div ref={collectionView} hidden={Boolean(subpage)}><h1>Your Pokémon</h1>
     <CollectionWorkspace collection={collection.data} party={party.data} pokemon={missing ? undefined : detail.data}
       query={query} onQueryChange={queryChange} selectedId={selectedId} onInspect={inspect}
-      onTrain={train} active={!upgrade}
+      onTrain={train} onPresets={openPresets} active={!subpage}
       onOperation={perform} pending={mutation.isPending} loading={collection.isPending || collection.isPlaceholderData} detailUnavailable={missing} detailLoading={Boolean(selectedId) && detail.isPending}
       error={message || readError} onRefresh={() => { setMessage(null); void data.refresh(); }} /></div>
+    {presetNumber !== null && <PartyPresetsFeature number={presetNumber} onSelect={selectPreset} onBack={closeSubpage} />}
     {upgrade && UpgradeFeature && <PokemonUpgradeWorkspace pokemonId={upgrade.pokemonId} title={pokemonUpgradeTabs[upgrade.feature]}
-      feature={upgrade.feature} onFeatureChange={changeUpgrade} onBack={closeUpgrade}>
+      feature={upgrade.feature} onFeatureChange={changeUpgrade} onBack={closeSubpage}>
       <UpgradeFeature pokemonId={upgrade.pokemonId} />
     </PokemonUpgradeWorkspace>}
   </main>;

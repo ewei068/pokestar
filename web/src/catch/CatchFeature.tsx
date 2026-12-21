@@ -8,7 +8,7 @@ import { pokemonHref, readCatchBall } from "../navigation/routes";
 import { usePlayer } from "../player/PlayerProvider";
 import type { PokemonDetail } from "../player/types";
 import landscape from "../battles/arena/assets/battle-background.webp";
-import { CatchDialog } from "./CatchDialog";
+import { OverlayDialog } from "../components/OverlayDialog";
 import { CatchPlayback, CatchTile } from "./CatchPlayback";
 import { buildReel } from "./reel";
 import { randomReveal, type RevealVariant } from "./reveal";
@@ -264,14 +264,14 @@ export function CatchFeature() {
             : !pending && ball.owned === 0 ? <p role="status">No balls left.</p> : null}
       </div>
     </section>
-    {showOdds && <CatchDialog label="Details & odds" onDismiss={() => setShowOdds(false)}>
+    {showOdds && <OverlayDialog className="catch-dialog" label="Details & odds" onDismiss={() => setShowOdds(false)}>
       <section className="catch-details"><button onClick={() => setShowOdds(false)}>Close</button>
         <h2>Details &amp; odds</h2><CatchOdds catalog={data} banner={banner} /></section>
-    </CatchDialog>}
-    {featured && <CatchDialog label={featured.name} onDismiss={() => setFeatured(null)}>
+    </OverlayDialog>}
+    {featured && <OverlayDialog className="catch-dialog" label={featured.name} onDismiss={() => setFeatured(null)}>
       <section className="catch-details"><button onClick={() => setFeatured(null)}>Close</button>
-        <h2>{featured.name}</h2><CatchTile pokemon={featured} /></section></CatchDialog>}
-    {receipt && <CatchDialog label={playback ? "Catch" : "Your catch"} onDismiss={playback ? finishPlayback : dismiss}>
+        <h2>{featured.name}</h2><CatchTile pokemon={featured} /></section></OverlayDialog>}
+    {receipt && <OverlayDialog className="catch-dialog" label={playback ? "Catch" : "Your catch"} onDismiss={playback ? finishPlayback : dismiss}>
       {playback ? <CatchPlayback winner={receipt.pokemons[0]} tiles={reel} count={receipt.pokemons.length}
         audio={audio.current} variant={variant} reducedMotion={playback === "still"} onFinish={finishPlayback} /> :
         <section className="catch-results"><div><h2 tabIndex={-1} ref={heading => heading?.focus()}>Your catch</h2>
@@ -282,12 +282,12 @@ export function CatchFeature() {
             <button className="primary-button" disabled={blocked || !repeatQuantity || catalog.isFetching || !repeat}
               onClick={() => { if (savedCommand) start({ ...savedCommand, quantity: repeatQuantity }); }}>Catch ×{repeatQuantity || savedCommand?.quantity || 1} again</button></div>
           {savedCommand && !repeat && <p>This banner has changed. Go back to review it before catching again.</p>}</section>}
-    </CatchDialog>}
-    {inspected && <CatchDialog label={inspected.name} onDismiss={() => setInspected(null)}>
+    </OverlayDialog>}
+    {inspected && <OverlayDialog className="catch-dialog" label={inspected.name} onDismiss={() => setInspected(null)}>
       <section className="catch-details"><button onClick={() => setInspected(null)}>Close</button>
         <PokemonInspection pokemon={inspected} pending={false} inParty={inspected.inParty} />
         <a className="ui-button" href={pokemonHref(new URL(window.location.href), inspected.id)}>Open in collection</a>
       </section>
-    </CatchDialog>}
+    </OverlayDialog>}
   </main>;
 }

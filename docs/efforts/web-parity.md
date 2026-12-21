@@ -5,14 +5,17 @@
 - **Goal** — Deliver the approved [web release](web-parity-tickets.md) in
   playable journeys. Keep later parity-only tickets separate.
 - **Now** — [The release handoff](web-release-handoff.md) reconciles the
-  33 P0/P1 GitHub tickets against the stack. It records 14 implemented tickets
-  and 19 with outstanding work or acceptance.
+  33 P0/P1 GitHub tickets against the stack. It records 15 implemented tickets
+  and 18 with outstanding work or acceptance.
 - **Where** — Start from local `codex/web-catch` in the `d66b` worktree.
   The branch includes merged [PR #265](https://github.com/ewei068/pokestar/pull/265)
   and the reviewed Catch, Crafting, Quests, and battle notification checkpoint.
-- **Next authorized task** — The maintainer plans to continue in a separate
-  session. When asked to resume the release queue, check
-  [#199 party presets](https://github.com/ewei068/pokestar/issues/199) first.
+- **Latest implementation** — [Party presets](../design/party-presets/README.md)
+  complete the remaining web scope of [#199](https://github.com/ewei068/pokestar/issues/199).
+  Open Pokémon → Your party → Presets in the local app.
+  The screen shares Discord's nine slots and swap behavior and adds Save active party.
+- **Next study** — Compare three or four tutorial quest directions using one
+  cross-surface stage and reward ledger. See the [tutorial brief](web-release-handoff.md#next-design-study--tutorial-quests).
 
 [How to continue](#continuing-across-sessions) · [Release branches](#release-branch-workflow--2026-10-29)
 · [Milestones and verification](web-battler.md)

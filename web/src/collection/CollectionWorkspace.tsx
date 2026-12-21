@@ -9,7 +9,7 @@ export type CollectionWorkspaceProps = {
   collection: CollectionPage | undefined; party: Party | undefined; pokemon: PokemonDetail | undefined;
   query: CollectionQuery; onQueryChange: (query: CollectionQuery, explicit: boolean) => void;
   selectedId: string | null; onInspect: (id: string) => void; onOperation: (operation: PlayerOperation) => void;
-  onTrain?: (id: string) => void; active?: boolean;
+  onTrain?: (id: string) => void; onPresets?: () => void; active?: boolean;
   pending: boolean; loading: boolean; detailLoading?: boolean; detailUnavailable?: boolean; error: string | null; onRefresh: () => void;
 };
 const types = ["Normal", "Fire", "Water", "Electric", "Grass", "Ice", "Fighting", "Poison", "Ground", "Flying", "Psychic", "Bug", "Rock", "Ghost", "Dragon", "Dark", "Steel", "Fairy"];
@@ -148,7 +148,10 @@ export function CollectionWorkspace(props: CollectionWorkspaceProps) {
     {error && <div className="collection-notice" role="alert">{error}<button onClick={onRefresh} disabled={pending}>Refresh</button></div>}
     {pending && <div className="collection-status" role="status">Working…</div>}
     <section className={`ui-panel collection-panel collection-party-panel ${sheet === "party" ? "is-open" : ""}`} aria-label="Your party">
-      <header className="ui-panel-heading"><h2>Your party <small>{count} / {party?.capacity ?? "—"}</small></h2><button className="collection-collapse" aria-label="Collapse party" onClick={() => setSheet(null)}><Chevron /></button></header>
+      <header className="ui-panel-heading"><h2>Your party <small>{count} / {party?.capacity ?? "—"}</small></h2><div className="collection-party-header-actions ui-controls">
+        {props.onPresets && <button type="button" onClick={props.onPresets} disabled={pending}>Presets</button>}
+        <button className="collection-collapse" aria-label="Collapse party" onClick={() => setSheet(null)}><Chevron /></button>
+      </div></header>
       <div className={`collection-party-tools ${placingId || mode ? "is-placing" : ""}`}>
         {placingId || mode ? <><span role="status">{placingId ? "Choose an available position." : "Choose a Pokémon in your party."}</span><button onClick={cancel}>Cancel</button></> :
           <><span className="collection-front-direction" /><button className="collection-manage-toggle" disabled={pending || !party} aria-expanded={manage} onClick={() => setManage(!manage)}>Manage <Chevron /></button></>}

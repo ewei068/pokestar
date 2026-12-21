@@ -1,25 +1,32 @@
 # Web release handoff
 
-Audited on 2026-12-19 in America/Los_Angeles. The
-[Pokestar project](https://github.com/users/ewei068/projects/3/views/2) and the
-`web-release` issues yield 19 P0 and 14 P1 tickets. All 33 are open and marked
-Todo. The implementation status below comes from the checked-out code, linked
-PRs, and the recorded verification. Of these tickets, 14 have an implementation
-for the current agreed scope and 19 still need work or acceptance. The P2
-tickets #187, #191, and #239 fall outside this release cut.
+The [Pokestar project](https://github.com/users/ewei068/projects/3/views/2)
+tracks 33 P0 and P1 release tickets. Of those, 15 have an implementation for
+the agreed scope and 18 still need feature or acceptance work. The P2 tickets
+#187, #191, and #239 are outside this count.
+
+## GitHub status reconciliation
+
+- **In Review** means the agreed scope is covered by an open implementation
+  PR. The release tickets are #197, #201, #204, #205, #206, #208, #210, #211,
+  #212, and #216. The parity-only Bag entries #250 and #251 are both covered
+  by [PR #261](https://github.com/ewei068/pokestar/pull/261).
+- **In Progress** includes implemented local work awaiting a PR (#199, #203,
+  #209, #215, #236 and the related Bag entry #249), substantive partial work
+  (#235 and #237), and the tutorial study now underway (#217).
+- **Todo** is the remaining queued work. Some of those tickets have supporting
+  code, but their own scope is still queued. Existing Done statuses and issue
+  open/closed states were preserved. The [release PR](https://github.com/ewei068/pokestar/pull/240)
+  is the draft integration PR.
 
 ## Resume the stack
 
-Use `codex/web-catch` in
-`/Users/elviswei/.codex/worktrees/d66b/pokestar`, or branch from that local tip
-in the same repository. Commit `7f9c13e` preserves the previously uncommitted
-Catch, Crafting, Quests, battle notifications, and related Bag work. Merge
-`0be6fce` includes `origin/main` at `6e6a171`, the merged agent profiles and
-guidance from [PR #265](https://github.com/ewei068/pokestar/pull/265).
-The [release PR](https://github.com/ewei068/pokestar/pull/240) is still a draft.
-The published feature stack is open, and the four checkpoint features have no
-feature PR yet. No GitHub ticket, status, assignment, or branch was changed by
-the handoff.
+Start from local `codex/web-catch`. The checkout used for verification was
+`/Users/elviswei/.codex/worktrees/d66b/pokestar`. Commit `7f9c13e` preserves
+the Catch, Crafting, Quests, battle notifications, and related Bag checkpoint.
+Merge `0be6fce` incorporates `origin/main` at `6e6a171` and the workflow
+from [PR #265](https://github.com/ewei068/pokestar/pull/265). Party Presets
+and this status reconciliation are in the subsequent local checkpoint.
 
 The existing desktop app and API use the localhost site origin and OAuth
 callback documented in the [web setup](../../web/README.md#local-development).
@@ -35,6 +42,7 @@ feature checkpoint tree.
 | Priority | Issue | Where to verify |
 | --- | --- | --- |
 | P0 | [#197](https://github.com/ewei068/pokestar/issues/197) Owned collection and build identity | [PR #246](https://github.com/ewei068/pokestar/pull/246), plus the subsequent build panels |
+| P0 | [#199](https://github.com/ewei068/pokestar/issues/199) Party formations and presets | Active editing plus nine shared presets. [Party preset verification](../design/party-presets/README.md#implementation-verification) covers standalone MongoDB, Discord round-trip, and browser recovery. |
 | P0 | [#201](https://github.com/ewei068/pokestar/issues/201) Owned resources and Bag | [PR #257](https://github.com/ewei068/pokestar/pull/257). The conditional Dream Card balance follows #214, which is outside the web-release label. |
 | P0 | [#203](https://github.com/ewei068/pokestar/issues/203) Catch banners, roll and results | Local checkpoint and [Catch verification](../design/catch/README.md). Completed results can be recovered. Interrupted legacy debit and award remain in the [debt log](../technical-debt.md). |
 | P0 | [#204](https://github.com/ewei068/pokestar/issues/204) Training and EV reduction | [PR #259](https://github.com/ewei068/pokestar/pull/259) |
@@ -56,7 +64,6 @@ records document remaining production or physical-device acceptance.
 
 | Issue | What remains |
 | --- | --- |
-| [#199](https://github.com/ewei068/pokestar/issues/199) Party formations and presets | Editing the active party exists. Add save/load for the nine presets, including Discord's swap behavior and handling for stale or unavailable team members. |
 | [#195](https://github.com/ewei068/pokestar/issues/195) Discord promotion | Add capped web promotion, battle-start links, and an opt-out. Existing Discord tutorial promotion serves a different purpose. |
 | [#194](https://github.com/ewei068/pokestar/issues/194) Icons | Existing battle, Bag, Catch, and quest assets cover much of the need. Check remaining release screens against configured Discord item, type, Pokémon, and NPC icons. |
 | [#244](https://github.com/ewei068/pokestar/issues/244) Site-wide sound | Battle music, effects, and settings are in place. The wider menu interactions, Pokémon cries, and level-up or training sounds still need a scoped pass. Optional background music is identified in the ticket. |
@@ -81,6 +88,34 @@ records document remaining production or physical-device acceptance.
 | [#186](https://github.com/ewei068/pokestar/issues/186) Battle reward and Auto recovery | The current completion claim and review markers provide a baseline. Define the actual release recovery policy for partial awards and uncertain charges, then execute isolated failure checks. Keep inherited debt in scope only as agreed. |
 | [#238](https://github.com/ewei068/pokestar/issues/238) Full release acceptance and rollout boundary | Walk the connected player journey after the remaining features land. Reuse the owning tickets' evidence and record remaining defects and rollout scope. |
 
-For a successor starting implementation, #199 is the clearest unfinished P0
-player feature. It extends the existing party editor and does not depend on
-tutorial design or a live environment. This handoff starts no new feature work.
+## Next design study · tutorial quests
+
+[#217](https://github.com/ewei068/pokestar/issues/217) needs ideation and a
+design study with three or four distinct approaches. Teach Pokestar's
+systems, progression, and gameplay mechanics. Web presentation can point to
+native UI where Discord uses commands. One candidate is a nonblocking prompt
+that points to the next action and offers dismissal or a way to skip guidance.
+Explore other interaction models before selecting a direction.
+
+Hiding guidance is a presentation preference. The player can still meet
+requirements, find unclaimed tutorial rewards in Rewards, and claim them
+once. Use the existing shared Rewards rows and toast vocabulary. Decide in the
+study how to discover or resume optional guidance after dismissal.
+
+Inventory the stages in [questConfig.js](../../src/config/questConfig.js) and
+map web and Discord actions to the same stage IDs. Read the existing
+[requirement and claim path](../../src/services/quest.js) and use the trainer's
+`tutorialData.currentTutorialStage` and `completedTutorialStages` as the
+starting contract. Distinguish an unmet requirement, a met requirement with
+rewards available, and a claimed stage. The web and Discord should reflect
+progress made from either surface and a claim from either surface should
+consume the same entitlement. Preserve existing earned rewards and the
+[25-stage Darkrai gate](../../src/services/mythic.js). Identify later or
+Discord-only dependencies, such as the daily rewards claim in #196, and
+explain them in the study. Coordinate broader contextual guidance with #218.
+
+Show the same first-play and return-to-game scenarios across the options on
+desktop and phone. Include dismiss and skip, claiming after skipping, resuming
+existing Discord progress, and stages whose feature is unavailable on the web.
+Retain an editable preview and give the maintainer a way to compare the options
+before production implementation.
