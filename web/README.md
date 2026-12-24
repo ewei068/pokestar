@@ -9,12 +9,44 @@ HTTPS, Pages publishing and the missing-API-flag CORS diagnosis.
 
 ## Local development
 
-1. Set the bot environment values from `.env.in`, including
-   `WEB_BATTLER_ENABLED=true`, `WEB_SITE_ORIGIN=http://localhost:5173`,
-   `WEB_DISCORD_REDIRECT_URI=http://localhost:3000/api/auth/discord/callback`,
-   and `DISCORD_CLIENT_SECRET`. Register that exact redirect URI with Discord.
-2. Run the bot and its local MongoDB service.
-3. In `web/`, run `npm ci` and `npm run dev`. Vite proxies `/api` to the bot.
+For the desktop app with real sign-in and saved progress, run from the
+**feature checkout root**. Use the Node version in `.nvmrc` (`nvm use`).
+Install missing dependencies with `npm ci` and `npm ci --prefix web`.
+Check for symlinked dependency directories first to avoid replacing another
+worktree's dependencies. Local MongoDB must be running.
+
+```sh
+npm run dev:web -- --check
+# If stopped, run in a long-lived terminal and leave it running
+npm run dev:web
+```
+
+Open http://localhost:5173/. The launcher serves Vite and the real Express
+API on loopback without starting the Discord bot. It overrides LAN HTTPS
+settings for this process only. It checks the page, proxied signed-out
+`/api/me` (401 with `login_required`) and the Discord login URL with callback
+`http://localhost:3000/api/auth/discord/callback`. This callback must be
+registered with Discord. These checks do not complete sign-in or exercise
+writes. The app uses the existing local Pokestar database.
+
+- Settings come from `POKESTAR_WEB_ENV`, then the checkout's root `.env`,
+  then the shared path from `git config --local --get pokestar.webEnv`.
+  Use an absolute path to a trusted local development file with `STAGE=ALPHA`,
+  `MONGODB_URL=mongodb://127.0.0.1:27017` (or localhost), `CLIENT_ID` and
+  `DISCORD_CLIENT_SECRET`. Keep secrets outside version control.
+- To share a known working file with sibling worktrees, run
+  `git config --local pokestar.webEnv "$PWD/.env"` in its checkout once.
+  Only the path is stored. Update the path before retiring that checkout.
+  Check this setting before assuming credentials are missing.
+- If a port is busy, inspect `lsof -nP -iTCP:3000 -iTCP:5173 -sTCP:LISTEN`
+  and `lsof -a -p PID -d cwd`. Reuse a healthy pair from the right checkout.
+  For a restart, stop only identified Pokestar development processes. Restart
+  after backend edits. Keep the registered ports. Recheck from a second shell.
+- For full Discord bot testing use the bot setup from `.env.in` with
+  `WEB_BATTLER_ENABLED=true`, `WEB_SITE_ORIGIN=http://localhost:5173` and
+  `WEB_DISCORD_REDIRECT_URI` set to the registered callback above. Run the
+  bot instead of the desktop launcher, then `npm run dev --prefix web`
+  with matching Vite settings.
 
 For a visual review of the production battle screen without login, open
 `http://localhost:5173/?previewBattle=1` while Vite runs. The story bar has

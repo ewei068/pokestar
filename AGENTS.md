@@ -14,6 +14,15 @@ expected work is missing, locate its checkout with `git worktree list`
 before proceeding. Keep the checkpoint current at meaningful boundaries
 and decide when to [refresh context](docs/agents/workflow.md#refreshing-context).
 
+## Local web testing
+
+For “start/restart the web app” or testing progress, use the checkout with
+the requested feature. Run `npm run dev:web -- --check` there. If needed,
+follow [desktop startup](web/README.md#local-development) and run
+`npm run dev:web` in a persistent terminal. Recheck before handing off.
+A working page alone is insufficient. A static design study has its own
+server. Never substitute fixture login or a new trainer for real sign-in.
+
 ## Read for the task
 
 - Web-battler planning, implementation, debugging or review: read
