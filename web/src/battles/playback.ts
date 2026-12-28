@@ -6,11 +6,12 @@ import { transitionDuration, viewChanges } from './results/transitions';
 import type { ViewChanges } from './results/transitions';
 import { resultAnimationConfig as config } from './results/config';
 import { MOVE_MOTION_DURATION_MS } from './motion';
+import { ultimateTiming } from './ultimate/timing';
 import type { BattleCatalog, BattleDisplay, BattleEvent, BattleResponse, BattleView } from './types';
 
 export type Announcement = { id: string; event: BattleEvent; text: string; cue: EventCue };
 export type PlaybackFrame = {
-  id: string; revision: number; stage: 'event' | 'transition';
+  id: string; revision: number; stage: 'ultimate' | 'event' | 'transition';
   event: BattleEvent; view: BattleView; previousView: BattleView; announcements: Announcement[];
   changes: ViewChanges; durationMs: number;
 };
@@ -31,8 +32,14 @@ const newPlaybackFrames = (previous: BattleDisplay, response: BattleResponse, ca
   };
   for (const update of response.updates.filter(item => item.revision > previous.revision)) {
     const canonical = update.view || response.view;
+    const openMoves: BattleEvent[] = [];
     batchEvents(update.events, view).forEach(events => {
       const event = events[0];
+      // Multi-hit moves nest starts before their outer completion. Each hit still animates.
+      const repeatedHit = event.type === 'moveStarted' && openMoves.some(move =>
+        move.pokemonId === event.pokemonId && move.moveId === event.moveId);
+      if (event.type === 'moveStarted') openMoves.push(event);
+      if (event.type === 'moveCompleted') openMoves.pop();
       const id = `${response.battleId}:${update.revision}:${event.sequence}`;
       // A final turn announcement describes the canonical state prepared for that turn.
       if (event.type === 'turnStarted' && event === update.events[update.events.length - 1])
@@ -43,6 +50,12 @@ const newPlaybackFrames = (previous: BattleDisplay, response: BattleResponse, ca
       });
       const destination = events.reduce(applyEventView, view);
       if (announcements.length) {
+        // Hold the pre-move view until the banner clears. Only the move itself enters the log.
+        if (event.type === 'moveStarted' && !repeatedHit && event.moveId && catalog.moves[event.moveId]?.tier === 'Ultimate'
+          && event.pokemonId && view.pokemon[event.pokemonId]) {
+          frames.push({ id: `${id}:ultimate`, revision: update.revision, stage: 'ultimate', event,
+            view, previousView: view, announcements: [], changes: viewChanges(view, view), durationMs: ultimateTiming.end });
+        }
         const changes = viewChanges(view, destination);
         // Text and observed state start together; the next event waits for both.
         frames.push({ id, revision: update.revision, stage: 'event', event, view: destination, previousView: view,
@@ -96,5 +109,8 @@ export const reducePlayback = (state: PlaybackState, action: PlaybackAction): Pl
   return { ...state, begunFrameId: frame.id, history: reached.length ? [...state.history, ...reached] : state.history };
 };
 
-export const frameDuration = (frame: PlaybackFrame, reducedMotion: boolean) => !reducedMotion
-  ? frame.durationMs : frame.stage === 'transition' ? config.reducedMotion.transitionMs : config.reducedMotion.eventMs;
+export const frameDuration = (frame: PlaybackFrame, reducedMotion: boolean) => {
+  if (!reducedMotion) return frame.durationMs;
+  if (frame.stage === 'ultimate') return ultimateTiming.still;
+  return frame.stage === 'transition' ? config.reducedMotion.transitionMs : config.reducedMotion.eventMs;
+};

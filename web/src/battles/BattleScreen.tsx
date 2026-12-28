@@ -91,6 +91,7 @@ export const BattleScreen = ({ catalog, session, audio, music }: {
   };
   const chooseTarget = (id: string, pointerType: string) => {
     if (!canChoose || !targetIds.includes(id)) return;
+    setTrayCollapsed(false);
     setHoveredMoveId(null);
     setDetail(null);
     setInspectorFocus("pokemon");

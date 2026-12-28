@@ -24,7 +24,11 @@ export const BattlePage = ({ battleId, catalog, onCompletion }: {
     if (!session.playing || session.waitingForArt) return;
     // StrictMode's effect probe cancels this timer before it can duplicate a cue.
     const timer = window.setTimeout(() => audio.playFrame(session.playing!, catalog, session.reducedMotion), 0);
-    return () => window.clearTimeout(timer);
-  }, [session.playing?.id, session.waitingForArt, session.reducedMotion, catalog, audio.playFrame]);
+    const ultimate = session.playing.stage === "ultimate";
+    return () => {
+      window.clearTimeout(timer);
+      if (ultimate) audio.stopAll();
+    };
+  }, [session.playing?.id, session.waitingForArt, session.reducedMotion, catalog, audio.playFrame, audio.stopAll]);
   return <BattleScreen catalog={catalog} session={session} audio={audio} music={music} />;
 };

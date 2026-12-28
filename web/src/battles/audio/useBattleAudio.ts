@@ -51,7 +51,7 @@ export const useBattleAudio = () => {
       setError(null);
       if (!warmedRef.current) {
         warmedRef.current = true;
-        const clips = [soundConfig.select, ...Object.values(soundConfig.results),
+        const clips = [soundConfig.select, soundConfig.ultimate, ...Object.values(soundConfig.results),
           ...Object.values(soundConfig.moves).flatMap(row => Object.values(row))];
         void player.current.warm(clips);
       }
@@ -76,6 +76,8 @@ export const useBattleAudio = () => {
   }, [enable]);
 
   const playFrame = useCallback((frame: PlaybackFrame, catalog: BattleCatalog, reducedMotion: boolean) => {
+    // A turn-start cry can still be ringing when an automatic ultimate begins.
+    if (frame.stage === "ultimate") player.current?.stopAll();
     if (!readyRef.current || settingsRef.current.muted || settingsRef.current.sfxVolume === 0 || !player.current) return;
     for (const sound of soundsForFrame(frame, catalog, reducedMotion)) {
       void player.current.play(sound).then(played => {

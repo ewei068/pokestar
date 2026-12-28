@@ -28,6 +28,10 @@
 .arena-team-heading h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; }
 .arena-grid { display: grid; grid-template-columns: repeat(var(--rows), minmax(0, 1fr)); }
 .arena-cell { position: relative; min-width: 0; grid-column: var(--face-col); grid-row: var(--face-row); }
+.arena-ultimate {
+  position: fixed; inset: 0; width: 100%; height: 100%; z-index: 50;
+  pointer-events: none; image-rendering: pixelated;
+}
 .arena-sprite.is-moving-source { opacity: 0; }
 .arena-motion-actor { position: absolute; z-index: 7; display: grid; place-items: center;
   pointer-events: none; filter: drop-shadow(2px 4px 2px #26384c66); }
@@ -40,7 +44,7 @@
 .arena-reaction.is-heal i { background: currentColor; clip-path: polygon(35% 0,65% 0,65% 35%,100% 35%,100% 65%,65% 65%,65% 100%,35% 100%,35% 65%,0 65%,0 35%,35% 35%); }
 .arena-mon.is-fainted .arena-sprite { opacity: 0; }
 .arena-mon { display: block; min-width: 0; text-align: left; }
-.arena-mon.is-targetable { cursor: crosshair; }
+.arena-mon.is-targetable { cursor: crosshair; touch-action: manipulation; }
 .arena-mon.is-fainted { opacity: .55; filter: grayscale(.6); }
 .arena-mon.is-playback, .arena-empty.is-playback { animation: arena-pattern-flash .55s ease-out; }
 .arena-type-cues, .arena-mon-cues { min-width: 0; }

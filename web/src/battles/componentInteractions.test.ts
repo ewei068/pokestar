@@ -268,6 +268,54 @@ describe('tap target confirmation', () => {
     assert.equal(page.queryByRole('button', { name: 'Confirm' }), null);
   });
 
+  it('stages a touch even when its click has zero detail or no preceding pointerdown', async () => {
+    const { fireEvent } = await import('@testing-library/react');
+    const submitted: string[] = [];
+    const page = render(createElement(Targeting, { submit: id => submitted.push(id) }));
+    const target = page.getByRole('button', { name: /^Gengar,/ });
+    const touchClick = (detail: number) => {
+      const click = new dom.window.MouseEvent('click', { bubbles: true, detail });
+      Object.defineProperty(click, 'pointerType', { value: 'touch' });
+      fireEvent(target, click);
+    };
+    touchClick(0);
+    assert.deepEqual(submitted, []);
+    assert.ok(page.getByRole('button', { name: 'Confirm' }));
+    touchClick(1);
+    assert.deepEqual(submitted, ['Rival Team-94']);
+  });
+
+  it('recognizes a touch followed by a compatibility mouse click and clears canceled input', async () => {
+    const { fireEvent } = await import('@testing-library/react');
+    const submitted: string[] = [];
+    const page = render(createElement(Targeting, { submit: id => submitted.push(id) }));
+    const target = page.getByRole('button', { name: /^Gengar,/ });
+    fireEvent.touchStart(target);
+    fireEvent.touchEnd(target);
+    fireEvent.click(target, { detail: 1 });
+    assert.deepEqual(submitted, []);
+    assert.ok(page.getByRole('button', { name: 'Confirm' }));
+    fireEvent.touchStart(target);
+    fireEvent.touchCancel(target);
+    fireEvent.click(target, { detail: 0 });
+    assert.deepEqual(submitted, ['Rival Team-94']);
+  });
+
+  it('does not confirm a touch with an extra compatibility click from the same press', async () => {
+    const { fireEvent } = await import('@testing-library/react');
+    const submitted: string[] = [];
+    const page = render(createElement(Targeting, { submit: id => submitted.push(id) }));
+    const target = page.getByRole('button', { name: /^Gengar,/ });
+    fireEvent.touchStart(target);
+    fireEvent.touchEnd(target);
+    fireEvent.click(target, { detail: 1 });
+    fireEvent.click(target, { detail: 1 });
+    assert.deepEqual(submitted, []);
+    assert.ok(page.getByRole('button', { name: 'Confirm' }));
+    await userEvent.setup({ document: dom.window.document }).click(target);
+    assert.deepEqual(submitted, ['Rival Team-94']);
+  });
+
   it('requires confirmation for pen input, but submits mouse and keyboard choices directly', async () => {
     const submitted: string[] = [];
     const user = userEvent.setup({ document: dom.window.document });

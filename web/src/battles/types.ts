@@ -146,6 +146,7 @@ export type BattleCatalog = {
   moves: Record<string, {
     name: string;
     type: string | number;
+    tier?: "Basic" | "Power" | "Ultimate";
     power?: number;
     accuracy?: number;
     cooldown?: number;

@@ -19,7 +19,7 @@ const buildBattleCatalog = () => ({
   rulesetVersion: BATTLE_RULESET_VERSION,
   species: select(pokemonConfig, ["name", "type", "sprite", "shinySprite"]),
   moves: select(getMoves({}), [
-    "name", "type", "power", "accuracy", "cooldown", "damageType",
+    "name", "type", "tier", "power", "accuracy", "cooldown", "damageType",
     "targetPattern", "description",
   ]),
   effects: select(getEffects({}), ["name", "description", "type"]),

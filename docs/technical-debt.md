@@ -7,6 +7,15 @@ remove an entry when its cause is fixed. For Web Parity, carry existing Discord
 behavior forward and ask the maintainer before expanding scope to address a
 severe inherited problem.
 
+## Indirect moves can bypass battle playback
+
+**Deferred.** [Sleep Talk](../src/config/battleConfig.js#L8577) and some
+counterattacks call [executeMoveId](../src/battle/engine/BattlePokemon.js#L562)
+directly. The called move can change battle state without emitting
+`moveStarted`, so web playback misses its move effects and any ultimate
+cut-in. Revisit when adding observations for indirect moves. Preserve the
+existing action and readiness rules when exposing the nested move.
+
 ## Catch can stop between debit and award
 
 **Deferred.** A player can lose balls without receiving the full catch if

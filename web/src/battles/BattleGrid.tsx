@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import type { CSSProperties } from "react";
+import type { CSSProperties, MouseEvent as ReactMouseEvent } from "react";
 import { PokemonSprite } from "./arena/PokemonSprite";
 import { StatusVfx } from "./results/StatusVfx";
 import { ResultReactions } from "./results/ResultReactions";
@@ -7,6 +7,7 @@ import { EventAnnouncement } from "./results/EventAnnouncement";
 import type { PlaybackFrame } from "./playback";
 import { BattleMotion } from "./BattleMotion";
 import { MOVE_MOTION_DURATION_MS, moveMotion } from "./motion";
+import { UltimateCutin } from "./ultimate/UltimateCutin";
 import { BoardVfx } from "./vfx/BoardVfx";
 import { useVfxAssets } from "./vfx/useVfxAssets";
 import type { BattleCatalog, BattleEvent, BattleTile, BattleView, PokemonView } from "./types";
@@ -51,7 +52,23 @@ const PokemonTile = ({ pokemon, catalog, own, active, targetable, primary, inPat
   onInspect: () => void;
   onHover: (id: string | null) => void;
 }) => {
-  const pointerType = useRef("mouse");
+  const press = useRef<string | null>(null);
+  const clearPress = () => { press.current = null; };
+  const activate = (event: ReactMouseEvent<HTMLButtonElement>) => {
+    const click = event.nativeEvent as MouseEvent & {
+      pointerType?: string;
+      sourceCapabilities?: { firesTouchEvents: boolean } | null;
+    };
+    // WebKit can report a touch as a mouse click. Preserve the originating press
+    // through that click and consume it once, even when detail is zero.
+    const touch = click.pointerType === "touch" || click.pointerType === "pen" ||
+      click.sourceCapabilities?.firesTouchEvents || press.current === "touch" || press.current === "pen";
+    if (!touch && press.current === "handled" && event.detail !== 0) return;
+    press.current = touch ? "handled" : null;
+    const input = touch ? "touch" : event.detail === 0 ? "keyboard" : "mouse";
+    if (targetable) onChooseTarget(input);
+    else onInspect();
+  };
   const species = catalog.species[pokemon.speciesId];
   const sprite = pokemon.shiny ? species?.shinySprite : species?.sprite;
   const effectIds = Object.keys(pokemon.effectIds || {});
@@ -64,8 +81,11 @@ const PokemonTile = ({ pokemon, catalog, own, active, targetable, primary, inPat
     highlighted ? "is-event-highlighted" : ""} ${playback ? "is-playback" : ""} ${
     stateChanging ? "is-state-changing" : ""} ${
     pokemon.isFainted ? "is-fainted" : ""}`}
-    onPointerDown={event => { pointerType.current = event.pointerType; }}
-    onClick={event => targetable ? onChooseTarget(event.detail === 0 ? "keyboard" : pointerType.current) : onInspect()}
+    onPointerDown={event => { press.current = event.pointerType; }}
+    onTouchStart={() => { press.current = "touch"; }}
+    onMouseDown={() => { if (press.current === "handled") clearPress(); }}
+    onPointerCancel={clearPress} onTouchCancel={clearPress} onKeyDown={clearPress}
+    onClick={activate}
     onMouseEnter={() => onHover(pokemon.id)} onMouseLeave={() => onHover(null)}
     onFocus={() => onHover(pokemon.id)} onBlur={() => onHover(null)}
     aria-current={active ? "true" : undefined}
@@ -101,6 +121,9 @@ export const BattleGrid = ({ view, ownTeamNames, catalog, targetIds, primaryTarg
   const [startedAt, setStartedAt] = useState<number | null>(null);
   useLayoutEffect(() => { setStartedAt(motionEvent && assetsReady ? performance.now() : null); }, [motionEvent, assetsReady]);
   const motion = moveMotion(motionEvent, catalog);
+  const ultimate = resultFrame?.stage === "ultimate" ? resultFrame : undefined;
+  const actor = ultimate?.event.pokemonId && view.pokemon[ultimate.event.pokemonId];
+  const move = ultimate?.event.moveId && catalog.moves[ultimate.event.moveId];
   const targetSet = new Set(targetIds);
   const affectedSet = new Set(affectedIds);
   const changedIds = new Set(resultFrame?.changes.cues || []);
@@ -148,9 +171,12 @@ export const BattleGrid = ({ view, ownTeamNames, catalog, targetIds, primaryTarg
     })}
     {resultFrame?.stage === "event" && resultFrame.announcements.map(announcement => <EventAnnouncement key={announcement.id}
       boardRef={boardRef} announcement={announcement} view={view} reducedMotion={!!reducedMotion} />)}
-    {resultFrame && <ResultReactions key={`${resultFrame.id}:reactions`}
+    {ultimate && actor && move && <UltimateCutin key={ultimate.id} boardRef={boardRef}
+      actor={actor} name={move.name} ally={ownTeamNames.includes(actor.teamName)}
+      type={moveMotion(ultimate.event, catalog)?.vfxType ?? "normal"} reducedMotion={!!reducedMotion} />}
+    {resultFrame && !ultimate && <ResultReactions key={`${resultFrame.id}:reactions`}
       boardRef={boardRef} frame={resultFrame} view={view} catalog={catalog} reducedMotion={!!reducedMotion} />}
-    {resultFrame && !reducedMotion && assetsReady && <StatusVfx key={`${resultFrame.id}:status`}
+    {resultFrame && !ultimate && !reducedMotion && assetsReady && <StatusVfx key={`${resultFrame.id}:status`}
       boardRef={boardRef} frame={resultFrame} view={view} />}
     {motionEvent && !reducedMotion && startedAt !== null && <BattleMotion boardRef={boardRef} ownTeamNames={ownTeamNames} view={view} catalog={catalog} event={motionEvent} startedAt={startedAt} />}
     {motionEvent && !reducedMotion && motion?.vfxType && startedAt !== null && <BoardVfx boardRef={boardRef}

@@ -20,6 +20,13 @@ the playing view. Commands are disabled until presentation catches up. Reward
 notices wait until playback finishes. Each frame is identified by battle,
 revision, sequence and stage; a new polling result cannot restart its timer.
 
+An Ultimate `moveStarted` adds a 1,520 ms full-viewport cut-in before the move
+frame. The catalog supplies the tier and the executed move supplies the type.
+The cut-in holds the prior view and adds no log entry. The reveal sound leads
+into the actor’s cry at 222 ms. Reduced motion holds a still for 1,100 ms
+with the cry alone. Nested hits of the same actor and move share one cut-in
+until the matching `moveCompleted`. Each hit retains its normal move frame.
+
 HP observations use their absolute `hp` field. Reaching zero HP does not mark a
 Pokémon fainted until `pokemonFainted` is presented. Status/effect changes update
 only the fields supplied. `moveStarted` projects its actor’s combat readiness

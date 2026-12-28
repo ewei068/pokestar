@@ -1,4 +1,5 @@
 import type { PlaybackFrame } from "../playback";
+import { ultimateTiming } from "../ultimate/timing";
 import type { BattleCatalog, BattleEvent } from "../types";
 import { moveMotion } from "../motion";
 import { effectDirection } from "../results/effectDirection";
@@ -26,10 +27,18 @@ const resultKey = (event: BattleEvent, catalog: BattleCatalog): ResultSoundKey |
 /** A frame can contain several events, but repeated hits of the same kind share one cue. */
 export const soundsForFrame = (frame: PlaybackFrame, catalog: BattleCatalog,
   reducedMotion = false): FrameSound[] => {
-  if (frame.stage !== "event") return [];
-  if (frame.event.type === "turnStarted") {
+  if (frame.stage === "transition") return [];
+  if (frame.stage === "ultimate" || frame.event.type === "turnStarted") {
     const speciesId = frame.view.pokemon[frame.event.pokemonId || ""]?.speciesId;
     const clip = speciesId ? soundConfig.cry(speciesId) : null;
+    if (frame.stage === "ultimate") {
+      const cues: FrameSound[] = [];
+      const delayMs = reducedMotion ? 0 : ultimateTiming.cry;
+      const end = reducedMotion ? ultimateTiming.still : ultimateTiming.end;
+      if (!reducedMotion) cues.push({ key: "ultimate", clip: soundConfig.ultimate, delayMs: 0, maxSeconds: 0.59 });
+      if (clip) cues.push({ key: `cry:${speciesId}`, clip, delayMs, maxSeconds: (end - delayMs) / 1000 });
+      return cues;
+    }
     // A cry may ring past the short turn announcement rather than being cut off.
     return clip ? [{ key: `cry:${speciesId}`, clip, delayMs: 0, maxSeconds: soundConfig.cryMaxSeconds }] : [];
   }

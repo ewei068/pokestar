@@ -1,0 +1,64 @@
+body {
+  min-height: 100svh;
+  background: linear-gradient(#211b35a6, #211b35e0), var(--site-scenery);
+  display: grid;
+  place-items: center;
+}
+#study { width: min(1096px, calc(100% - 40px)); padding: 18px 0; }
+#study header, .options, .controls, .choices, .options label {
+  display: flex;
+  align-items: center;
+}
+#study header, .controls { justify-content: space-between; gap: 12px; }
+#study header { margin-bottom: 12px; }
+#study h1 { font-size: clamp(19px, 3vw, 29px); font-weight: 600; margin: 0; }
+.options { gap: 14px; }
+.options .ui-button { min-width: 76px; }
+.options label { cursor: pointer; font-size: 13px; min-height: 44px; gap: 7px; }
+.options input { accent-color: var(--site-gold); width: 17px; height: 17px; margin: 0; }
+.stage { position: relative; isolation: isolate; }
+.stage > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  image-rendering: pixelated;
+  z-index: 10;
+}
+.controls { padding: 12px 14px 15px; margin-top: 14px; }
+.choices { gap: 8px; }
+.choices button { gap: 10px; justify-content: start; text-align: left; min-width: 142px; padding: 7px 14px; }
+.choices button[aria-pressed=true] { border-color: var(--site-gold); background: #594346; }
+.choices img { width: 36px; height: 36px; object-fit: contain; image-rendering: pixelated; }
+.choices small { display: block; margin-bottom: 2px; font-size: 11px; color: var(--site-soft); }
+.choices button[aria-pressed=true] small { color: var(--site-accent); }
+.play { min-height: 48px; min-width: 137px; gap: 10px; font-size: 16px; }
+.start, .skip { width: 0; height: 0; border: 6px solid transparent; border-right: none; border-left: 10px solid currentColor; }
+.skip { position: relative; }
+.skip::after { content: ''; position: absolute; height: 12px; width: 2px; top: -6px; left: 0; background: currentColor; }
+[role=status]:not(:empty) { margin-top: 12px; }
+@media (max-width: 760px) {
+  #study { width: calc(100% - 16px); padding: 8px 0; }
+  .options { gap: 9px; }
+  .options .ui-button { min-width: 62px; }
+  .options label { gap: 4px; font-size: 12px; }
+  #study header { gap: 4px; margin-bottom: 8px; }
+  .controls { padding: 8px 8px 12px; margin-top: 8px; gap: 8px; }
+  .choices { flex: 1; gap: 6px; }
+  .choices button { flex: 1; min-width: 0; padding: 6px 3px; justify-content: center; gap: 5px; }
+  .choices img { width: 27px; height: 27px; }
+  .play { min-width: 98px; }
+}
+@media (max-width: 540px) {
+  .controls { display: grid; grid-template-columns: 1fr; }
+  .choices button { font-size: 12px; }
+  .play { min-height: 44px; }
+}
+@media (max-width: 370px) {
+  #study h1 { font-size: 16px; }
+  .choices img { display: none; }
+  .choices button { text-align: center; }
+  .options label { font-size: 11px; }
+  .options .ui-button { min-width: 52px; padding-inline: 6px; }
+}

@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import { emptyPlayback, frameDuration, reducePlayback } from './playback';
 import type { PlaybackState } from './playback';
 import { resultAnimationConfig as config } from './results/config';
+import { soundsForFrame } from './audio/soundCues';
 import { makeBattleStory } from './dev/battleStories';
 import type { BattleResponse } from './types';
 
@@ -16,6 +17,45 @@ const advance = (state: PlaybackState) => reducePlayback(state, { type: 'advance
 const subject = 'Rival Team-94';
 
 describe('battle playback', () => {
+  it('holds an ultimate before the move, with its own cry and no duplicate log entry', () => {
+    const ultimateCatalog = structuredClone(catalog);
+    ultimateCatalog.moves.m33.tier = 'Ultimate';
+    const start = receive(emptyPlayback(), initial);
+    let state = reducePlayback(start, { type: 'receive', response: next, catalog: ultimateCatalog });
+    const [intro, move] = state.queue;
+    assert.equal(intro.stage, 'ultimate');
+    assert.equal(intro.view, initial.view);
+    assert.equal(intro.durationMs, 1520);
+    assert.equal(frameDuration(intro, true), 1100);
+    assert.deepEqual(soundsForFrame(intro, ultimateCatalog).map(cue => [cue.key, cue.delayMs]),
+      [['ultimate', 0], ['cry:157', 222]]);
+    assert.deepEqual(soundsForFrame(intro, ultimateCatalog, true).map(cue => cue.key), ['cry:157']);
+    state = reducePlayback(state, { type: 'begin', id: intro.id });
+    assert.deepEqual(state.history, []);
+    state = advance(state);
+    assert.equal(state.queue[0], move);
+    assert.equal(move.stage, 'event');
+    assert.equal(move.view.pokemon['Star Team-157'].combatReadiness, 0);
+    assert.deepEqual(soundsForFrame(move, ultimateCatalog).map(cue => cue.key), ['move:normal:physical']);
+    state = reducePlayback(state, { type: 'begin', id: move.id });
+    assert.deepEqual(state.history.map(entry => entry.text), ['Typhlosion used Tackle!']);
+    assert.equal(advance(state).queue[0].event.type, 'hpChanged');
+  });
+
+  it('shows one banner for nested hits and another for a later use of the same move', () => {
+    const ultimateCatalog = structuredClone(catalog);
+    ultimateCatalog.moves.m33.tier = 'Ultimate';
+    const events = next.updates[0].events;
+    const start = events.find(event => event.type === 'moveStarted')!;
+    const end = events.find(event => event.type === 'moveCompleted')!;
+    const hits = [start, start, start, end, end, end, start, end]
+      .map((event, sequence) => ({ ...event, sequence }));
+    const response = { ...next, updates: [{ ...next.updates[0], events: hits }] };
+    const state = reducePlayback(receive(emptyPlayback(), initial), { type: 'receive', response, catalog: ultimateCatalog });
+    assert.deepEqual(state.queue.filter(frame => frame.event.type === 'moveStarted').map(frame => frame.stage),
+      ['ultimate', 'event', 'event', 'event', 'ultimate', 'event']);
+  });
+
   it('opens or reconnects at canonical state without historical playback', () => {
     const state = receive(emptyPlayback(), next);
     assert.equal(state.battle?.view.pokemon[subject].hp, 0);
