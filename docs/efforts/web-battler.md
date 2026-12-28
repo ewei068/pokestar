@@ -10,6 +10,45 @@ service contracts and final implementation sequencing remain future work;
 the approved ticket release cut is recorded below.
 The implementation and verification below describe the existing battle experience.
 
+**Discord server links · 2026-12-26:** The header and More now open the
+Pokestar support invite in a new tab. Both use the [official Discord mark](https://discord.com/branding).
+The shell test checks the destination against `SUPPORT_SERVER_INVITE` in
+`src/config/helpConfig.js`. At 360 px and below the header keeps the Pokestar
+wordmark and hides the star to fit the controls. Chrome checks covered the
+real signed-out app and simulated trainer responses at 320, 361, 390, 761 and
+1,280 px. Keyboard and touch emulation opened both links with the invite
+request intercepted. All 259 client tests and the production build passed.
+The desktop launcher verified the page, API proxy and Discord login URL.
+Discord-to-web promotion remains open under [#195](https://github.com/ewei068/pokestar/issues/195).
+
+**Dropdowns during polling · 2026-12-26:** [#260](https://github.com/ewei068/pokestar/issues/260)
+is fixed locally. Item & Nature, Equipment and the shared Bag editor now
+distinguish background reads from explicit recovery. Saves still cancel
+affected reads and use expected-state checks. Missing choices require a new
+selection. Chromium and WebKit checks with delayed fixture reads preserved
+focus and selection at 320, 390 and 1,280 px. Polling intervals and catalog
+delivery were deferred for separate discussion.
+
+**Touch targeting · 2026-12-26:** [#190](https://github.com/ewei068/pokestar/issues/190)
+is fixed locally. A legal target tap reopens a collapsed tray so the staged
+target’s Confirm button is visible. The tile retains touch or pen provenance
+through compatibility clicks and consumes one activation per press. Chromium
+and WebKit checks at 390 px verified zero submissions on the first tap, one
+on Confirm and stable arena position. Desktop mouse checks passed at 1,440 px.
+Zero-detail and duplicate clicks were simulated. Physical devices remain untested.
+
+**Ultimate moves · 2026-12-26:** [#239](https://github.com/ewei068/pokestar/issues/239)
+is implemented locally. The maintainer approved the [cut-in study](../design/ultimate-cutin/README.md)
+with a full-screen banner and delegated the color choice. Production uses
+the move type, including Ground for Cataclysmic Quake. The catalog now
+projects move tier. The [playback sequence](../battle-result-playback.md)
+holds the pre-move view, replaces a still-ringing turn cry and plays one
+cut-in per use. Chrome checks with simulated API responses covered both
+sides, shiny sprites, long titles, skip, mute and reduced motion at 320,
+390 and 1,280 px. Physical phone audio and live sessions remain unverified.
+[Indirect moves without a start event](../technical-debt.md#indirect-moves-can-bypass-battle-playback)
+remain a separate engine gap.
+
 **Pokemart and locations · 2026-12-26:** [#202](https://github.com/ewei068/pokestar/issues/202)
 is implemented in More → Pokemart. The [study and implementation checks](../design/shop/README.md#implementation-verification)
 cover compact quotas, shard ownership, immediate next actions, shared Rewards
