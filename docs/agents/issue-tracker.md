@@ -4,6 +4,36 @@ Use GitHub Issues on `ewei068/pokestar` through an available connector or the
 authenticated `gh` CLI. Search all relevant issues before creating one; the
 optional `agent` label must not restrict the default search.
 
+## Batch workflow
+
+Use the [current batch](../efforts/web-enhancements.md) in the primary checkout.
+At the start of a new batch, branch once from updated `origin/main`, record
+the new branch and label in the checkpoint and update the active batch links.
+Use that branch for the whole batch. No automatic worktrees or per-issue PRs.
+
+1. For assigned work read the issue. Otherwise search open and closed issues
+   by symptom and outcome. Reuse a matching open issue or create a scoped
+   ticket if absent. Link distinct regressions to related prior work.
+   Apply the batch label, add to Project 3 and set Priority. Queued work is
+   **Todo**. Keep issues outside the batch out of its label.
+2. Run `node scripts/dev/ticket.mjs start 267` (substitute the issue number)
+   before starting. **In Progress** includes investigation, design feedback,
+   work in progress and partial pushes. Record unresolved blockers.
+3. Validate, review the staged diff and commit just the task with a reference
+   such as `Refs #267`. Push ready commits to the shared branch. Do not use
+   auto-closing keywords for partial work or force-push over someone else.
+4. Once the issue's deliverable is ready to test and pushed, run
+   `node scripts/dev/ticket.mjs testing 267`. The helper checks remote HEAD,
+   the commit reference and the resulting Project status. Verify scope yourself.
+   Keep the ticket open **In Testing**. A failed test returns it to In Progress.
+5. At the authorized batch merge, verify inclusion in main, reconcile completed
+   tickets with the merge and evidence, then mark Done and close them. Leave
+   unfinished work open. Track deployment separately.
+
+The helper uses authenticated `gh` with project access. If it fails, inspect
+the issue and Project, correct any missing update and verify by read-back.
+Status changes are agent actions. Pushing by itself does not update the board.
+
 ## Ticket contract
 
 Each actionable ticket states the outcome/problem, current evidence, scope,
@@ -33,8 +63,8 @@ its issues. When creating or reopening work, verify that it appears in the queue
 - Resolve: link the implementation and verification, then close as completed.
 - Retire stale or declined work as not planned, with the reason recorded.
 
-Publishing or messaging follows the user's authorization. A document mentioning
-an issue tracker is not a standing instruction to create tickets automatically.
+The maintainer authorizes tickets and Project updates for assigned batch work
+and pushes of ready batch commits. Other external actions retain their own scope.
 PRs are implementation/review artifacts; ordinary backlog triage concerns issues.
 
 ## Wayfinding operations

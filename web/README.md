@@ -10,7 +10,7 @@ HTTPS, Pages publishing and the missing-API-flag CORS diagnosis.
 ## Local development
 
 For the desktop app with real sign-in and saved progress, run from the
-**feature checkout root**. Use the Node version in `.nvmrc` (`nvm use`).
+**primary checkout root**. Use the Node version in `.nvmrc` (`nvm use`).
 Install missing dependencies with `npm ci` and `npm ci --prefix web`.
 Check for symlinked dependency directories first to avoid replacing another
 worktree's dependencies. Local MongoDB must be running.
@@ -189,7 +189,7 @@ and keys are not exposed as frontend environment variables. If the Mac's IP
 changes, regenerate the server certificate with the new IP and update the host,
 backend origins and Discord redirect. A router DHCP reservation avoids that churn.
 
-### Reuse HTTPS settings across worktrees
+### Optional one-off worktrees
 
 Keep the certificate pair in the main checkout's ignored `web/.certs/` directory,
 so removing a temporary worktree does not remove the certificates. In that
@@ -197,7 +197,7 @@ checkout's ignored `web/.env.local`, set `WEB_DEV_HOST` and `WEB_DEV_API_TARGET`
 as above and use **absolute** paths for `WEB_DEV_TLS_CERT` and `WEB_DEV_TLS_KEY`.
 Keep the key readable only by your user (`chmod 600`).
 
-For each new worktree, link that shared web environment once, from its root:
+Only when a separate worktree is requested, link the shared web environment from its root:
 
 ```sh
 POKESTAR_MAIN=/absolute/path/to/main/pokestar

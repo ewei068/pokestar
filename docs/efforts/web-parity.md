@@ -2,6 +2,12 @@
 
 ## Resume here
 
+PR #240 merged into main at `675bb82`. The maintainer reports the release
+deployed. Resume from the [web enhancements batch](web-enhancements.md).
+The stack, priorities and sequencing below describe the prior release.
+
+## Previous release checkpoint
+
 - **Goal** — Deliver the approved [web release](web-parity-tickets.md) in
   playable journeys. Keep later parity-only tickets separate.
 - **Now** — [The release handoff](web-release-handoff.md) reconciles the
@@ -64,27 +70,8 @@ The [operation discovery](../web-player-operations.md) records evidence and gate
 
 ## Release branch workflow — 2026-10-29
 
-The maintainer's 2026-12-27 merge direction supersedes the draft hold below.
-The remaining work and acceptance checks are tracked in the release handoff.
-
-The maintainer selected `codex/web-release` as the long-running integration branch
-for this web release. Its draft PR targets `main` and stays open while the
-approved release work accumulates.
-
-- Create independent web-release work from the latest `origin/codex/web-release`
-  and target that branch. Dependent work may stack on an open predecessor's head
-  and target its feature branch; record the dependency and reconcile/retarget
-  when the parent changes or lands. Do not add the next unit to the parent PR.
-- Merge feature/design PRs only after approval. Starting dependent work does not
-  require a predecessor to merge. On 2026-10-30 the maintainer specifically asked
-  to keep shell PR #242 in review and stack trainer initialization on it.
-- Keep the release PR in draft while work and acceptance remain incomplete.
-  The maintainer will merge `codex/web-release` into `main` when the release is ready.
-
-This workflow applies to the web release effort; unrelated work keeps its own
-base. Use the current `web-release` issue queue and its acceptance criteria to
-track remaining scope. The branch starts with the approved planning package;
-its existence does not establish feature completion or production acceptance.
+The previous release used stacked branches. Its merge completed that workflow.
+Use the [batch workflow](../agents/issue-tracker.md#batch-workflow) going forward.
 
 ## Phase 2 publication — 2026-10-29
 
@@ -363,34 +350,6 @@ authorized by the user. The audit does not need production mutations to finish.
 
 ## Continuing across sessions
 
-Use the same active agent as coordinator. A plain “continue” resumes the
-approved scope. It does not approve a proposal, expand scope or authorize
-publication, merging or deployment.
-
-1. Read the short checkpoint above, the latest user direction and relevant
-   [milestone](web-battler.md). Check branch, status including untracked files,
-   recent commits and the relevant diff. Check the linked issue/PR when needed.
-   If interrupted, recover partial work from the tree and run the smallest
-   check that establishes where to resume. Prefer observed state over stale notes.
-   If a local study is missing, locate its worktree before rebuilding it.
-2. Finish in-flight work first. When done, follow the maintainer's sequence,
-   otherwise select the highest-priority unblocked agent task in the approved
-   [GitHub queue](../agents/issue-tracker.md) using the `web-release` label.
-   Check dependencies, ownership, open PRs and acceptance evidence. An open
-   issue may already be implemented in the stack. If offline, continue known
-   local work and flag any unverified queue decision.
-3. Work through authorized steps without waiting at routine boundaries. If
-   review is pending, restore the preview and give one short path to try.
-   Continue independent authorized work without accumulating more batches
-   awaiting attention. If blocked, record the specific decision or missing
-   evidence and what can proceed. Never infer approval from silence.
-4. Replace the checkpoint when accepting feedback or changing scope, at
-   meaningful milestones, before long verification runs and when pausing.
-   Keep it to one screen. Include scope, current stage,
-   branch/local artifacts, evidence and gaps, any decision needed and the next
-   executable step. Link details in their owning documents. When reporting back,
-   lead with what changed, what to try and what happens next.
-
-This is an on-demand workflow. Another checkout needs the checkpoint and
-any local artifacts transferred or committed before it can rely on them.
-There is no background worker or scheduled restart.
+Follow the [current batch](web-enhancements.md) and
+[agent guidance](../agents/workflow.md#refreshing-context). Keep historical
+verification in this effort and the linked implementation records.

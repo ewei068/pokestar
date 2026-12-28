@@ -5,14 +5,22 @@ backend uses discord.js, MongoDB and JavaScript typed with JSDoc/checkJs.
 The backend owns identity, battle rules and durable state; both surfaces use
 the shared battle service.
 
-## Resuming work
+## One checkout and one branch per batch
 
-On “continue”, follow the active conversation and the latest relevant
-checkpoint. Check the branch, local files and verification evidence first.
-For web parity use `docs/efforts/web-parity.md` where available. If the
-expected work is missing, locate its checkout with `git worktree list`
-before proceeding. Keep the checkpoint current at meaningful boundaries
-and decide when to [refresh context](docs/agents/workflow.md#refreshing-context).
+Use the primary checkout (first entry in `git worktree list`, normally
+`~/projects/pokestar`). If launched elsewhere, read the primary checkout's
+instructions and work there. Only use a separate worktree for a one-off
+request from the maintainer. Keep chats and workers on the same branch,
+coordinate writers and preserve unrelated edits.
+
+The [active batch](docs/efforts/web-enhancements.md) owns the branch and
+queue. On “continue”, check current direction, branch, status and GitHub
+before picking up the next authorized action. Follow the
+[ticket workflow](docs/agents/issue-tracker.md#batch-workflow) for each task.
+Use the assigned issue or search and reuse/create one. Set In Progress when
+starting. Commit scoped work referencing #N and push ready commits to the
+batch branch. Set In Testing after the completed work is pushed. No per-task
+branches or stacked PRs. Merge to main and deploy only on explicit instruction.
 
 ## Local web testing
 
@@ -23,7 +31,7 @@ follow [desktop startup](web/README.md#local-development) and run
 A working page alone is insufficient. A static design study has its own
 server. Never substitute fixture login or a new trainer for real sign-in.
 If Vite reports a missing optimized chunk or a stale dependency, follow the
-[worktree cache recovery steps](web/README.md#vite-cache-recovery) and verify
+[cache recovery steps](web/README.md#vite-cache-recovery) and verify
 the page in a browser as well as with the launcher.
 
 ## Read for the task
@@ -38,10 +46,6 @@ the page in a browser as well as with the launcher.
   [src/battle/README.md](src/battle/README.md).
 - Local setup and production operations: [runbook.md](runbook.md) and
   [web/README.md](web/README.md). Use environment templates to discover settings.
-
-For a fresh session without another active task, start at the
-[web parity checkpoint](docs/efforts/web-parity.md#resume-here) and proceed
-with the next authorized action in the same turn.
 
 ## Web parity scope
 

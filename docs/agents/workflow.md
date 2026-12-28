@@ -97,10 +97,10 @@ alone is no reason to switch. Stay with pending feedback or an active repair.
 
 When the user has explicitly requested automatic chat creation for the effort
 and the host supports it, update the checkpoint first. Finish active writers.
-Check the destination branch and commit before starting a new worktree.
-Verify that it includes `AGENTS.md`, the expected `.codex/agents/` profiles
-and the work to resume. A fork can have a different checkout from its parent.
-When progress is uncommitted, use the existing checkout or stay in this chat.
+Use the primary checkout and active batch branch for the successor.
+Select the local project, verify the checkout and preserve uncommitted work.
+If the host cannot keep the same checkout, continue here. Create a separate
+worktree only for an explicit one-off request.
 Start one successor with the checkout path, branch, checkpoint, scope and next
 action. Have it verify those before editing. Leave a pointer and stop working
 in the old chat. A successor should make substantive progress before another

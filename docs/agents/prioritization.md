@@ -64,6 +64,5 @@ priorities solely from their titles.
   scoping concrete work. The journey review is complete; this documentation
   update does not change the state of the related
   [journey tracking issue](https://github.com/ewei068/pokestar/issues/188).
-- Add completion-state board lanes only if execution tracking needs them. Reuse
-  the same Project items and Priority field; the current scope is an open-issues
-  table, not a separate status workflow or completion automation.
+- Use the [batch workflow](issue-tracker.md#batch-workflow) for delivery
+  status. Priority continues to describe urgency independently.
