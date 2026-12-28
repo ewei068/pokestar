@@ -9,11 +9,12 @@ and [Project 3](https://github.com/users/ewei068/projects/3/views/2)
 filtered by `label:web-enhancement` for live progress. Follow the
 [ticket workflow](../agents/issue-tracker.md#batch-workflow).
 
-**Next** — Continue [#267](https://github.com/ewei068/pokestar/issues/267)
-from the [navigation investigation](../verification/mobile-navigation.md).
-Capture a failing interaction before choosing a site-wide repair. If device
-evidence is unavailable, keep that gap visible and continue independent
-batch work. Respect the latest user direction. Avoid repeating prior checks.
+**Next** — Pick up [#268](https://github.com/ewei068/pokestar/issues/268) on mobile
+browser controls and tutorial pointers. [#269](https://github.com/ewei068/pokestar/issues/269)
+is ready for device testing.
+Keep [#267](https://github.com/ewei068/pokestar/issues/267) paused (`needs-info`)
+until the maintainer provides reproduction details or a video. Resume from
+the [navigation investigation](../verification/mobile-navigation.md) then.
 
 ## Scope
 
