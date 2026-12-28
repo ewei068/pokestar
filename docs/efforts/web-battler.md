@@ -10,6 +10,17 @@ service contracts and final implementation sequencing remain future work;
 the approved ticket release cut is recorded below.
 The implementation and verification below describe the existing battle experience.
 
+**Integrated web stack · 2026-12-27:** The [release handoff](web-release-handoff.md#resume-the-stack)
+identifies `codex/web-integrated` in `e3cd` as the local continuation branch.
+The combined tree passed 1,101 backend tests, 262 client tests, changed-file
+backend lint and the production build. Backend checkJs still reports 453
+existing diagnostics, down from 461 before integration. The desktop launcher
+verified the page, API proxy and Discord login URL. Chrome exercised More,
+the login gate, the tutorial highlight, Pokemart tabs, Crafting and Back at
+320, 390 and 1,280 px. The signed-in checks used simulated responses.
+Battle action layout checks passed at 390 and 1,440 px. The separate
+[Catch IV and odds study](../design/catch-rarity/HANDOFF.md) remains design material.
+
 **Discord server links · 2026-12-26:** The header and More now open the
 Pokestar support invite in a new tab. Both use the [official Discord mark](https://discord.com/branding).
 The shell test checks the destination against `SUPPORT_SERVER_INVITE` in

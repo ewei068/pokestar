@@ -7,15 +7,15 @@
 - **Now** — [The release handoff](web-release-handoff.md) reconciles the
   33 P0/P1 GitHub tickets against the stack. It records 19 implemented tickets
   and 14 with outstanding work or acceptance.
-- **Where** — Start from local `codex/web-catch` in the `d66b` worktree.
+- **Where** — Start from local `codex/web-integrated` in the `e3cd` worktree.
   The branch includes merged [PR #265](https://github.com/ewei068/pokestar/pull/265)
   and the reviewed Catch, Crafting, Quests, and battle notification checkpoint.
-- **Latest implementation** — [Party presets](../design/party-presets/README.md)
+- **Party presets** — [Party presets](../design/party-presets/README.md)
   complete the remaining web scope of [#199](https://github.com/ewei068/pokestar/issues/199).
   Open Pokémon → Your party → Presets in the local app.
   The screen shares Discord's nine slots and swap behavior and adds Save active party.
 - **Tutorial quests (#217)** — The approved pointer and Rewards → Tutorial
-  are implemented in the `caf2` worktree on `codex/web-tutorial`. See the
+  are implemented in the integrated stack. See the
   [design and local verification](../design/tutorial-quests/README.md#implementation-verification).
 - **Trainer rewards (#196)** — The shared Gifts tab is implemented in the
   same checkout. See [local verification](../design/trainer-rewards/README.md#implementation-verification)
@@ -25,6 +25,9 @@
 - **Pokemart and locations (#202)** — Implemented in the same checkout. Try
   [More → Pokemart](http://localhost:5173/?moreView=shop&shopView=supplies#more).
   See [purchase and recovery checks](../design/shop/README.md#implementation-verification).
+- **Integrated follow-ups** — The stack includes ultimate cut-ins, touch
+  confirmation, dropdown focus during polling and Discord links. See the
+  [combined checks](web-battler.md) and [Catch study handoff](../design/catch-rarity/HANDOFF.md).
 
 [How to continue](#continuing-across-sessions) · [Release branches](#release-branch-workflow--2026-10-29)
 · [Milestones and verification](web-battler.md)

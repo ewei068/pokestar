@@ -5,7 +5,10 @@ tracks 33 P0 and P1 release tickets. Of those, 19 have an implementation for
 the agreed scope and 14 still need feature or acceptance work. The P2 tickets
 #187, #191, and #239 are outside this count.
 
-## GitHub status reconciliation
+## Historical GitHub status reconciliation
+
+The later board reset returned local work to Todo and kept open PRs In Review.
+Use the project board for current status.
 
 - **In Review** means the agreed scope is covered by an open implementation
   PR. The release tickets are #197, #201, #204, #205, #206, #208, #210, #211,
@@ -22,7 +25,13 @@ the agreed scope and 14 still need feature or acceptance work. The P2 tickets
 
 ## Resume the stack
 
-Start from local `codex/web-tutorial` in the `caf2` worktree for #217, #196, #198 and #202.
+Start from local `codex/web-integrated` in the `e3cd` worktree. The combined
+stack builds on `c21be7b`. The `codex/web-player-journeys` checkpoint
+(`f53203f`) captures #217, #196, #198 and #202 from `caf2`. The Catch
+study from `f84c` and the battle, polling and Discord changes follow it.
+The source worktrees retain their local edits. Use the integrated checkout
+for further work to avoid applying the same changes twice.
+
 The preceding `codex/web-catch` checkout used for verification was
 `/Users/elviswei/.codex/worktrees/d66b/pokestar`. Commit `7f9c13e` preserves
 the Catch, Crafting, Quests, battle notifications, and related Bag checkpoint.
@@ -70,7 +79,7 @@ records document remaining production or physical-device acceptance.
 
 | Issue | What remains |
 | --- | --- |
-| [#195](https://github.com/ewei068/pokestar/issues/195) Discord promotion | Add capped web promotion, battle-start links, and an opt-out. Existing Discord tutorial promotion serves a different purpose. |
+| [#195](https://github.com/ewei068/pokestar/issues/195) Discord promotion | The web header and More link to the support server. Add capped web promotion in Discord, battle-start links, and an opt-out. |
 | [#194](https://github.com/ewei068/pokestar/issues/194) Icons | Existing battle, Bag, Catch, and quest assets cover much of the need. Check remaining release screens against configured Discord item, type, Pokémon, and NPC icons. |
 | [#244](https://github.com/ewei068/pokestar/issues/244) Site-wide sound | Battle music, effects, and settings are in place. The wider menu interactions, Pokémon cries, and level-up or training sounds still need a scoped pass. Optional background music is identified in the ticket. |
 | [#255](https://github.com/ewei068/pokestar/issues/255) Web copy pass 2 | Battle copy and style guidance exist. Review the complete set of release screens. The ticket has no acceptance details or linked completion. |
@@ -85,7 +94,7 @@ records document remaining production or physical-device acceptance.
 | [#219](https://github.com/ewei068/pokestar/issues/219) Shared preferences | Add cross-surface privacy and reminder preferences. Site audio preferences already work locally. |
 | [#190](https://github.com/ewei068/pokestar/issues/190) Touch target confirmation | Current code and tests cover tap/pen confirmation. Recheck the original intermittent report on physical devices before treating it as fixed. |
 | [#192](https://github.com/ewei068/pokestar/issues/192) Polling and traffic | Conditional battle responses, visibility gating, and polling intervals are in place. Measure the full app, including player and quest polling, and decide what remaining traffic to reduce. |
-| [#260](https://github.com/ewei068/pokestar/issues/260) Dropdowns clear on poll | The ticket has no reproduction details or verified fix. Reproduce across polling-backed controls. Individual stabilization fixes do not establish coverage for this symptom. |
+| [#260](https://github.com/ewei068/pokestar/issues/260) Dropdowns clear on poll | Local checks covered Item & Nature, Equipment and the Bag editor. Confirm the original symptom across other polling-backed controls. |
 | [#185](https://github.com/ewei068/pokestar/issues/185) Real-environment battler acceptance | Maintainer-owned real Discord, OAuth, enabled battle modes, Auto, and physical-device checks. The issue carries `ready-for-human`. |
 | [#186](https://github.com/ewei068/pokestar/issues/186) Battle reward and Auto recovery | The current completion claim and review markers provide a baseline. Define the actual release recovery policy for partial awards and uncertain charges, then execute isolated failure checks. Keep inherited debt in scope only as agreed. |
 | [#238](https://github.com/ewei068/pokestar/issues/238) Full release acceptance and rollout boundary | Walk the connected player journey after the remaining features land. Reuse the owning tickets' evidence and record remaining defects and rollout scope. |
