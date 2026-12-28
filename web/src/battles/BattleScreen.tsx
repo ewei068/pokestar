@@ -17,6 +17,7 @@ import type { BattleAudio } from "./audio/useBattleAudio";
 import type { BattleMusic } from "./audio/useBattleMusic";
 import { PageBack } from "../navigation/PageBack";
 import { navigationHref } from "../navigation/routes";
+import { isMenuClick } from "../settings/useSiteSounds";
 import "./battle-ui.css";
 
 export const BattleScreen = ({ catalog, session, audio, music }: {
@@ -43,9 +44,7 @@ export const BattleScreen = ({ catalog, session, audio, music }: {
   ]) : null;
   const confirmation = useTargetConfirmation(targetingScope, targetIds, targetPokemon);
   const playInteraction = (event: MouseEvent<HTMLDivElement>) => {
-    const target = event.target as Element;
-    if (target.closest?.("button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), summary"))
-      void audio?.playSelect();
+    if (isMenuClick(event.target)) audio?.enableOnInteraction();
   };
 
   const battlesHref = navigationHref(new URL(window.location.href), "play");

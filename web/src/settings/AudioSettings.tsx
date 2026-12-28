@@ -2,6 +2,7 @@ import { useDismissDetails } from "../components/useDismissDetails";
 import { createContext, useContext, useEffect, useState } from "react";
 import { SiteIcon } from "../navigation/SiteIcon";
 import type { ReactNode } from "react";
+import { useSiteSounds } from "./useSiteSounds";
 
 export type AudioSettings = { sfxVolume: number; musicVolume: number; muted: boolean };
 const key = "pokestar:audio-settings";
@@ -27,15 +28,19 @@ export const readAudioSettings = (storage: Pick<Storage, "getItem">): AudioSetti
 type AudioSettingsContext = {
   settings: AudioSettings;
   setSettings: (next: Partial<AudioSettings>) => void;
+  playSound: ReturnType<typeof useSiteSounds>;
 };
 const context = createContext<AudioSettingsContext | null>(null);
 
 export const AudioSettingsProvider = ({ children }: { children: ReactNode }) => {
   const [settings, setCurrent] = useState(() => readAudioSettings(localStorage));
+  const playSound = useSiteSounds(settings);
   useEffect(() => { try { localStorage.setItem(key, JSON.stringify(settings)); } catch { /* optional preference */ } }, [settings]);
   const setSettings = (next: Partial<AudioSettings>) => setCurrent((current) => ({ ...current, ...next }));
-  return <context.Provider value={{ settings, setSettings }}>{children}</context.Provider>;
+  return <context.Provider value={{ settings, setSettings, playSound }}>{children}</context.Provider>;
 };
+
+export const useSiteSound = () => useContext(context)?.playSound;
 
 export const useAudioSettings = () => {
   const value = useContext(context);
@@ -56,7 +61,7 @@ export const SettingsMenu = () => {
     <section className="settings-panel" aria-label="Site settings">
       <h2>Settings</h2>
       <h3>Audio</h3>
-      <label className="settings-switch"><input type="checkbox" checked={settings.muted}
+      <label className="settings-switch"><input type="checkbox" data-silent-click checked={settings.muted}
         onChange={(event) => setSettings({ muted: event.target.checked })} />Mute all audio</label>
       <label className="settings-level">Music <input aria-label="Music volume" type="range" min="0" max="1" step="0.05"
         value={settings.musicVolume} onChange={(event) => setSettings({ musicVolume: Number(event.target.value) })} />

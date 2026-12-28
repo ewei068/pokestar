@@ -52,6 +52,28 @@ it("waits 1000ms, never overlaps a slow tick, and waits from its completion", as
   hook.unmount();
 });
 
+it("signals one level-up per confirmed increase, even when the cache updates before the response returns", async t => {
+  enableTimers(t);
+  let level = 20;
+  let cues = 0;
+  const levels = [20, 22, 22, 23];
+  const hook = renderHook(() => useTrainingLoop({
+    context: { ...context, pokemon: { ...context.pokemon, level } },
+    train: async () => {
+      level = levels.shift()!;
+      hook.rerender();
+      return { ...result(), pokemon: { ...context.pokemon, level }, trained: levels.length > 0 };
+    },
+    onLevelUp: () => { cues++; },
+    refresh: async () => {}, onStop: () => {},
+  }));
+  act(() => hook.result.current.toggle());
+  for (const expected of [0, 1, 1, 1]) {
+    await act(async () => { t.mock.timers.tick(1000); await flush(); });
+    assert.equal(cues, expected);
+  }
+});
+
 it("Stop during a request counts its signed gains once and cannot restart until it settles", async t => {
   enableTimers(t);
   let calls = 0;

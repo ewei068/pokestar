@@ -5,6 +5,7 @@ import type { TrainingContext, TrainingGains, TrainingResult } from "../player/t
 type Options = {
   context: TrainingContext | undefined;
   train: (locationId: string, isCurrent: () => boolean) => Promise<TrainingResult>;
+  onLevelUp?: () => void;
   refresh: (isCurrent: () => boolean) => Promise<unknown>;
   onStop: () => void | Promise<unknown>;
 };
@@ -84,10 +85,15 @@ export function useTrainingLoop(options: Options) {
       inFlight.current = true;
       setPending(true);
       try {
+        // The accepted response updates the query cache before train resolves.
+        const previousLevel = latest.current.context?.pokemon.level;
         const result = await latest.current.train(selected, current);
         if (!current()) return;
-        if (result.trained) setTotals(previous => ({ exp: previous.exp + result.gains.exp,
-          evs: previous.evs.map((gain, index) => gain + (result.gains.evs[index] || 0)) }));
+        if (result.trained) {
+          if (previousLevel !== undefined && result.pokemon.level > previousLevel) latest.current.onLevelUp?.();
+          setTotals(previous => ({ exp: previous.exp + result.gains.exp,
+            evs: previous.evs.map((gain, index) => gain + (result.gains.evs[index] || 0)) }));
+        }
         if (result.warning) {
           active.current = false;
           inFlight.current = false;

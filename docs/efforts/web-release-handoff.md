@@ -1,8 +1,8 @@
 # Web release handoff
 
 The [Pokestar project](https://github.com/users/ewei068/projects/3/views/2)
-tracks 33 P0 and P1 release tickets. Of those, 19 have an implementation for
-the agreed scope and 14 still need feature or acceptance work. The P2 tickets
+tracks 33 P0 and P1 release tickets. Of those, 20 have an implementation for
+the agreed scope and 13 still need feature or acceptance work. The P2 tickets
 #187, #191, and #239 are outside this count.
 
 ## Historical GitHub status reconciliation
@@ -52,6 +52,7 @@ feature checkpoint tree.
 
 | Priority | Issue | Where to verify |
 | --- | --- | --- |
+| P0 | [#195](https://github.com/ewei068/pokestar/issues/195) Discord promotion | [Private web prompts, battle links and opt-out](web-battler.md) |
 | P0 | [#197](https://github.com/ewei068/pokestar/issues/197) Owned collection and build identity | [PR #246](https://github.com/ewei068/pokestar/pull/246), plus the subsequent build panels |
 | P0 | [#199](https://github.com/ewei068/pokestar/issues/199) Party formations and presets | Active editing plus nine shared presets. [Party preset verification](../design/party-presets/README.md#implementation-verification) covers standalone MongoDB, Discord round-trip, and browser recovery. |
 | P0 | [#201](https://github.com/ewei068/pokestar/issues/201) Owned resources and Bag | [PR #257](https://github.com/ewei068/pokestar/pull/257). The conditional Dream Card balance follows #214, which is outside the web-release label. |
@@ -79,9 +80,8 @@ records document remaining production or physical-device acceptance.
 
 | Issue | What remains |
 | --- | --- |
-| [#195](https://github.com/ewei068/pokestar/issues/195) Discord promotion | The web header and More link to the support server. Add capped web promotion in Discord, battle-start links, and an opt-out. |
 | [#194](https://github.com/ewei068/pokestar/issues/194) Icons | Existing battle, Bag, Catch, and quest assets cover much of the need. Check remaining release screens against configured Discord item, type, Pokémon, and NPC icons. |
-| [#244](https://github.com/ewei068/pokestar/issues/244) Site-wide sound | Battle music, effects, and settings are in place. The wider menu interactions, Pokémon cries, and level-up or training sounds still need a scoped pass. Optional background music is identified in the ticket. |
+| [#244](https://github.com/ewei068/pokestar/issues/244) Site-wide sound | [Menu, reward and Pokémon level-up cues](../battle-audio.md#site-effects) are implemented. Check the mix on physical devices. The ticket also mentions Pokémon cries on interaction and optional background music. |
 | [#255](https://github.com/ewei068/pokestar/issues/255) Web copy pass 2 | Battle copy and style guidance exist. Review the complete set of release screens. The ticket has no acceptance details or linked completion. |
 | [#235](https://github.com/ewei068/pokestar/issues/235) Shared operation proof | Authentication, projections, and consumer effects exist. Reconcile the original contract with the accepted lighter reliability scope and prove collection → party → NPC → reward and progress across both surfaces. |
 | [#237](https://github.com/ewei068/pokestar/issues/237) Release navigation and responsive design | The Jewel shell and shared patterns are in [PR #242](https://github.com/ewei068/pokestar/pull/242) onward. Finish navigation and the narrow/keyboard/empty-state pass once the remaining release destinations, learning, and reward flows are available. |

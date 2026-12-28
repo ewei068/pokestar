@@ -1,7 +1,7 @@
 import type { FrameSound } from "./soundCues";
 import type { SoundClip } from "./soundConfig";
 
-/** Web Audio clock and decoded-buffer cache for the battle presentation layer. */
+/** Web Audio clock and decoded-buffer cache for short sound effects. */
 export class SoundPlayer {
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
@@ -45,7 +45,7 @@ export class SoundPlayer {
     }));
   }
 
-  async play(sound: Pick<FrameSound, "clip" | "delayMs" | "maxSeconds">): Promise<boolean | null> {
+  async play(sound: Pick<FrameSound, "clip" | "delayMs" | "maxSeconds">, syncToFrame = true): Promise<boolean | null> {
     const context = this.context, destination = this.master;
     if (!context || !destination || context.state !== "running") return null;
     const epoch = this.epoch;
@@ -55,7 +55,9 @@ export class SoundPlayer {
     if (!buffer) return false;
     const intendedAt = requestedAt + sound.delayMs / 1000;
     const startAt = Math.max(intendedAt, context.currentTime);
-    const lateBy = startAt - intendedAt;
+    // Moves must stay aligned with animation. UI cues need their full attack
+    // even on the first click, when decoding may take longer than the clip.
+    const lateBy = syncToFrame ? startAt - intendedAt : 0;
     const offset = sound.clip.offsetSeconds + lateBy;
     const duration = Math.min(buffer.duration - offset, sound.maxSeconds - lateBy);
     if (duration <= 0) return null;

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { RewardRows } from "./RewardList";
 import type { RewardEntry } from "./RewardList";
+import { useSiteSound } from "../settings/AudioSettings";
 
 export type ToastNotice = { id: string } & (
   | { kind: "reward"; title: string; summary?: string; rewards: RewardEntry[] }
@@ -30,6 +31,15 @@ function Toast({ notice, dismiss }: { notice: ToastNotice; dismiss: (id: string)
   const [leaving, setLeaving] = useState(false);
   const returnFocus = useRef<HTMLElement | null>(null);
   const toast = useRef<HTMLElement>(null);
+  const playSound = useSiteSound();
+
+  useEffect(() => {
+    const { kind } = notice;
+    if (kind === "error" || !playSound) return;
+    // Cancel Strict Mode's probe before it can play the first toast twice.
+    const timer = window.setTimeout(() => { void playSound(kind); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [notice.id, notice.kind, playSound]);
 
   useEffect(() => {
     if (hovered || focused || leaving) return;

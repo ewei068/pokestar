@@ -185,7 +185,7 @@ const BattleStoryBrowser = () => {
           onChange={(event) => audio.setVolume(Number(event.target.value))} /></label>
         <label><input type="checkbox" checked={audio.muted}
           onChange={(event) => audio.setMuted(event.target.checked)} />Mute</label>
-        <button type="button" disabled={audio.loading} onClick={() => { void playSelect(); }}>Play select</button>
+        <button type="button" data-silent-click disabled={audio.loading} onClick={() => { void playSelect(); }}>Play select</button>
         <button type="button" disabled={audio.loading} onClick={() => { void playStudy(); }}>
           {audio.loading ? "Loading sounds…" : "Play action"}</button>
         <small>{isMoveAudioStory(story.id)

@@ -10,6 +10,33 @@ service contracts and final implementation sequencing remain future work;
 the approved ticket release cut is recorded below.
 The implementation and verification below describe the existing battle experience.
 
+**Site sound effects · 2026-12-27:** The [audio guide](../battle-audio.md)
+records the #244 menu, reward and Pokémon level-up cues. All 265 client
+tests and the production build passed. Chrome played the supplied files
+on reward and level-up toasts and after confirmed training, using simulated
+responses at 390 and 1,280 px. The battle action check counted one menu
+sound per click at 390 and 1,440 px. Physical-device listening remains open.
+
+**Discord web prompts · 2026-12-27:** [#195](https://github.com/ewei068/pokestar/issues/195)
+adds private follow-ups with a link button and a copyable URL. When the web
+API is enabled, a new active durable battle gets a link for the player who
+created or accepted it. PvE, PvP, dungeons and Tower use the durable battle
+flag. Raids also require the durable raid flag. Reopening a battle and
+starting one on the web do not trigger the battle prompt.
+
+Tutorial prompts come first. A battle link can follow them on the same
+interaction. Otherwise the generic web prompt takes the first available
+slot ahead of a quest notification. It can appear twice per trainer, at
+least 24 hours apart. **Enable Web Upsell** in `/settings` controls both web
+prompts independently of quest reminders. Only acknowledged Discord
+interactions can receive these private follow-ups.
+
+The local backend suite passed 1,113 tests. Changed-file lint reported
+three existing JSDoc warnings. Backend checkJs retained 453 existing
+diagnostics. Disposable MongoDB checks with simulated Discord interactions
+covered concurrent reminders, the settings menu, a late trainer save and
+re-enabling prompts. Live Discord delivery remains unverified.
+
 **Integrated web stack · 2026-12-27:** The [release handoff](web-release-handoff.md#resume-the-stack)
 identifies `codex/web-integrated` in `e3cd` as the local continuation branch.
 The combined tree passed 1,101 backend tests, 262 client tests, changed-file
@@ -30,7 +57,6 @@ real signed-out app and simulated trainer responses at 320, 361, 390, 761 and
 1,280 px. Keyboard and touch emulation opened both links with the invite
 request intercepted. All 259 client tests and the production build passed.
 The desktop launcher verified the page, API proxy and Discord login URL.
-Discord-to-web promotion remains open under [#195](https://github.com/ewei068/pokestar/issues/195).
 
 **Dropdowns during polling · 2026-12-26:** [#260](https://github.com/ewei068/pokestar/issues/260)
 is fixed locally. Item & Nature, Equipment and the shared Bag editor now

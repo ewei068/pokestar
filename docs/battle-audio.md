@@ -17,6 +17,24 @@ Status: implemented in the [consolidated presentation PR](https://github.com/ewe
 - `useBattleMusic.ts` chooses a track when the battle and theme are known. It streams an `HTMLAudioElement` through a Web Audio gain node. The Music slider is multiplied by an optional per-track `volume` scalar; omitted tracks use the catalog `defaultVolume` of 0.6, about 40% below the slider. The slider stays independent of SFX and does not rely on the media element's `volume` property, which iOS Safari may ignore ([Apple](https://developer.apple.com/library/archive/documentation/AudioVideo/Conceptual/Using_HTML5_Audio_Video/Device-SpecificConsiderations/Device-SpecificConsiderations.html)). `useBattleAudio.ts` continues to schedule short SFX from reached playback frames with its separate gain.
 - The Settings menu is in the site shell. Battle playback remains inside `BattlePage`; it does not alter combat rules, events, or the battle session transport.
 
+## Site effects
+
+The audio settings provider handles clicks on enabled controls across the
+site, including battle controls. The menu uses `select.wav` once per click.
+The mute switch stays silent. Menu clicks also unlock battle effects inside
+the arena. Skipping battle playback stops its effects independently.
+
+The visible reward toast plays `reward.mp3` once. Each Pokémon level-up
+toast plays `level-up.mp3` as it reaches the front of the queue. Errors are
+silent. Training plays the same level-up sound once when a confirmed result
+raises the Pokémon's level. Refreshes and unconfirmed results stay silent.
+All three cues use master mute and the Sound effects slider.
+
+The two supplied MP3s retain their original audio frames with embedded
+artwork removed. The [cue settings](../web/src/settings/useSiteSounds.ts)
+and [clip offsets](../web/src/battles/audio/soundConfig.ts) skip leading
+silence and fit the sounds within the toast's normal reading time.
+
 ## Verification and remaining review
 
 Backend theme and projection tests, browser track-selection and preference-migration tests, the full unit suites, and the production web build passed locally on 2026-10-18. Browser preview confirmed Play/Pause, persisted volume after reload, and settings layout at a narrow phone viewport. These checks establish wiring, not listening quality or iOS audio behavior.

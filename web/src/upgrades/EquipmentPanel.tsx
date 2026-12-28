@@ -69,6 +69,7 @@ export function EquipmentPanel({ context, loading, pending, refreshing, error, r
           <tbody className={canSelectRerollSlot ? "equipment-reroll-slots" : undefined}>{piece.slots.map(slot => {
             const rerolling = mode === "reroll" && slot.id === slotId;
             return <tr key={slot.id} className={rerolling ? "equipment-selected-slot" : undefined}
+              data-menu-control={canSelectRerollSlot || undefined}
               onClick={canSelectRerollSlot ? () => setSlotSelection(slot.id) : undefined}>
             <th scope="row">{slotName(slot.id)}</th><td>{name(slot.modifier)}{rerolling && type.slots[slot.id]?.length > 1 && <span className="equipment-next">→ ???</span>}</td>
             <td>{equipmentValue(catalog, slot.modifier, slot.value)}{rerolling ? <span className="equipment-next">→ ???</span>
