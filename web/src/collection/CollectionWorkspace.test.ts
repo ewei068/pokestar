@@ -17,6 +17,27 @@ function page(overrides: Partial<CollectionWorkspaceProps> = {}) {
   return { ...render(createElement(CollectionWorkspace, props)), operations, inspections, props };
 }
 describe("collection workspace", () => {
+  it("keeps the first two actions visible and closes the remaining actions on Escape or selection", () => {
+    const changes: string[] = [];
+    const view = page({ onTrain() {}, onLock: member => changes.push(member.id), onReview: ids => changes.push(...ids) });
+    const more = view.getByRole("button", { name: "More" });
+    assert.ok(view.getByRole("button", { name: "Add to party" }));
+    assert.ok(view.getByRole("button", { name: "Train" }));
+    assert.equal(view.queryByRole("button", { name: "Lock" }), null);
+    fireEvent.click(more);
+    fireEvent.keyDown(view.getByRole("button", { name: "Release" }), { key: "Escape" });
+    assert.equal(more.getAttribute("aria-expanded"), "false");
+    assert.ok(view.container.querySelector(".collection-inspect-panel.is-open"));
+    fireEvent.click(more);
+    fireEvent.click(view.getByRole("button", { name: "Lock" }));
+    assert.deepEqual(changes, [pokemon.id]);
+    assert.equal(more.getAttribute("aria-expanded"), "false");
+    view.rerender(createElement(CollectionWorkspace, { ...view.props, pokemon: { ...pokemon, locked: true } }));
+    fireEvent.click(more);
+    assert.ok(view.getByRole("button", { name: "Unlock" }));
+    fireEvent.click(view.getByRole("button", { name: "Release" }));
+    assert.deepEqual(changes, [pokemon.id, pokemon.id]);
+  });
   it("opens inspection on taps and party on Add, and obeys new-candidate targets", () => {
     const view = page();
     fireEvent.click(view.getByRole("button", { name: /^Inspect Pikachu/ }));

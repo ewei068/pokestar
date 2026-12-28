@@ -115,7 +115,7 @@ export function PartyPresetsFeature({ number, onSelect, onBack }: { number: numb
           <button type="button" className={selected.empty ? "primary-button" : undefined} disabled={blocked || same || !active.canSave}
             onClick={() => choose("save")}>Save active party</button>
           <button type="button" className={selected.empty ? undefined : "primary-button"} disabled={blocked || same}
-            onClick={() => choose("swap")}>{selected.empty ? "Load empty" : "Load & swap"}</button>
+            data-tutorial-anchor={partySize(selected) >= 6 ? "load-preset" : undefined} onClick={() => choose("swap")}>{selected.empty ? "Load empty" : "Load & swap"}</button>
         </div>}
       </div>
     </> : <div className="ui-panel party-preset-actions">

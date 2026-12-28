@@ -37,7 +37,7 @@ export function TrainingPanel({ context, locationId, onLocationChange, onToggle,
           <span className="training-location-name"><span>{location.name}</span><small>{locationPurpose(location)}</small></span>
           <span className="training-location-level">{!location.owned ? "Not owned" : location.level ? `Lv. ${location.level}` : "Free"}</span>
         </button>)}</div>
-        <p className="training-location-foot">More locations and upgrades in Shop.</p>
+        <p className="training-location-foot">More locations and upgrades in Pokemart.</p>
       </section>
       <section className="ui-panel training-pokemon" aria-label="Train selected Pokémon">
         <div className="training-identity"><CollectionArtwork src={pokemon.spriteUrl} />

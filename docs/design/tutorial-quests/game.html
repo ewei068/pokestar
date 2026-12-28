@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Pokestar · Tutorial preview</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="play/play.css">
+<link rel="stylesheet" href="catch/catch.css">
+<link rel="stylesheet" href="collection/collection.css">
+<link rel="stylesheet" href="collection/partyPresets.css">
+<link rel="stylesheet" href="study.css">
+<div class="app">
+  <header class="site-header has-trainer">
+    <span class="brand"><span class="brand-mark">✦</span>Pokestar</span>
+    <div class="trainer-resources">
+      <div class="trainer-money"></div>
+      <div class="trainer-mobile-identity">Leaf <span class="trainer-level"></span></div>
+    </div>
+    <div class="site-controls">
+      <span class="icon-button" aria-label="Bag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 8h14l1 13H4L5 8Zm3 0V6a4 4 0 0 1 8 0v2M8 13h8v5H8z"/></svg></span>
+      <div class="account-menu trainer-account"><summary><span class="account-mark">L</span><span class="trainer-account-identity">Leaf<small class="trainer-level"></small></span></summary></div>
+      <span class="icon-button" aria-label="Settings">⚙</span>
+    </div>
+  </header>
+  <div class="site-layout">
+    <nav class="system-bar" aria-label="Main navigation"></nav>
+    <main class="site-content" tabindex="-1"></main>
+  </div>
+</div>
+<div id="receipts" role="status"></div>
+<dialog id="skip-dialog" class="ui-panel" aria-labelledby="skip-title" aria-describedby="skip-description">
+  <form method="dialog">
+    <h2 id="skip-title">Skip tutorial guidance?</h2>
+    <p id="skip-description">We’ll stop showing tutorial pointers. You can still earn and claim tutorial rewards in Rewards → Tutorial, where you can also resume guidance.</p>
+    <div class="options">
+      <button class="ui-button" value="cancel" autofocus>Cancel</button>
+      <button class="primary-button" value="skip">Skip</button>
+    </div>
+  </form>
+</dialog>
+<script type="module" src="study.js"></script>
+</html>

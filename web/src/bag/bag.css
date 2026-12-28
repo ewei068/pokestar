@@ -9,7 +9,7 @@
 .bag-list-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 9px 12px; }
 .bag-list-head h2 { margin: 0; font-size: 15px; font-weight: 400; }
 .bag-list-head small { font-size: 11px; color: var(--site-soft); font-weight: 400; }
-.item-rows { max-height: calc(100dvh - 285px); min-height: 240px; overflow: auto; scrollbar-color: var(--site-line) var(--site-inset); }
+.item-rows { max-height: calc(100dvh - 285px); min-height: 240px; overflow: auto; scrollbar-color: var(--site-line) transparent; }
 .item-group { padding: 4px 8px 8px; }
 .item-group h3 { margin: 8px 4px 4px; font-size: 12px; font-weight: 400; color: var(--site-soft); }
 .item-row { color: inherit; width: 100%; display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 8px; border: 1px solid transparent; border-radius: 3px; background: transparent; text-align: left; }

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { SettingsMenu } from "../settings/AudioSettings";
-import { isCraftingRoute, mainPages, navigationHref, routeHref } from "./routes";
+import { isCraftingRoute, isShopRoute, mainPages, navigationHref, routeHref } from "./routes";
 import type { SitePage, SiteRoute } from "./routes";
 import { SiteIcon } from "./SiteIcon";
 import { useSiteRoute } from "./useSiteRoute";
@@ -10,13 +10,13 @@ export const pageLabels: Record<SitePage, string> = {
   play: "Play", pokemon: "Pokémon", catch: "Catch", rewards: "Rewards", more: "More", bag: "Bag",
 };
 
-export const SiteShell = ({ children, account, resources, rewardsAvailable }: {
-  children: ReactNode | ((route: SiteRoute) => ReactNode); account?: ReactNode; resources?: ReactNode; rewardsAvailable?: boolean;
+export const SiteShell = ({ children, account, resources, rewardsAvailable, rewardsHrefOverride }: {
+  children: ReactNode | ((route: SiteRoute) => ReactNode); account?: ReactNode; resources?: ReactNode; rewardsAvailable?: boolean; rewardsHrefOverride?: string;
 }) => {
   const { route, followLink } = useSiteRoute();
   const content = useRef<HTMLDivElement>(null);
   const currentUrl = new URL(window.location.href);
-  const title = route.battleId ? "Battle" : isCraftingRoute(currentUrl) ? "Crafting" : pageLabels[route.page];
+  const title = route.battleId ? "Battle" : isCraftingRoute(currentUrl) ? "Crafting" : isShopRoute(currentUrl) ? "Pokemart" : pageLabels[route.page];
   const previous = useRef({ route, title });
   useEffect(() => {
     document.title = `${title} | Pokestar`;
@@ -37,7 +37,7 @@ export const SiteShell = ({ children, account, resources, rewardsAvailable }: {
         <span className="brand-mark" aria-hidden="true">✦</span>Pokestar</a>
       {resources}
       <div className="site-controls">
-        <a className="icon-button bag-link" href={navigationHref(currentUrl, "bag")}
+        <a data-tutorial-nav="bag" className="icon-button bag-link" href={navigationHref(currentUrl, "bag")}
           aria-label="Bag" aria-current={route.page === "bag" ? "page" : undefined}><SiteIcon name="bag" /></a>
         {account}
         <SettingsMenu />
@@ -45,7 +45,7 @@ export const SiteShell = ({ children, account, resources, rewardsAvailable }: {
     </header>
     <div className="site-layout">
       <nav className="system-bar" aria-label="Main navigation">
-        {mainPages.map(page => <a key={page} href={navigationHref(currentUrl, page)}
+        {mainPages.map(page => <a key={page} data-tutorial-nav={page} href={(page === "rewards" && rewardsHrefOverride) || navigationHref(currentUrl, page)}
           aria-current={route.page === page ? "page" : undefined}
           aria-label={page === "rewards" && rewardsAvailable ? "Rewards, rewards available" : undefined}>
           <SiteIcon name={page} /><span className="nav-label">{pageLabels[page]}

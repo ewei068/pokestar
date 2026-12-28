@@ -23,7 +23,7 @@ const {
   rarities,
   natureConfig,
 } = require("../config/pokemonConfig");
-const { stageNames } = require("../config/stageConfig");
+const { CELEBI_LEVEL } = require("../config/trainerConfig");
 const { QueryBuilder } = require("../database/mongoHandler");
 const {
   DEPRECATEDbuildPokemonEmbed,
@@ -420,8 +420,7 @@ const getCelebi = async (trainer) => {
   let celebi = celebiRes.data;
   let modified = false;
   if (!celebi) {
-    // if trainer isn't level 75, return error
-    const levelReq = process.env.STAGE === stageNames.ALPHA ? 40 : 75;
+    const levelReq = CELEBI_LEVEL;
     if (trainer.level < levelReq) {
       return {
         err: `Celebi is busy time travelling! Wait a bit (until you're level ${levelReq}) and try again!`,

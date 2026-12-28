@@ -1,16 +1,21 @@
 const { createHash } = require("node:crypto");
 const { ObjectId } = require("mongodb");
 const { craftingCatalog, craftForWeb, CraftingError } = require("./crafting");
-const { getQuestRewards, claimQuestRewards, QuestRewardError } = require("./questRewards");
+const { shopCatalog, purchase } = require("./shopPurchase");
+const { shopItemConfig } = require("../config/shopConfig");
+const { getQuestRewards, claimQuestRewards, QuestRewardError, tutorialName, rewardRows } = require("./questRewards");
+const { claimTutorialStage, isTutorialRewardStage } = require("./quest");
 const { achievementConfig, dailyQuestConfig, questTypeEnum } = require("../config/questConfig");
 const { baseCatchOddsDenominator } = require("./catchOdds");
 const { catchCatalog, catchPokemon, CatchError } = require("./pokemonCatch");
 const { getCollection, updateDocument } = require("../database/mongoHandler");
 const { collectionNames } = require("../config/databaseConfig");
-const { trainerFields } = require("../config/trainerConfig");
+const { trainerFields, MAX_RELEASE } = require("../config/trainerConfig");
 const { pokemonConfig, natureConfig, typeConfig, rarities } = require("../config/pokemonConfig");
-const { calculatePokemonStats, transformPokemon, findOwnedPokemon, findOwnedPokemons, changeHeldItem, removeHeldItem } = require("./pokemon");
-const { getTrainer, addExpAndMoneyTrainer } = require("./trainer");
+const { calculatePokemonStats, transformPokemon, findOwnedPokemon, findOwnedPokemons, changeHeldItem, removeHeldItem, collectionCapacity } = require("./pokemon");
+const { ReleaseError, previewRelease, releasePokemon, releaseGuard, setLock } = require("./pokemonRelease");
+const { getTrainer, getTrainerFromId, addExpAndMoneyTrainer } = require("./trainer");
+const { claimTrainerGift } = require("./trainerRewards");
 const { canAddOrMovePokemonToParty, executePartyCommand, validatePartyLayout } = require("./party");
 const { projectTrainerProfile } = require("../web/trainerProfile");
 const { getMoves } = require("../battle/data/moveRegistry");
@@ -55,7 +60,10 @@ class PlayerError extends Error {
  * @property {boolean=} inParty
  * @property {number} minIv
  */
-/** @param {Record<string, unknown>} input @returns {CollectionQuery} */
+/**
+ * @param {Record<string, unknown>} input
+ * @returns {CollectionQuery}
+ */
 const parseCollectionQuery = (input = {}) => {
   const allowed = ["page", "pageSize", "search", "sort", "order", "rarity", "type", "shiny", "inParty", "minIv"];
   if (!input || typeof input !== "object" || Array.isArray(input) ||
@@ -91,7 +99,10 @@ const parseCollectionQuery = (input = {}) => {
   return { page, pageSize, search, sort, order, rarity, type, shiny: boolean(input.shiny), inParty: boolean(input.inParty), minIv };
 };
 
-/** @param {string} userId @returns {Promise<WithId<Trainer>>} */
+/**
+ * @param {string} userId
+ * @returns {Promise<WithId<Trainer>>}
+ */
 /**
  * Owned rows in category order, then catalog order. A quantity counts only in
  * the item's configured category.
@@ -141,6 +152,7 @@ const projectPokemon = (stored, trainer) => {
     combatPower: pokemon.combatPower,
     ivPercent: Math.round((pokemon.ivTotal / 186) * 10000) / 100,
     inParty: trainer.party.pokemonIds?.includes(stored._id.toString()) ?? false,
+    locked: Boolean(stored.locked),
     spriteUrl: stored.shiny ? species.shinySprite : species.sprite,
     battleEligible: Boolean(species.battleEligible),
   };
@@ -372,9 +384,76 @@ const createPlayerService = () => {
       else comparison = a.level - b.level;
       return (query.order === "desc" ? -comparison : comparison) || a.id.localeCompare(b.id);
     });
+    const pending = trainer.pendingRelease;
     return { items: items.slice((query.page - 1) * query.pageSize, query.page * query.pageSize),
+      capacity: collectionCapacity(trainer), ownedCount: records.length,
+      ...(pending && { pendingRelease: { requestId: pending.requestId, items: pending.items } }),
       page: query.page, pageSize: query.pageSize, total: items.length, totalPages: Math.max(1, Math.ceil(items.length / query.pageSize)) };
   };
+  /** @param {unknown} id */
+  const validId = id => typeof id === "string" && /^[a-f\d]{24}$/.test(id);
+
+  /**
+   * @param {string} userId
+   * @param {string} id
+   * @param {Record<string, unknown>} input
+   */
+  const lockPokemon = async (userId, id, input) => {
+    if (!validId(id) || !input || Object.keys(input).length !== 2 ||
+        typeof input.expectedLocked !== "boolean" || input.locked !== !input.expectedLocked) {
+      throw new PlayerError("invalid_lock");
+    }
+    try {
+      if (await setLock(userId, id, input.expectedLocked)) return { locked: input.locked };
+      if (!await findOwnedPokemon(userId, id)) throw new PlayerError("pokemon_not_found", 404);
+      throw new PlayerError("lock_changed", 409);
+    } catch (error) {
+      if (error instanceof PlayerError) throw error;
+      throw new PlayerError("lock_unconfirmed", 503);
+    }
+  };
+
+  /**
+   * @param {unknown} ids
+   * @param {number} limit
+   */
+  const validateReleaseIds = (ids, limit) => {
+    if (!Array.isArray(ids) || !ids.length || ids.length > limit ||
+        !ids.every(validId) || new Set(ids).size !== ids.length) throw new PlayerError("invalid_release");
+    return ids;
+  };
+
+  /**
+   * @param {string} userId
+   * @param {Record<string, unknown>} input
+   */
+  const releasePreview = async (userId, input) => {
+    if (!input || Object.keys(input).length !== 1) throw new PlayerError("invalid_release");
+    const ids = validateReleaseIds(input.ids, 100);
+    return previewRelease(await requireTrainer(userId), ids);
+  };
+
+  /**
+   * @param {string} userId
+   * @param {Record<string, unknown>} input
+   */
+  const release = async (userId, input) => {
+    if (!input || Object.keys(input).length !== 2 || typeof input.requestId !== "string" ||
+        !/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(input.requestId) ||
+        !Array.isArray(input.items) || input.items.some(item => !item || typeof item !== "object" ||
+          Object.keys(item).length !== 2 || typeof item.version !== "string" || !/^[a-f\d]{64}$/.test(item.version))) {
+      throw new PlayerError("invalid_release");
+    }
+    validateReleaseIds(input.items.map(item => item.id), MAX_RELEASE);
+    const items = input.items.map(({ id, version }) => ({ id, version }));
+    try {
+      return await releasePokemon(await requireTrainer(userId), { requestId: input.requestId, items });
+    } catch (error) {
+      if (error instanceof ReleaseError) throw new PlayerError(error.code, error.status);
+      throw error;
+    }
+  };
+
   /**
    * @param {string} userId
    * @param {string} id
@@ -683,7 +762,7 @@ const createPlayerService = () => {
       const path = `savedParties.${input.number}`;
       // A swap is one guarded update to the trainer document on standalone MongoDB.
       const result = await updateDocument(collectionNames.USERS, {
-        _id: trainer._id, userId, party: { $eq: trainer.party },
+        _id: trainer._id, userId, party: { $eq: trainer.party }, ...releaseGuard(trainer),
         [path]: slot === undefined ? { $exists: false } : { $eq: slot },
       }, { $set: { [path]: trainer.party, ...(saving ? {} : { party: saved }) } });
       if (!result.matchedCount) throw new PlayerError("party_presets_changed", 409);
@@ -787,6 +866,28 @@ const createPlayerService = () => {
     }
   };
   /** @param {string} userId */
+  const getShop = async (userId) => shopCatalog(await requireTrainer(userId));
+
+  /**
+   * @param {string} userId
+   * @param {Record<string, unknown>} input
+   */
+  const buyShopItem = async (userId, input) => {
+    if (!input || Object.keys(input).length !== 4 ||
+        typeof input.requestId !== "string" || !/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(input.requestId) ||
+        typeof input.itemId !== "string" || !Object.prototype.hasOwnProperty.call(shopItemConfig, input.itemId) ||
+        typeof input.quantity !== "number" || !Number.isInteger(input.quantity) || input.quantity < 1 || input.quantity > 10 ||
+        typeof input.version !== "string" || input.version.length > 128) {
+      throw new PlayerError("invalid_purchase");
+    }
+    const { itemId, requestId, quantity, version } = /** @type {ShopCommand} */ (input);
+    const result = await purchase(await requireTrainer(userId), itemId, quantity, { requestId, itemId, quantity, version });
+    if (result.code) throw new PlayerError(result.code, 409);
+    return { catalog: shopCatalog(result.data), trainer: projectTrainerProfile(result.data),
+      rewards: rewardRows(result.receipt.rewards) };
+  };
+
+  /** @param {string} userId */
   const getCrafting = async (userId) => craftingCatalog(await requireTrainer(userId));
 
   /**
@@ -810,6 +911,31 @@ const createPlayerService = () => {
   };
   /** @param {string} userId */
   const quests = async (userId) => getQuestRewards(await requireTrainer(userId));
+
+  /**
+   * @param {string} userId
+   * @param {Record<string, unknown>} input
+   */
+  const claimGift = async (userId, input) => {
+    if (!input || Object.keys(input).length !== 5 ||
+        typeof input.requestId !== "string" || !/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(input.requestId) ||
+        (input.kind !== "daily" && input.kind !== "levels") ||
+        typeof input.day !== "number" || !Number.isSafeInteger(input.day) ||
+        typeof input.celebi !== "boolean" || !Array.isArray(input.levels) ||
+        (input.kind === "daily" ? input.levels.length !== 0 : !input.levels.length) ||
+        input.levels.length > 99 || input.levels.some((n, i, list) =>
+          !Number.isInteger(n) || n < 2 || n > 100 || (i > 0 && n <= list[i - 1]))) {
+      throw new PlayerError("invalid_gift_claim");
+    }
+    const { requestId, kind, day, levels, celebi } = input;
+    const result = await claimTrainerGift(await requireTrainer(userId), kind, getTrainerFromId,
+      { requestId, kind, day, levels, celebi });
+    if (result.code) throw new PlayerError(result.code, 409);
+    const { receipt } = result;
+    const summary = kind === "daily" ? "Daily gift" :
+      `Level${receipt.levels.length === 1 ? "" : "s"} ${receipt.levels.join(", ")}`;
+    return { summary, rewards: rewardRows(receipt.rewards) };
+  };
 
   /**
    * @param {string} userId
@@ -843,7 +969,21 @@ const createPlayerService = () => {
     }
   };
 
-  return { collection, detail, training, train, build, changeNature, changeHeldItem: changeHeld, equipment,
+  /**
+   * @param {string} userId
+   * @param {Record<string, unknown>} input
+   */
+  const claimTutorial = async (userId, input) => {
+    if (!input || Object.keys(input).length !== 2 || !isTutorialRewardStage(input.stage) ||
+        typeof input.requestId !== "string" || !/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(input.requestId)) {
+      throw new PlayerError("invalid_tutorial_claim");
+    }
+    const result = await claimTutorialStage(await requireTrainer(userId), input.stage, input.requestId);
+    if (result.code) throw new PlayerError(result.code, 409);
+    return { summary: tutorialName(input.stage), rewards: rewardRows(result.rewards) };
+  };
+
+  return { collection, detail, lockPokemon, releasePreview, release, training, train, build, changeNature, changeHeldItem: changeHeld, equipment,
     /**
      * @param {string} userId
      * @param {string} id
@@ -858,7 +998,7 @@ const createPlayerService = () => {
      * @returns {Promise<PokemonEquipmentViewResult>}
      */
     rerollEquipment: (userId, id, input) => changeEquipment(userId, id, input, "reroll"),
-    transformation, confirmTransformation, party, partyPresets, changePartyPreset, profile, npcs, dungeons, tower, bag, interact, getCatch, makeCatch, getCrafting, makeCraft, quests, claimQuests };
+    transformation, confirmTransformation, party, partyPresets, changePartyPreset, profile, npcs, dungeons, tower, bag, interact, getCatch, makeCatch, getCrafting, makeCraft, getShop, buyShopItem, quests, claimQuests, claimTutorial, claimGift };
 };
 
 module.exports = { createPlayerService, parseCollectionQuery, projectPokemon, projectPokemonDetail, projectPartyTargets, PlayerError };

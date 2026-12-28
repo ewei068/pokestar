@@ -14,6 +14,7 @@ const {
 const { idFrom } = require("../utils/utils");
 const { pokemonConfig } = require("../config/pokemonConfig");
 const { getTrainer } = require("./trainer");
+const { releaseGuard } = require("./pokemonRelease");
 const { buildPartyEmbed } = require("../embeds/battleEmbeds");
 const { getUserSelectedDevice } = require("../utils/trainerUtils");
 const { drawIterable } = require("../utils/gachaUtils");
@@ -28,7 +29,7 @@ const updateParty = async (trainer, party) => {
   try {
     const res = await updateDocument(
       collectionNames.USERS,
-      { userId: trainer.userId },
+      { userId: trainer.userId, ...releaseGuard(trainer) },
       { $set: { party } }
     );
     if (res.modifiedCount === 0) {
@@ -299,7 +300,7 @@ const executePartyCommand = async (user, command) => {
     const owned = await store.find({ userId: trainer.userId, _id: { $in: ids.map(idFrom) } }).toArray();
     if (owned.length !== ids.length) return failure("pokemon_not_owned", "Party contains an unavailable Pokemon.");
     const write = await updateDocument(collectionNames.USERS,
-      { userId: trainer.userId, party: current }, { $set: { party: next } });
+      { userId: trainer.userId, party: current, ...releaseGuard(trainer) }, { $set: { party: next } });
     if (write.matchedCount === 1 || write.modifiedCount === 1) return { data: null, err: null };
   }
   return failure("party_changed", "Your party changed. Refresh and try again.");

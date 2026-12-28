@@ -6,6 +6,7 @@ import "./style.css";
 import "./play/play.css";
 import "./bag/bag.css";
 import "./collection/collection.css";
+import "./collection/collectionActions.css";
 import "./collection/partyPresets.css";
 import "./upgrades/upgrade-tabs.css";
 import "./upgrades/upgrades.css";

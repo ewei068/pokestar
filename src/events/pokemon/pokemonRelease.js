@@ -1,15 +1,6 @@
-/**
- * @file
- * @author Elvis Wei
- * @date 2023
- * @section Description
- *
- * PokemonRelease.js tries to release the pokemon that the user selected from the release menu.
- */
-const { getTrainer, addExpAndMoneyTrainer } = require("../../services/trainer");
-const { releasePokemons, canRelease } = require("../../services/pokemon");
+const { getTrainer } = require("../../services/trainer");
+const { releasePokemon, previewRelease } = require("../../services/pokemonRelease");
 const { getState, deleteState } = require("../../services/state");
-const { calculateWorth } = require("../../utils/pokemonUtils");
 
 const pokemonRelease = async (interaction, data) => {
   // get state
@@ -39,23 +30,17 @@ const pokemonRelease = async (interaction, data) => {
     return { err: trainer.err };
   }
 
-  // make sure can release
-  const checkRelease = await canRelease(trainer.data, state.pokemonIds);
-  if (checkRelease.err) {
-    deleteState(data.stateId);
-    return { err: checkRelease.err };
-  }
-  const { toRelease } = checkRelease;
-
-  const releaseResult = await releasePokemons(trainer.data, state.pokemonIds);
-  if (releaseResult.err) {
-    return { err: releaseResult.err };
-  }
-
-  // if deleted count equals pokemonIds length, add money
-  if (releaseResult.data === state.pokemonIds.length) {
-    const money = calculateWorth(toRelease.data);
-    await addExpAndMoneyTrainer(trainer.data, 0, money);
+  try {
+    await releasePokemon(trainer.data, state.command);
+  } catch (error) {
+    if (error.code === "release_changed") {
+      deleteState(data.stateId);
+      const review = await previewRelease(trainer.data, state.command.items.map(item => item.id));
+      const blocked = review.items.find(item => item.reasons.length);
+      return { err: blocked ? `${blocked.name} (${blocked.id}) ${blocked.reasons.join(" ")}` :
+        "Pokémon changed. Review your selection again." };
+    }
+    return { err: "Couldn’t confirm the release. Check the result in Collection before trying again." };
   }
 
   await interaction.update({

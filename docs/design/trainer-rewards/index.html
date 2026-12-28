@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Trainer rewards · Pokestar design study</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; display:flex; flex-direction:column; background:#15141c; color:#eeeaf6; font:14px system-ui,sans-serif; height:100dvh }
+header { padding:12px clamp(10px,2vw,30px); background:#24232e; border-bottom:1px solid #555061 }
+nav, .row { display:flex; align-items:center; flex-wrap:wrap; gap:8px }
+h1 { font-size:16px; margin:0 12px 0 0; letter-spacing:-.3px }
+button, select { min-height:36px; border:1px solid #645e76; border-radius:5px; padding:6px 10px; font:inherit; color:inherit; background:#302f40; cursor:pointer }
+button:hover, select:hover { background:#413d55 }
+button[aria-pressed=true] { background:#dfd6ff; color:#231d37; border-color:#dfd6ff }
+label { display:flex; gap:6px; align-items:center; font-size:13px }
+.row { margin-top:8px; color:#c6c3d4 }
+#hint { font-size:13px; flex:1 1 280px; margin:0 10px 0 0 }
+#preview { display:block; flex:1; width:100%; margin-inline:auto; min-height:0; border:0; background:#211e32 }
+#preview.phone { max-width:390px; box-shadow:0 0 0 1px #51495f,0 0 36px #0006 }
+.spacer { flex:1 }
+@media(max-width:760px) {
+  h1,.spacer,label span { display:none }
+  header { padding:7px }
+  button,select { font-size:12px; padding:4px; min-height:32px }
+  nav,.row { gap:5px }
+  #hint { flex-basis:100%; font-size:12px }
+  nav button { flex:1; white-space:nowrap }
+}
+#preview.narrow { max-width:320px }
+
+@media(max-width:760px){#hint{display:none}nav button{flex:auto}}
+</style>
+<header>
+  <nav aria-label="Study controls">
+    <h1>Trainer rewards</h1>
+    <button data-mode="gifts">A · Gifts together</button>
+    <button data-mode="tabs">B · Separate tabs</button>
+    <div class="spacer"></div>
+    <label><span>Scenario</span><select id="scenario" aria-label="Scenario">
+      <option value="ready">Daily + levels 4–5</option>
+      <option value="celebi">Celebi bonus</option>
+      <option value="first">New trainer</option>
+      <option value="second">First level reward</option>
+      <option value="collected">All claimed</option>
+      <option value="history">Missed levels</option>
+      <option value="max">Level 100</option>
+    </select></label>
+    <select id="size" aria-label="Preview size"><option value="desktop">Full width</option><option value="phone">Phone · 390px</option><option value="narrow">Phone · 320px</option></select>
+    <button id="reset">Reset</button>
+  </nav>
+  <div class="row">
+    <p id="hint"></p>
+    <button id="next">Next day</button>
+    <label>Next claim<select id="result">
+      <option value="success">Success</option>
+      <option value="slow">Slow reply</option>
+      <option value="failure">Failure</option>
+      <option value="unknown">Lost reply</option>
+      <option value="other">Discord claims first</option>
+    </select></label>
+  </div>
+</header>
+<iframe id="preview" title="Pokestar trainer rewards"></iframe>
+<script>
+const $ = id => document.getElementById(id);
+const url = new URL(location.href);
+const params = url.searchParams;
+const frame = $("preview");
+const scenario = $("scenario");
+const size = $("size");
+const prompts = {
+  ready: "Claim the daily gift, collect both levels, then check Daily quests and Tutorial.",
+  celebi: "Check what Celebi triples. Compare the five balls in the receipt with the preview.",
+  first: "Try the first daily gift. See what unlocks at trainer level 2.",
+  second: "Claim level 2, then open Tutorial to collect the separate Level Rewards lesson.",
+  collected: "Review the saved rewards, then advance to the next day.",
+  history: "Compare the missing levels with the claimed levels before collecting.",
+  max: "Review the last reward and a long claim history at the level cap."
+};
+let mode = params.get("mode") === "tabs" ? "tabs" : "gifts";
+scenario.value = Object.hasOwn(prompts, params.get("case")) ? params.get("case") : "ready";
+size.value = ["phone", "narrow"].includes(params.get("size")) ? params.get("size") : "desktop";
+function sync(fresh = false) {
+  params.set("mode", mode);
+  params.set("case", scenario.value);
+  params.set("size", size.value);
+  history.replaceState({ run: fresh ? crypto.randomUUID() : history.state?.run || crypto.randomUUID() }, "", url);
+  frame.className = size.value;
+}
+function load(fresh = true) {
+  sync(fresh);
+  for (const button of document.querySelectorAll("[data-mode]")) button.setAttribute("aria-pressed", button.dataset.mode === mode);
+  $("hint").textContent = prompts[scenario.value];
+  $("next").disabled = false;
+  $("result").value = "success";
+  frame.contentWindow.location.replace("game.html?" + params);
+}
+for (const button of document.querySelectorAll("[data-mode]")) {
+  button.onclick = () => { mode = button.dataset.mode; load(); };
+}
+$("reset").onclick = scenario.onchange = () => load();
+size.onchange = () => sync();
+$("next").onclick = () => frame.contentWindow.postMessage("tomorrow", location.origin);
+load(false);
+</script>
+</html>

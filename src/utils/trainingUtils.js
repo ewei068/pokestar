@@ -10,6 +10,13 @@ const TRAINING_LOCATION_IDS = Object.freeze([
 ]);
 
 /**
+ * @param {Trainer} trainer
+ * @param {number} baseExp
+ */
+const trainingExp = (trainer, baseExp) =>
+  Math.max(Math.floor(baseExp * expMultiplier(trainer.level) * (trainer.hasCelebi ? 2 : 1)), 1);
+
+/**
  * Canonical progression math. The ordered clamps intentionally match the bot.
  * @param {Trainer} trainer
  * @param {Pokemon} pokemon
@@ -36,7 +43,7 @@ const calculateTrainingProgress = (trainer, pokemon, baseExp, requestedEvs) => {
     evs[i] += delta;
     gainedEvs[i] = delta;
   }
-  const exp = Math.max(Math.floor(baseExp * expMultiplier(trainer.level) * (trainer.hasCelebi ? 2 : 1)), 1);
+  const exp = trainingExp(trainer, baseExp);
   const totalExp = (pokemon.exp || 0) + exp;
   let { level } = pokemon;
   const { growthRate } = pokemonConfig[pokemon.speciesId];
@@ -89,4 +96,4 @@ const projectTrainingLocations = (trainer, pokemon) => TRAINING_LOCATION_IDS.map
   };
 });
 
-module.exports = { calculateTrainingProgress, getTrainingYield, previewTraining, projectTrainingLocations };
+module.exports = { trainingExp, calculateTrainingProgress, getTrainingYield, previewTraining, projectTrainingLocations };

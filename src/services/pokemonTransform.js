@@ -90,7 +90,7 @@ const changePokemonSpecies = async (user, id, input) => {
 
   const candidate = transformPokemon({ ...pokemon }, targetSpeciesId);
   const { speciesId, name, rarity, abilityId, battleEligible, stats, combatPower, ivTotal } = candidate;
-  const filter = { _id: pokemon._id, userId: user.id };
+  const filter = { _id: pokemon._id, userId: user.id, releaseId: { $exists: false } };
   for (const field of previewFields) {
     filter[field] = pokemon[field] === undefined ? { $exists: false } : { $eq: pokemon[field] };
   }

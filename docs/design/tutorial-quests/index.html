@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Tutorial quests · Pokestar design study</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; display:flex; flex-direction:column; background:#15141c; color:#eeeaf6; font:14px system-ui,sans-serif; height:100dvh }
+header { padding:12px clamp(10px,2vw,30px); background:#24232e; border-bottom:1px solid #555061 }
+nav, .row { display:flex; align-items:center; flex-wrap:wrap; gap:8px }
+h1 { font-size:16px; margin:0 12px 0 0; letter-spacing:-.3px }
+button, select { min-height:36px; border:1px solid #645e76; border-radius:5px; padding:6px 10px; font:inherit; color:inherit; background:#302f40; cursor:pointer }
+button:hover, select:hover { background:#413d55 }
+button[aria-pressed=true] { background:#dfd6ff; color:#231d37; border-color:#dfd6ff }
+label { display:flex; gap:6px; align-items:center; font-size:13px }
+.row { margin-top:8px; color:#c6c3d4 }
+#hint { font-size:13px; flex:1 1 280px; margin:0 10px 0 0 }
+#preview { display:block; flex:1; width:100%; margin-inline:auto; min-height:0; border:0; background:#211e32 }
+#preview.phone { max-width:390px; box-shadow:0 0 0 1px #51495f,0 0 36px #0006 }
+.spacer { flex:1 }
+@media(max-width:760px) {
+  h1,.spacer,label span { display:none }
+  header { padding:7px }
+  button,select { font-size:12px; padding:4px; min-height:32px }
+  nav,.row { gap:5px }
+  #hint { flex-basis:100%; font-size:12px }
+  nav button { flex:1; white-space:nowrap }
+}
+</style>
+<header>
+  <nav aria-label="Compare tutorial designs">
+    <h1>Tutorial quests</h1>
+    <button data-mode="point">A · Pointer</button>
+    <button data-mode="guide">B · Rewards guide</button>
+    <button data-mode="inline">C · Inline</button>
+    <div class="spacer"></div>
+    <label><span>Scenario</span><select aria-label="Scenario" id="scenario">
+      <option value="first">First visit</option>
+      <option value="return">Returning to presets</option>
+      <option value="skipped">Skipped guidance</option>
+      <option value="discord">Claimed on Discord</option>
+      <option value="daily">Daily on Discord</option>
+    </select></label>
+    <select aria-label="Preview size" id="size"><option value="desktop">Full width</option><option value="phone">Phone · 390px</option></select>
+    <button id="reset">Reset</button>
+  </nav>
+  <div class="row">
+    <p id="hint"></p>
+    <button hidden id="daily">Simulate /daily on Discord</button>
+    <label>Simulate claim<select id="result">
+      <option value="success">Success</option><option value="failure">Failure</option>
+      <option value="unknown">Lost reply</option><option value="other">Claimed on Discord</option>
+    </select></label>
+  </div>
+</header>
+<iframe id="preview" title="Pokestar tutorial prototype"></iframe>
+<script>
+const url = new URL(location.href);
+const params = url.searchParams;
+const $ = id => document.getElementById(id);
+const preview = $("preview");
+const scenario = $("scenario");
+const size = $("size");
+const result = $("result");
+const modeNotes = {
+  point: "Follow the gold pointer or keep playing.",
+  guide: "Pick a lesson in Rewards and follow its link.",
+  inline: "Try the lesson built into the page."
+};
+const prompts = {
+  first: "Claim the welcome gift, then try Catch ×1.",
+  return: "Load Preset 1 to fill the sixth spot, then claim in Rewards.",
+  skipped: "One Pokémon caught. Follow the Rewards dot with prompts off.",
+  discord: "Party reward claimed on Discord. Learn who moves first.",
+  daily: "Check the missing action, then simulate /daily."
+};
+let mode = Object.hasOwn(modeNotes, params.get("mode")) ? params.get("mode") : "point";
+scenario.value = Object.hasOwn(prompts, params.get("case")) ? params.get("case") : "first";
+size.value = params.get("size") === "phone" ? "phone" : "desktop";
+function sync() {
+  params.set("mode", mode);
+  params.set("case", scenario.value);
+  params.set("size", size.value);
+  history.replaceState(null, "", url);
+  preview.className = size.value;
+}
+function reset() {
+  sync();
+  for (const button of document.querySelectorAll("[data-mode]")) {
+    button.setAttribute("aria-pressed", button.dataset.mode === mode);
+  }
+  $("hint").textContent = modeNotes[mode] + " " + prompts[scenario.value];
+  $("daily").hidden = true;
+  preview.src = "game.html?" + params;
+}
+for (const button of document.querySelectorAll("[data-mode]")) {
+  button.onclick = () => { mode = button.dataset.mode; reset(); };
+}
+$("reset").onclick = scenario.onchange = reset;
+size.onchange = sync;
+$("daily").onclick = () => preview.contentWindow.postMessage("daily", location.origin);
+window.onmessage = event => {
+  if (event.source === preview.contentWindow) $("daily").hidden = !event.data.daily;
+};
+reset();
+</script>
+</html>

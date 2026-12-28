@@ -22,6 +22,9 @@ follow [desktop startup](web/README.md#local-development) and run
 `npm run dev:web` in a persistent terminal. Recheck before handing off.
 A working page alone is insufficient. A static design study has its own
 server. Never substitute fixture login or a new trainer for real sign-in.
+If Vite reports a missing optimized chunk or a stale dependency, follow the
+[worktree cache recovery steps](web/README.md#vite-cache-recovery) and verify
+the page in a browser as well as with the launcher.
 
 ## Read for the task
 

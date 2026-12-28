@@ -10,6 +10,32 @@ service contracts and final implementation sequencing remain future work;
 the approved ticket release cut is recorded below.
 The implementation and verification below describe the existing battle experience.
 
+**Pokemart and locations · 2026-12-26:** [#202](https://github.com/ewei068/pokestar/issues/202)
+is implemented in More → Pokemart. The [study and implementation checks](../design/shop/README.md#implementation-verification)
+cover compact quotas, shard ownership, immediate next actions, shared Rewards
+toasts, cross-surface purchases, receipt recovery and the Catch shortcut to
+Computer Lab. Pokemart previews capacity without requesting a collection count.
+
+**Lock and release · 2026-12-25:** [#198](https://github.com/ewei068/pokestar/issues/198)
+is implemented in Your Pokémon. Inspect shows two actions and a More menu.
+The [study and implementation checks](../design/lock-release/README.md#implementation-verification)
+cover filtered page selection, exact ID and payout review, shared Discord
+and web release, and interrupted deletion and credit recovery.
+The confirmation omits equipment details.
+
+**Trainer rewards · 2026-12-24:** [#196](https://github.com/ewei068/pokestar/issues/196)
+implements Rewards → Gifts with a relative daily reset countdown. The
+[study and implementation checks](../design/trainer-rewards/README.md#implementation-verification)
+cover Celebi, level history, daily rollover, competing claims and receipt
+recovery. The two tutorial lessons now link to Gifts.
+
+**Tutorial quests · 2026-12-21:** [#217](https://github.com/ewei068/pokestar/issues/217)
+implements the approved pointer and Rewards → Tutorial. The web and Discord
+adapters share the stage ledger, exact reward grants and 25-stage Darkrai
+gate. The [implementation checks](../design/tutorial-quests/README.md#implementation-verification)
+cover competing claims, a lost response, daily rollover, and the built web
+client on a disposable MongoDB and authenticated fixture session.
+
 **Party presets · 2026-12-19:** [#199](https://github.com/ewei068/pokestar/issues/199)
 is implemented in Pokémon → Your party → Presets. Web and Discord use the same
 nine formations. Load swaps exact positions, and Save active party copies the

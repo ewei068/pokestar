@@ -1,6 +1,8 @@
-import type { QuestCatalog, QuestClaim, QuestReceipt } from "../rewards/types";
+import type { GiftClaim, QuestCatalog, QuestClaim, QuestReceipt, TutorialClaim } from "../rewards/types";
+import type { ShopCatalog, ShopCommand, ShopResult } from "../shop/types";
 import type { CraftCatalog, CraftCommand, CraftResult } from "../crafting/types";
 import type { CatchCatalog, CatchCommand, CatchReceipt } from "../catch/types";
+import type { ReleaseCommand, ReleasePreview, ReleaseReceipt } from "./types";
 import { QueryClient, queryOptions } from "@tanstack/react-query";
 import { ApiError, request } from "../http";
 import type { BattleSummary } from "../battles/types";
@@ -96,10 +98,33 @@ export class PlayerData {
       queryFn: ({ signal }) => this.read<QuestCatalog & PlayerEnvelope>("/player/quests", signal) });
   }
 
-  async claimQuests(command: QuestClaim) {
+  claimQuests(command: QuestClaim) {
+    return this.claimReward("/player/quests", command);
+  }
+
+  claimTutorial(command: TutorialClaim) {
+    return this.claimReward("/player/tutorial", command);
+  }
+
+  async claimGift(command: GiftClaim) {
+    const epoch = this.epoch;
+    try {
+      return await this.claimReward("/player/gifts", command);
+    } catch (error) {
+      // A Discord claim can win the race. Refresh balances as well as the gift list.
+      if (!this.closed && epoch === this.epoch && error instanceof ApiError && error.code === "gift_claimed") {
+        for (const key of ["trainer", "bag", "catch", "crafting"]) {
+          void this.client.invalidateQueries({ queryKey: [...this.prefix, key] });
+        }
+      }
+      throw error;
+    }
+  }
+
+  private async claimReward(path: string, command: QuestClaim | TutorialClaim | GiftClaim) {
     if (this.closed) throw new Error("session_closed");
     const epoch = this.epoch;
-    const receipt = await this.send<QuestReceipt & PlayerEnvelope>("/player/quests", {
+    const receipt = await this.send<QuestReceipt & PlayerEnvelope>(path, {
       method: "POST", body: JSON.stringify(command),
     });
     if (this.closed || epoch !== this.epoch) throw new Error("session_closed");
@@ -111,6 +136,27 @@ export class PlayerData {
     await this.client.invalidateQueries({ queryKey: quests });
     if (this.closed || epoch !== this.epoch) throw new Error("session_closed");
     return receipt;
+  }
+
+  shop() {
+    return queryOptions({ queryKey: [...this.prefix, "shop"], refetchOnMount: "always",
+      queryFn: async ({ signal }): Promise<ShopCatalog> => this.read<ShopCatalog & PlayerEnvelope>("/player/shop", signal) });
+  }
+
+  async buyShopItem(command: ShopCommand) {
+    if (this.closed) throw new Error("session_closed");
+    const epoch = this.epoch;
+    const result = await this.send<ShopResult & PlayerEnvelope>("/player/shop", {
+      method: "POST", body: JSON.stringify(command),
+    });
+    const keys = ["shop", "trainer", "bag", "quests", "catch", "crafting", "collection", "training", "equipment"]
+      .map(key => [...this.prefix, key]);
+    await Promise.all(keys.map(queryKey => this.client.cancelQueries({ queryKey })));
+    if (this.closed || this.epoch !== epoch) throw new Error("session_closed");
+    this.client.setQueryData(this.shop().queryKey, result.catalog);
+    this.client.setQueryData(this.trainer().queryKey, result.trainer);
+    for (const queryKey of keys.slice(2)) void this.client.invalidateQueries({ queryKey });
+    return result;
   }
 
   crafting() {
@@ -142,6 +188,44 @@ export class PlayerData {
   pokemon(id: string) {
     return queryOptions({ queryKey: [...this.prefix, "pokemon", id], refetchInterval: 15000,
       queryFn: async ({ signal }) => (await this.read<PlayerEnvelope & { pokemon: PokemonDetail }>(`/player/pokemon/${encodeURIComponent(id)}`, signal)).pokemon });
+  }
+
+  async previewRelease(ids: string[], signal: AbortSignal) {
+    if (this.closed) throw new Error("session_closed");
+    return this.send<ReleasePreview & PlayerEnvelope>("/player/release/preview", {
+      method: "POST", body: JSON.stringify({ ids }), signal,
+    });
+  }
+
+  async setPokemonLock(id: string, expectedLocked: boolean) {
+    if (this.closed) throw new Error("session_closed");
+    const epoch = this.epoch;
+    try {
+      const result = await this.send<PlayerEnvelope & { locked: boolean }>(`/player/pokemon/${encodeURIComponent(id)}/lock`, {
+        method: "POST", body: JSON.stringify({ locked: !expectedLocked, expectedLocked }),
+      });
+      if (this.closed || epoch !== this.epoch) throw new Error("session_closed");
+      return result.locked;
+    } finally {
+      if (!this.closed && this.epoch === epoch) await this.invalidatePartyViews();
+    }
+  }
+
+  async releasePokemon(command: ReleaseCommand) {
+    if (this.closed) throw new Error("session_closed");
+    const epoch = this.epoch;
+    try {
+      const receipt = await this.send<ReleaseReceipt & PlayerEnvelope>("/player/release", {
+        method: "POST", body: JSON.stringify(command),
+      });
+      if (this.closed || epoch !== this.epoch) throw new Error("session_closed");
+      if (!Array.isArray(receipt.ids) || receipt.ids.length !== command.items.length ||
+          !receipt.ids.every((id, index) => command.items[index].id === id) ||
+          !Number.isSafeInteger(receipt.money) || receipt.money < 0) throw new Error("invalid_receipt");
+      return receipt;
+    } finally {
+      if (!this.closed && epoch === this.epoch) await this.refresh();
+    }
   }
 
   training(id: string, isCurrent: () => boolean = () => true) {
@@ -433,7 +517,10 @@ export class PlayerData {
       await this.client.cancelQueries({ queryKey });
       check();
       this.client.setQueryData(queryKey, result);
-      if (command.kind === "swap") void this.invalidatePartyViews();
+      if (command.kind === "swap") {
+        void this.invalidatePartyViews();
+        void this.client.invalidateQueries({ queryKey: this.quests().queryKey });
+      }
       return result;
     } catch (error) {
       if (!this.closed && this.epoch === epoch &&
@@ -503,7 +590,8 @@ export class PlayerData {
       if (result.trainer !== undefined) this.client.setQueryData(this.trainer().queryKey, result.trainer);
       if (operation.kind === "collection" && result.items && result.page !== undefined && result.pageSize !== undefined && result.total !== undefined && result.totalPages !== undefined) {
         this.client.setQueryData(this.collection(operation.query).queryKey, { items: result.items, page: result.page,
-          pageSize: result.pageSize, total: result.total, totalPages: result.totalPages });
+          pageSize: result.pageSize, total: result.total, totalPages: result.totalPages,
+          capacity: result.capacity, ownedCount: result.ownedCount, pendingRelease: result.pendingRelease });
       }
       if (operation.kind === "inspect" && result.pokemon) this.client.setQueryData(this.pokemon(operation.pokemonId).queryKey, result.pokemon);
       if (result.party) this.client.setQueryData(this.party().queryKey, result.party);

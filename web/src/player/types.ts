@@ -3,7 +3,7 @@ import type { TrainerProfile } from "../trainer/types";
 export type PokemonSummary = {
   id: string; speciesId: string; speciesName: string; name: string; level: number;
   shiny: boolean; rarity: string; types: string[]; combatPower: number; ivPercent: number;
-  inParty: boolean; spriteUrl: string | null; battleEligible: boolean;
+  inParty: boolean; spriteUrl: string | null; battleEligible: boolean; locked?: boolean;
 };
 export type OwnedMove = {
   id: string; name: string; type: string; damageType: string; power?: number;
@@ -34,7 +34,17 @@ export type CollectionQuery = {
   page: number; pageSize: number; search: string; sort: "name" | "cp" | "iv" | "recent" | "level";
   order: "asc" | "desc"; rarity?: string; type?: string; shiny?: boolean; inParty?: boolean; minIv?: number;
 };
-export type CollectionPage = { items: PokemonSummary[]; page: number; pageSize: number; total: number; totalPages: number };
+export type ReleaseItem = {
+  id: string; name: string; level: number; shiny: boolean; worth: number;
+  reasons: string[]; version: string;
+};
+export type ReleasePreview = { limit: number; items: ReleaseItem[]; total: number };
+export type ReleaseCommand = { requestId: string; items: Pick<ReleaseItem, "id" | "version">[] };
+export type ReleaseReceipt = { ids: string[]; money: number };
+export type CollectionPage = {
+  items: PokemonSummary[]; page: number; pageSize: number; total: number; totalPages: number;
+  capacity?: number; ownedCount?: number; pendingRelease?: ReleaseCommand;
+};
 export type BagItem = {
   id: string; name: string; description: string; category: string; categoryName: string;
   quantity: number; icon: string | null;

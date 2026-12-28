@@ -95,20 +95,28 @@ export const bagHref = (current: URL, item: string | null) => siteHref(current, 
 export const readCatchBall = (url: URL) => readRoute(url).page === "catch" ? url.searchParams.get("ball") : null;
 export const catchHref = (current: URL, ball: string | null) => siteHref(current, "catch", { ball });
 
-export type RewardsRoute = { view: "daily" | "achievements"; questId: string | null };
+export type RewardsRoute = { view: "gifts" | "daily" | "achievements" | "tutorial"; questId: string | null };
 
-export const readRewardsRoute = (url: URL): RewardsRoute => readRoute(url).page === "rewards"
-  ? { view: url.searchParams.get("rewardsView") === "achievements" ? "achievements" : "daily",
-    questId: url.searchParams.get("quest") || null }
-  : { view: "daily", questId: null };
+export const readRewardsRoute = (url: URL): RewardsRoute => {
+  if (readRoute(url).page !== "rewards") return { view: "daily", questId: null };
+  const view = url.searchParams.get("rewardsView");
+  if (view === "gifts") return { view, questId: null };
+  return { view: view === "tutorial" || view === "achievements" ? view : "daily",
+    questId: url.searchParams.get("quest") || null };
+};
 
 export const rewardsHref = (current: URL, view: RewardsRoute["view"], questId: string | null = null) =>
-  siteHref(current, "rewards", { rewardsView: view === "achievements" ? view : null, quest: questId });
+  siteHref(current, "rewards", { rewardsView: view === "daily" ? null : view, quest: questId });
 
 export const isCraftingRoute = (url: URL) => readRoute(url).page === "more" && url.searchParams.get("moreView") === "crafting";
 export const readCraftRecipe = (url: URL) => isCraftingRoute(url) ? url.searchParams.get("recipe") : null;
 export const craftingHref = (current: URL, recipe: string | null = null) =>
   siteHref(current, "more", { moreView: "crafting", recipe });
+
+export const isShopRoute = (url: URL) => readRoute(url).page === "more" && url.searchParams.get("moreView") === "shop";
+
+export const shopHref = (current: URL, view: "supplies" | "locations" = "supplies", item?: string, fromCatch = false) =>
+  siteHref(current, "more", { moreView: "shop", shopView: view, shopItem: item, from: fromCatch ? "catch" : null });
 
 /** Reselecting a page keeps its local selection while closing an upgrade or battle. */
 export const navigationHref = (current: URL, page: SitePage): string => {

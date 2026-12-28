@@ -17,7 +17,6 @@ const {
   trainerFields,
   getTrainerLevelExp,
   MAX_TRAINER_LEVEL,
-  levelConfig,
 } = require("../config/trainerConfig");
 const { logger } = require("../log");
 const {
@@ -28,10 +27,11 @@ const {
 const {
   getFlattenedRewardsString,
   getPokeballsString,
-  addRewards,
   addFlattenedRewards,
   getRewardRaritiesString,
 } = require("../utils/trainerUtils");
+const { claimTrainerGift } = require("./trainerRewards");
+const { getPartyPokemonIds } = require("../utils/pokemonUtils");
 const { getVoteMultiplier } = require("../config/socialConfig");
 const { emitTrainerEventPure } = require("./game/gameEvent");
 const { trainerEventEnum } = require("../enums/gameEnums");
@@ -162,6 +162,15 @@ const tryUpdateTrainerFields = async (initialTrainer, user) => {
       /** @type {Record<string, any>} */
       const filter = { userId: trainer.userId };
       collectTrainerFieldChanges(trainer, next, changes, filter);
+      // MongoDB preserves insertion order for numeric keys, while JS sorts
+      // them. Guard the reset by the purchase ledger and individual counts.
+      if (trainer.purchasedShopItemsToday && "purchasedShopItemsToday" in changes) {
+        delete filter.purchasedShopItemsToday;
+        filter[`shopReceipts.${trainer.shopReceipts?.length ?? 0}`] = { $exists: false };
+        for (const [id, count] of Object.entries(trainer.purchasedShopItemsToday)) {
+          filter[`purchasedShopItemsToday.${id}`] = count;
+        }
+      }
       if (Object.keys(changes).length === 0) {
         return { data: trainer, err: null };
       }
@@ -461,56 +470,151 @@ const addExpAndMoney = async (user, exp, money) => {
 };
 
 /**
- * @param {DiscordUser} user
- * @returns {Promise<{data?: string, err?: string}>}
+ * Save an existing absolute snapshot without dropping rewards that
+ * landed after its read. Rebase only known grants, then retry
+ * against that ledger. Legacy operations may already have saved other data.
+ * @template {Trainer} T
+ * @template R
+ * @param {T} original
+ * @param {(trainer: T, filter: object) => Promise<R | null>} write
+ * @returns {Promise<R | null>}
  */
-const getLevelRewards = async (user) => {
-  const { data: trainer, err } = await getTrainer(user);
-  if (err) {
-    return { data: null, err };
-  }
-
-  const allRewards = {};
-  const currentClaimedLevels = [];
-  for (const level in levelConfig) {
-    const { rewards } = levelConfig[level];
-    if (!rewards) {
-      continue;
-    }
-    // if level not adequete or level in trainers claimedLevelRewards, continue
-    if (level > trainer.level || trainer.claimedLevelRewards.includes(level)) {
-      continue;
-    }
-
-    addRewards(trainer, rewards, allRewards);
-    trainer.claimedLevelRewards.push(level);
-    currentClaimedLevels.push(level);
-  }
-
-  if (Object.keys(allRewards).length === 0) {
-    return {
-      data: null,
-      err: "No rewards to claim! Keep playing to level up!",
-    };
-  }
-
-  // update trainer
-  try {
-    const res = await updateDocument(
-      collectionNames.USERS,
-      { userId: user.id },
-      { $set: trainer }
+const saveTrainerSnapshot = async (original, write) => {
+  let trainer = original;
+  for (;;) {
+    const result = await write(trainer, {
+      userId: trainer.userId,
+      [`releaseReceipts.${trainer.releaseReceipts?.length ?? 0}`]: { $exists: false },
+      tutorialData: trainer.tutorialData ?? { $exists: false },
+      [`giftClaimReceipts.${trainer.giftClaimReceipts?.length ?? 0}`]: { $exists: false },
+      [`shopReceipts.${trainer.shopReceipts?.length ?? 0}`]: { $exists: false },
+      webQuestClaimRevision: trainer.webQuestClaimRevision ?? { $exists: false },
+    });
+    if (result !== null) return result;
+    const [latest] = /** @type {Array<WithId<Trainer>>} */ (
+      await findDocuments(collectionNames.USERS, { userId: trainer.userId }, 1)
     );
-    if (res.modifiedCount === 0) {
-      logger.error(
-        `Failed to update trainer ${user.username} after claiming level rewards.`
-      );
+    if (!latest || latest.webQuestClaimRevision !== original.webQuestClaimRevision) return null;
+    const tutorialAdvanced = Object.keys(latest.tutorialData.completedTutorialStages).length >
+      Object.keys(trainer.tutorialData?.completedTutorialStages ?? {}).length;
+    const giftsAdvanced = (latest.giftClaimReceipts?.length ?? 0) > (trainer.giftClaimReceipts?.length ?? 0);
+    const releasesAdvanced = (latest.releaseReceipts?.length ?? 0) > (trainer.releaseReceipts?.length ?? 0);
+    const shopAdvanced = (latest.shopReceipts?.length ?? 0) > (trainer.shopReceipts?.length ?? 0);
+    if (!tutorialAdvanced && !giftsAdvanced && !releasesAdvanced && !shopAdvanced) return null;
+
+    // Keep the caller's intended changes and carry forward each intervening
+    // payout exactly once, even when more claims land during the retry.
+    trainer = { ...original, backpack: structuredClone(original.backpack), tutorialData: latest.tutorialData };
+    trainer.giftClaimReceipts = latest.giftClaimReceipts;
+    trainer.releaseReceipts = latest.releaseReceipts;
+    trainer.shopReceipts = latest.shopReceipts;
+    const releases = latest.releaseReceipts?.slice(original.releaseReceipts?.length ?? 0) ?? [];
+    for (const receipt of releases) trainer.money += receipt.money;
+    // A stale snapshot must never restore a reference to a deleted Pokémon.
+    if (releases.length) {
+      const partyIds = getPartyPokemonIds(original);
+      if (releases.some(receipt => receipt.items.some(item => partyIds.includes(item.id)))) return null;
+    }
+    const gifts = latest.giftClaimReceipts?.slice(original.giftClaimReceipts?.length ?? 0) ?? [];
+    for (const receipt of gifts) addFlattenedRewards(trainer, receipt.rewards);
+    if (gifts.some(receipt => receipt.kind === "levels")) trainer.claimedLevelRewards = latest.claimedLevelRewards;
+    // A save started before midnight must not restore yesterday's reset
+    // timestamp or allowances over a gift claimed after the refresh.
+    const before = new Date(original.lastCorrected);
+    const after = new Date(latest.lastCorrected);
+    const purchases = latest.shopReceipts?.slice(original.shopReceipts?.length ?? 0) ?? [];
+    if ((gifts.length || purchases.length) && after > before) {
+      trainer.lastCorrected = latest.lastCorrected;
+      for (const [field, config] of Object.entries(trainerFields)) {
+        if (config.refreshInterval && getNumIntervalsBetweenDates(config.refreshInterval, after, before) > 0) {
+          trainer[field] = latest[field];
+        }
+      }
+      if (getNumIntervalsBetweenDates(trainerFields.claimedDaily.refreshInterval, after, before) > 0) {
+        trainer.questData = { ...original.questData, dailyQuests: latest.questData.dailyQuests };
+      }
+    }
+    if (gifts.some(receipt => receipt.kind === "daily")) {
+      trainer.claimedDaily = latest.claimedDaily;
+      trainer.questData = structuredClone(trainer.questData);
+      for (const section of ["dailyQuests", "achievements"]) {
+        const progress = latest.questData[section].claimDailyRewards;
+        if (progress) trainer.questData[section].claimDailyRewards = progress;
+        else delete trainer.questData[section].claimDailyRewards;
+      }
+    }
+    if (purchases.length) {
+      // A late snapshot must keep the purchased tier, quota and quest progress
+      // as well as the actual draw. Never save a conflicting spend below zero.
+      for (const receipt of purchases) {
+        trainer.money -= receipt.cost;
+        addFlattenedRewards(trainer, receipt.rewards);
+      }
+      if (trainer.money < 0) return null;
+      trainer.locations = latest.locations;
+      trainer.purchasedShopItemsToday = latest.purchasedShopItemsToday;
+      trainer.questData = structuredClone(trainer.questData);
+      for (const [section, id] of [["dailyQuests", "buyPokeballs"], ["achievements", "pokemonLimit"]]) {
+        const entry = latest.questData[section][id];
+        // A concurrent claim cannot keep its payout while losing its stage.
+        if ((original.questData[section][id]?.stage ?? 0) !== (entry?.stage ?? 0)) return null;
+        if (entry) trainer.questData[section][id] = entry;
+        else delete trainer.questData[section][id];
+      }
+    }
+    for (const [stage, receipt] of Object.entries(latest.tutorialClaimReceipts ?? {})) {
+      if (!original.tutorialData?.completedTutorialStages[stage]) {
+        addFlattenedRewards(trainer, receipt.rewards);
+      }
+    }
+  }
+};
+
+/**
+ * @param {WithId<Trainer>} trainer
+ * @returns {Promise<{data?: WithId<Trainer>, err?: string}>}
+ */
+const updateTrainer = async (trainer) => {
+  try {
+    const saved = await saveTrainerSnapshot(trainer, async (next, filter) => {
+      const { tutorialClaimReceipts, giftClaimReceipts, pendingRelease, releaseReceipts, shopReceipts, ...changes } = next;
+      const partyIds = getPartyPokemonIds(next).filter(Boolean);
+      const result = await findAndUpdateDocument(collectionNames.USERS, {
+        ...filter, "pendingRelease.items.id": { $nin: partyIds },
+      }, { $set: changes },
+        { upsert: false, returnDocument: "after" });
+      return result.value;
+    });
+    if (!saved) {
+      logger.error(`Failed to update trainer ${trainer.user.username}.`);
       return { data: null, err: "Error updating trainer." };
     }
+    return { data: /** @type {WithId<Trainer>} */ (saved), err: null };
   } catch (error) {
     logger.error(error);
     return { data: null, err: "Error updating trainer." };
   }
+};
+
+/**
+ * @param {DiscordUser} user
+ * @returns {Promise<{data?: string, err?: string}>}
+ */
+const getLevelRewards = async (user) => {
+  const { data, err } = await getTrainer(user);
+  if (err) {
+    return { data: null, err };
+  }
+
+  let result;
+  try {
+    result = await claimTrainerGift(data, "levels", getTrainerFromId);
+  } catch (error) {
+    logger.error(error);
+    return { err: "Error updating trainer." };
+  }
+  if (!result.receipt) return { err: "No rewards to claim! Keep playing to level up!" };
+  const { data: trainer, receipt: { rewards: allRewards, levels: currentClaimedLevels } } = result;
 
   // build itemized rewards string
   let rewardsString = `You claimed rewards for levels: ${currentClaimedLevels.join(
@@ -639,7 +743,7 @@ const getVoteRewards = async (user) => {
   if (trainerRes.err) {
     return { data: null, err: trainerRes.err };
   }
-  const trainer = trainerRes.data;
+  let trainer = trainerRes.data;
 
   const { rewards: numRewards } = trainer.voting;
   if (numRewards < 1) {
@@ -664,21 +768,17 @@ const getVoteRewards = async (user) => {
 
   // update trainer
   try {
-    const res = await updateDocument(
-      collectionNames.USERS,
-      { userId: trainer.userId },
-      {
-        $set: {
-          backpack: trainer.backpack,
-          voting: trainer.voting,
-          money: trainer.money,
-        },
-      }
-    );
-    if (res.modifiedCount === 0) {
+    const saved = await saveTrainerSnapshot(trainer, async (next, filter) => {
+      const result = await updateDocument(collectionNames.USERS, filter, {
+        $set: { backpack: next.backpack, voting: next.voting, money: next.money },
+      });
+      return result.modifiedCount > 0 ? next : null;
+    });
+    if (!saved) {
       logger.error(`Failed to get vote rewards for ${trainer.user.username}.`);
       return { data: null, err: "Error claiming vote rewards." };
     }
+    trainer = saved;
   } catch (error) {
     logger.error(error);
     return { data: null, err: "Error claiming vote rewards." };
@@ -693,29 +793,6 @@ const getVoteRewards = async (user) => {
     "\nSpend your Pokedollars at the `/pokemart` | Use `/gacha` to use your Pokeballs";
 
   return { data: rewardsString, err: null };
-};
-
-/**
- * @param {WithId<Trainer>} trainer
- * @returns {Promise<{data?: WithId<Trainer>, err?: string}>}
- */
-const updateTrainer = async (trainer) => {
-  try {
-    const res = await findAndUpdateDocument(
-      collectionNames.USERS,
-      { userId: trainer.userId },
-      { $set: trainer }
-    );
-    if (!res.value) {
-      logger.error(`Failed to update trainer ${trainer.user.username}.`);
-      return { data: null, err: "Error updating trainer." };
-    }
-    // @ts-ignore
-    return { data: res.value, err: null };
-  } catch (error) {
-    logger.error(error);
-    return { data: null, err: "Error updating trainer." };
-  }
 };
 
 /**
@@ -774,5 +851,6 @@ module.exports = {
   addVote,
   getVoteRewards,
   updateTrainer,
+  saveTrainerSnapshot,
   emitTrainerEvent,
 };

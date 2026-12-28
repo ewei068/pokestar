@@ -1,8 +1,8 @@
 # Web release handoff
 
 The [Pokestar project](https://github.com/users/ewei068/projects/3/views/2)
-tracks 33 P0 and P1 release tickets. Of those, 15 have an implementation for
-the agreed scope and 18 still need feature or acceptance work. The P2 tickets
+tracks 33 P0 and P1 release tickets. Of those, 19 have an implementation for
+the agreed scope and 14 still need feature or acceptance work. The P2 tickets
 #187, #191, and #239 are outside this count.
 
 ## GitHub status reconciliation
@@ -13,7 +13,8 @@ the agreed scope and 18 still need feature or acceptance work. The P2 tickets
   by [PR #261](https://github.com/ewei068/pokestar/pull/261).
 - **In Progress** includes implemented local work awaiting a PR (#199, #203,
   #209, #215, #236 and the related Bag entry #249), substantive partial work
-  (#235 and #237), and the tutorial study now underway (#217).
+  (#235 and #237), and local tutorial implementation (#217).
+  The local stack also includes #196, #198 and #202. The project status snapshot predates them.
 - **Todo** is the remaining queued work. Some of those tickets have supporting
   code, but their own scope is still queued. Existing Done statuses and issue
   open/closed states were preserved. The [release PR](https://github.com/ewei068/pokestar/pull/240)
@@ -21,7 +22,8 @@ the agreed scope and 18 still need feature or acceptance work. The P2 tickets
 
 ## Resume the stack
 
-Start from local `codex/web-catch`. The checkout used for verification was
+Start from local `codex/web-tutorial` in the `caf2` worktree for #217, #196, #198 and #202.
+The preceding `codex/web-catch` checkout used for verification was
 `/Users/elviswei/.codex/worktrees/d66b/pokestar`. Commit `7f9c13e` preserves
 the Catch, Crafting, Quests, battle notifications, and related Bag checkpoint.
 Merge `0be6fce` incorporates `origin/main` at `6e6a171` and the workflow
@@ -56,6 +58,10 @@ feature checkpoint tree.
 | P0 | [#236](https://github.com/ewei068/pokestar/issues/236) Battle rewards | Local checkpoint and [approved transient toast scope](../design/battle-receipt/README.md). The issue body still describes the superseded saved receipt. |
 | P1 | [#205](https://github.com/ewei068/pokestar/issues/205) Evolution, forms and nature | [PR #264](https://github.com/ewei068/pokestar/pull/264) and [PR #261](https://github.com/ewei068/pokestar/pull/261) |
 | P1 | [#212](https://github.com/ewei068/pokestar/issues/212) Battle Tower | [PR #248](https://github.com/ewei068/pokestar/pull/248) |
+| P1 | [#196](https://github.com/ewei068/pokestar/issues/196) Daily gift and trainer-level rewards | [Gifts verification](../design/trainer-rewards/README.md#implementation-verification) |
+| P1 | [#198](https://github.com/ewei068/pokestar/issues/198) Lock and release | [Collection verification](../design/lock-release/README.md#implementation-verification) |
+| P1 | [#202](https://github.com/ewei068/pokestar/issues/202) Pokemart | [Purchase and location verification](../design/shop/README.md#implementation-verification) |
+| P1 | [#217](https://github.com/ewei068/pokestar/issues/217) Tutorial | [Tutorial verification](../design/tutorial-quests/README.md#implementation-verification) |
 
 These statuses describe implementation in the stack. The feature verification
 records document remaining production or physical-device acceptance.
@@ -75,10 +81,6 @@ records document remaining production or physical-device acceptance.
 
 | Issue | What remains |
 | --- | --- |
-| [#196](https://github.com/ewei068/pokestar/issues/196) Daily gift and trainer-level rewards | Add both claim flows with Celebi's daily bonus, level-claim history, and the shared reward toast. Quest claims already exist independently. |
-| [#198](https://github.com/ewei068/pokestar/issues/198) Lock and release | Add single and bulk selections, the reviewed release confirmation, and the capacity escape path. |
-| [#202](https://github.com/ewei068/pokestar/issues/202) Shop | Add supply purchases and location upgrades. More currently exposes Crafting. |
-| [#217](https://github.com/ewei068/pokestar/issues/217) Tutorial | Define the web lesson path and map it to the existing completion IDs, earned rewards, and 25-stage Darkrai gate. |
 | [#218](https://github.com/ewei068/pokestar/issues/218) Contextual guidance | Add a coherent set of relevant objectives and return links with persisted suppression. Existing feature guides cover individual screens. |
 | [#219](https://github.com/ewei068/pokestar/issues/219) Shared preferences | Add cross-surface privacy and reminder preferences. Site audio preferences already work locally. |
 | [#190](https://github.com/ewei068/pokestar/issues/190) Touch target confirmation | Current code and tests cover tap/pen confirmation. Recheck the original intermittent report on physical devices before treating it as fixed. |
@@ -88,14 +90,18 @@ records document remaining production or physical-device acceptance.
 | [#186](https://github.com/ewei068/pokestar/issues/186) Battle reward and Auto recovery | The current completion claim and review markers provide a baseline. Define the actual release recovery policy for partial awards and uncertain charges, then execute isolated failure checks. Keep inherited debt in scope only as agreed. |
 | [#238](https://github.com/ewei068/pokestar/issues/238) Full release acceptance and rollout boundary | Walk the connected player journey after the remaining features land. Reuse the owning tickets' evidence and record remaining defects and rollout scope. |
 
-## Next design study · tutorial quests
+## Tutorial quests
 
-[#217](https://github.com/ewei068/pokestar/issues/217) needs ideation and a
-design study with three or four distinct approaches. Teach Pokestar's
-systems, progression, and gameplay mechanics. Web presentation can point to
-native UI where Discord uses commands. One candidate is a nonblocking prompt
-that points to the next action and offers dismissal or a way to skip guidance.
-Explore other interaction models before selecting a direction.
+The approved pointer and shared claim flow are implemented locally. The
+[study and verification](../design/tutorial-quests/README.md#implementation-verification)
+record the selected design, stage mapping and local cross-surface evidence.
+The following brief records the original design scope.
+
+The [#217 brief](https://github.com/ewei068/pokestar/issues/217) calls for three
+or four distinct approaches to teaching Pokestar's systems, progression, and
+gameplay mechanics. Web presentation can point to native UI where Discord uses
+commands. Include a nonblocking prompt that points to the next action and offers
+dismissal or a way to skip guidance.
 
 Hiding guidance is a presentation preference. The player can still meet
 requirements, find unclaimed tutorial rewards in Rewards, and claim them
@@ -110,9 +116,8 @@ starting contract. Distinguish an unmet requirement, a met requirement with
 rewards available, and a claimed stage. The web and Discord should reflect
 progress made from either surface and a claim from either surface should
 consume the same entitlement. Preserve existing earned rewards and the
-[25-stage Darkrai gate](../../src/services/mythic.js). Identify later or
-Discord-only dependencies, such as the daily rewards claim in #196, and
-explain them in the study. Coordinate broader contextual guidance with #218.
+[25-stage Darkrai gate](../../src/services/mythic.js). The daily and trainer
+level lessons now lead to Gifts. Coordinate broader contextual guidance with #218.
 
 Show the same first-play and return-to-game scenarios across the options on
 desktop and phone. Include dismiss and skip, claiming after skipping, resuming

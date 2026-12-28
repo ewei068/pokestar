@@ -11,15 +11,11 @@ const {
   shopCategories,
   shopCategoryConfig,
 } = require("../config/shopConfig");
-const { getOrSetDefault, formatMoney } = require("../utils/utils");
-const { dailyRewardChances } = require("../config/gachaConfig");
-const { drawDiscrete } = require("../utils/gachaUtils");
-const { updateDocument } = require("../database/mongoHandler");
-const { collectionNames } = require("../config/databaseConfig");
+const { formatMoney } = require("../utils/utils");
 const { logger } = require("../log");
-const { locations, locationConfig } = require("../config/locationConfig");
+const { locationConfig } = require("../config/locationConfig");
 
-const { getTrainer, updateTrainer, emitTrainerEvent } = require("./trainer");
+const { getTrainer, updateTrainer } = require("./trainer");
 const { getState } = require("./state");
 const {
   buildShopEmbed,
@@ -39,107 +35,8 @@ const {
 } = require("../utils/trainerUtils");
 const { craftableItemConfig } = require("../config/backpackConfig");
 const { getItemDisplay } = require("../utils/itemUtils");
-const { trainerEventEnum } = require("../enums/gameEnums");
 
-// map item id to location id
-const itemIdToLocationId = {
-  [shopItems.HOME]: locations.HOME,
-  [shopItems.RESTAURANT]: locations.RESTAURANT,
-  [shopItems.GYM]: locations.GYM,
-  [shopItems.DOJO]: locations.DOJO,
-  [shopItems.TEMPLE]: locations.TEMPLE,
-  [shopItems.SCHOOL]: locations.SCHOOL,
-  [shopItems.TRACK]: locations.TRACK,
-  [shopItems.BERRY_BUSH]: locations.BERRY_BUSH,
-  [shopItems.BERRY_FARM]: locations.BERRY_FARM,
-  [shopItems.COMPUTER_LAB]: locations.COMPUTER_LAB,
-  [shopItems.ILEX_SHRINE]: locations.ILEX_SHRINE,
-};
-
-/**
- *
- * @param {WithId<Trainer>} trainer
- * @param {ShopItemEnum} itemId
- * @param {number} quantity
- * @returns {object}
- */
-const canBuyItem = (trainer, itemId, quantity) => {
-  getOrSetDefault(trainer.purchasedShopItemsToday, itemId, 0);
-
-  // get item data
-  const item = shopItemConfig[itemId];
-  if (!item) {
-    return { data: null, err: "Item does not exist." };
-  }
-
-  if (item.limit) {
-    // check if limit has been reached
-    if (trainer.purchasedShopItemsToday[itemId] >= item.limit) {
-      return {
-        data: null,
-        err: "You have reached the daily limit for this item.",
-      };
-    }
-
-    // check if quantity exceeds limit
-    if (trainer.purchasedShopItemsToday[itemId] + quantity > item.limit) {
-      return {
-        data: null,
-        err: `You can only purchase ${
-          item.limit - trainer.purchasedShopItemsToday[itemId]
-        } more of this item today.`,
-      };
-    }
-  }
-
-  let cost = 0;
-
-  // functionality dependent on item
-  if (itemId === shopItems.RANDOM_POKEBALL) {
-    // check if trainer has enough money
-    cost = item.price[0] * quantity;
-    if (trainer.money < cost) {
-      return { data: null, err: "You do not have enough money." };
-    }
-  } else if (item.category === shopCategories.LOCATIONS) {
-    // if quantity is not 1, return error
-    if (quantity !== 1) {
-      return {
-        data: null,
-        err: "You can only purchase one location at a time.",
-      };
-    }
-
-    const locationId = itemIdToLocationId[itemId];
-    const locationData = locationConfig[locationId];
-
-    // check what level location is
-    const level = getOrSetDefault(trainer.locations, locationId, 0);
-    if (level >= Object.keys(locationData.levelConfig).length) {
-      return {
-        data: null,
-        err: "You have already purchased the maximum level for this location.",
-      };
-    }
-
-    // check if trainer has enough money
-    cost = item.price[level];
-    if (trainer.money < cost) {
-      return { data: null, err: "You do not have enough money." };
-    }
-  } else if (item.category === shopCategories.MATERIALS) {
-    // check if trainer has enough money
-    cost = item.price[0] * quantity;
-    if (trainer.money < cost) {
-      return { data: null, err: "You do not have enough money." };
-    }
-  }
-
-  return {
-    data: null,
-    err: null,
-  };
-};
+const { canBuyItem, purchase, itemIdToLocationId } = require("./shopPurchase");
 
 /**
  * @param {WithId<Trainer>} trainer
@@ -148,160 +45,29 @@ const canBuyItem = (trainer, itemId, quantity) => {
  * @returns {Promise<{data: string?, err: string?}>}
  */
 const buyItem = async (trainer, itemId, quantity) => {
-  getOrSetDefault(trainer.purchasedShopItemsToday, itemId, 0);
-
-  // get item data
-  const item = shopItemConfig[itemId];
-  if (!item) {
-    return { data: null, err: "Item does not exist." };
-  }
-
-  if (item.limit) {
-    // check if limit has been reached
-    if (trainer.purchasedShopItemsToday[itemId] >= item.limit) {
-      return {
-        data: null,
-        err: "You have reached the daily limit for this item.",
-      };
-    }
-
-    // check if quantity exceeds limit
-    if (trainer.purchasedShopItemsToday[itemId] + quantity > item.limit) {
-      return {
-        data: null,
-        err: `You can only purchase ${
-          item.limit - trainer.purchasedShopItemsToday[itemId]
-        } more of this item today.`,
-      };
-    }
-  }
-
-  let cost = 0;
-  let returnString = "";
-  let levelPurchased;
-
-  // functionality dependent on item
-  if (itemId === shopItems.RANDOM_POKEBALL) {
-    // check if trainer has enough money
-    cost = item.price[0] * quantity;
-    if (trainer.money < cost) {
-      return { data: null, err: "You do not have enough money." };
-    }
-
-    // purchase item
-    trainer.money -= cost;
-    trainer.purchasedShopItemsToday[itemId] =
-      getOrSetDefault(trainer.purchasedShopItemsToday, itemId, 0) + quantity;
-
-    // roll random pokeballs
-    const results = drawDiscrete(dailyRewardChances, quantity);
-    const reducedResults = results.reduce((acc, curr) => {
-      if (acc[curr] === undefined) {
-        acc[curr] = 1;
-      } else {
-        acc[curr] += 1;
-      }
-      return acc;
-    }, {});
-
-    // add pokeballs to trainer's backpack
-    Object.entries(reducedResults).forEach(([key, value]) => {
-      addItems(trainer, key, value);
-    });
-
-    returnString = `You purchased ${quantity} random pokeballs for ${formatMoney(
-      cost
-    )}.\n`;
-    // build itemized rewards string
-    returnString += getFlattenedRewardsString({
-      backpack: reducedResults,
-    });
-    returnString += "\n\n**You now own:**";
-    returnString += `\n${formatMoney(trainer.money)}`;
-    returnString += getPokeballsString(trainer);
-  } else if (item.category === shopCategories.LOCATIONS) {
-    // if quantity is not 1, return error
-    if (quantity !== 1) {
-      return {
-        data: null,
-        err: "You can only purchase one location at a time.",
-      };
-    }
-
-    const locationId = itemIdToLocationId[itemId];
-    const locationData = locationConfig[locationId];
-
-    // check what level location is
-    const level = getOrSetDefault(trainer.locations, locationId, 0);
-    if (level >= Object.keys(locationData.levelConfig).length) {
-      return {
-        data: null,
-        err: "You have already purchased the maximum level for this location.",
-      };
-    }
-
-    // check if trainer has enough money
-    cost = item.price[level];
-    if (trainer.money < cost) {
-      return { data: null, err: "You do not have enough money." };
-    }
-
-    // purchase item
-    trainer.money -= cost;
-    trainer.locations[locationId] = level + 1;
-
-    returnString = `You purchased a level ${level + 1} ${
-      locationData.name
-    } for ${formatMoney(cost)}. View your locations with \`/locations\`.`;
-    levelPurchased = level;
-  } else if (item.category === shopCategories.MATERIALS) {
-    // check if trainer has enough money
-    cost = item.price[0] * quantity;
-    if (trainer.money < cost) {
-      return { data: null, err: "You do not have enough money." };
-    }
-
-    // purchase item
-    trainer.money -= cost;
-    trainer.purchasedShopItemsToday[itemId] =
-      getOrSetDefault(trainer.purchasedShopItemsToday, itemId, 0) + quantity;
-
-    // add item
-    addItems(trainer, item.backpackItem, quantity);
-
-    returnString = `You purchased ${quantity} ${item.name}s for ${formatMoney(
-      cost
-    )}.\n`;
-    returnString += `**You now own: ${getItems(trainer, item.backpackItem)} ${
-      item.name
-    }s.**`;
-  }
-
-  // update trainer
   try {
-    const res = await updateTrainer(trainer);
-    if (res.err) {
-      logger.error(
-        `Failed to update ${trainer.user.username} after shop purchase.`
-      );
-      return { data: null, err: "Error shop purchase." };
+    const result = await purchase(trainer, itemId, quantity);
+    if (!result.data) return { data: null, err: result.err };
+    const { data, receipt: { cost, rewards } } = result;
+    const item = shopItemConfig[itemId];
+    if (itemId === shopItems.RANDOM_POKEBALL) {
+      const text = `You purchased ${quantity} random pokeballs for ${formatMoney(cost)}.\n${getFlattenedRewardsString(rewards)}`
+        + `\n\n**You now own:**\n${formatMoney(data.money)}${getPokeballsString(data)}`;
+      return { data: text, err: null };
     }
-
-    if (res.data) {
-      await emitTrainerEvent(trainerEventEnum.MADE_PURCHASE, {
-        trainer,
-        itemId,
-        level: levelPurchased,
-        quantity,
-      });
+    if (item.category === shopCategories.LOCATIONS) {
+      const locationId = itemIdToLocationId[itemId];
+      const text = `You purchased a level ${data.locations[locationId]} ${locationConfig[locationId].name}`
+        + ` for ${formatMoney(cost)}. View your locations with \`/locations\`.`;
+      return { data: text, err: null };
     }
+    const text = `You purchased ${quantity} ${item.name}s for ${formatMoney(cost)}.\n`
+      + `**You now own: ${getItems(data, item.backpackItem)} ${item.name}s.**`;
+    return { data: text, err: null };
   } catch (error) {
     logger.error(error);
-    return { data: null, err: "Error shop purchase." };
+    return { data: null, err: "Could not confirm purchase. Check your Shop before buying again." };
   }
-
-  // return success
-  return { data: returnString, err: null };
 };
 
 /**
@@ -312,7 +78,6 @@ const buyItem = async (trainer, itemId, quantity) => {
  * @param {string?=} param0.view
  * @param {string?=} param0.option
  * @param {boolean?=} param0.back
- * @returns
  */
 const buildShopSend = async ({
   stateId = null,

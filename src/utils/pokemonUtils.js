@@ -450,13 +450,13 @@ const getFormChangeCost = (speciesId) => {
 };
 
 /**
- * @param {WithId<Trainer>} trainer
+ * @param {Pick<Trainer, "party" | "savedParties">} trainer
  * @returns {string[]}
  */
 const getPartyPokemonIds = (trainer) => {
   // get unique pokemon ids in all parties
   const allIds = trainer.party.pokemonIds;
-  const savedPartyIds = Object.values(trainer.savedParties)
+  const savedPartyIds = Object.values(trainer.savedParties ?? {})
     .map((party) => party.pokemonIds)
     .flat();
   const uniqueIds = [...new Set([...allIds, ...savedPartyIds])];

@@ -10,13 +10,17 @@ import { PlayerProvider, usePlayer } from "./player/PlayerProvider";
 import { PlayFeature } from "./play/PlayFeature";
 import { CollectionFeature } from "./player/CollectionFeature";
 import { CraftingFeature, MorePage } from "./crafting/CraftingFeature";
-import { isCraftingRoute } from "./navigation/routes";
+import { ShopFeature } from "./shop/ShopFeature";
+import { isCraftingRoute, isShopRoute, rewardsHref } from "./navigation/routes";
 import { CatchFeature } from "./catch/CatchFeature";
 import { BagFeature } from "./bag/BagFeature";
 import { RewardsFeature } from "./rewards/RewardsFeature";
 import { ToastFeed, useToastQueue } from "./components/ToastFeed";
 import type { ToastNotice } from "./components/ToastFeed";
 import { useQuestRewards } from "./rewards/useQuestRewards";
+
+import { TutorialPointer, useTutorialGuidance } from "./rewards/TutorialPointer";
+import { tutorialLessons } from "./rewards/tutorialLessons";
 
 type Auth = ReturnType<typeof useAuth>;
 const ReadyContent = ({ auth }: { auth: Auth }) => {
@@ -26,6 +30,13 @@ const ReadyContent = ({ auth }: { auth: Auth }) => {
   const trainer = { profile: profile.data ?? null, loading: profile.isPending, userId: data.userId };
   const toasts = useToastQueue();
   const rewards = useQuestRewards(Boolean(trainer.profile) && auth.pending !== "logout", toasts.enqueue);
+  const tutorial = rewards.catalog.data?.tutorial;
+  const guidance = useTutorialGuidance(data.userId, rewards.catalog.isRefetchError ? undefined : tutorial);
+  const cue = guidance.cue;
+  const lesson = cue && tutorialLessons[cue.id];
+  const rewardsHrefOverride = cue && (cue.state === "complete" || !lesson?.page) ?
+    rewardsHref(new URL(window.location.href), "tutorial", cue.id) :
+    lesson?.gifts || rewards.giftsAvailable ? rewardsHref(new URL(window.location.href), "gifts") : undefined;
   const enqueue = toasts.enqueue;
   const announceBattleCompletion = useCallback((notices: readonly ToastNotice[]) => {
     enqueue(notices);
@@ -35,13 +46,21 @@ const ReadyContent = ({ auth }: { auth: Auth }) => {
   const account = <TrainerAccount {...trainer} pending={auth.pending === "logout"} onRetry={retry}
     onSignOut={() => { data.dispose(); void auth.signOut(); }} />;
   return <><SiteShell account={account} resources={<TrainerResources {...trainer} />}
-    rewardsAvailable={auth.pending !== "logout" && rewards.catalog.data?.available}>{route => {
+    rewardsHrefOverride={rewardsHrefOverride}
+    rewardsAvailable={auth.pending !== "logout" && Boolean(rewards.giftsAvailable || rewards.catalog.data?.available ||
+      tutorial?.stages.some(stage => stage.state === "complete"))}>{route => {
     if (!trainer.profile) return <TrainerStatus loading={trainer.loading} pending={auth.pending === "logout"} onRetry={retry} />;
-    if (route.page === "more") return isCraftingRoute(new URL(window.location.href)) ? <CraftingFeature /> : <MorePage />;
-    if (route.page === "catch") return <CatchFeature />;
+    const pointer = <TutorialPointer key={guidance.cue?.id} route={route} guidance={guidance} />;
+    if (route.page === "more") {
+      const url = new URL(window.location.href);
+      if (isCraftingRoute(url)) return <CraftingFeature />;
+      if (isShopRoute(url)) return <ShopFeature enqueue={enqueue} />;
+      return <><MorePage />{pointer}</>;
+    }
+    if (route.page === "catch") return <><CatchFeature />{pointer}</>;
     if (route.page === "bag") return <BagFeature />;
-    if (route.page === "rewards") return <RewardsFeature rewards={rewards} />;
-    return route.page === "pokemon" ? <CollectionFeature /> : route.battleId ? <BattleFeature key={route.battleId} battleId={route.battleId} onCompletion={announceBattleCompletion} /> : <PlayFeature />;
+    if (route.page === "rewards") return <RewardsFeature rewards={rewards} skipped={guidance.skipped} resume={guidance.resume} />;
+    return route.page === "pokemon" ? <><CollectionFeature />{pointer}</> : route.battleId ? <BattleFeature key={route.battleId} battleId={route.battleId} onCompletion={announceBattleCompletion} /> : <><PlayFeature />{pointer}</>;
   }}</SiteShell>
   {auth.pending !== "logout" && <ToastFeed notices={toasts.notices} dismiss={toasts.dismiss} />}
   </>;
@@ -53,7 +72,8 @@ const AppContent = () => {
   if (state.kind === "ready") return <PlayerProvider key={state.userId} userId={state.userId}
     trainer={state.trainer} onAccountChanged={auth.refreshSession}><ReadyContent auth={auth} /></PlayerProvider>;
   return <SiteShell>{route => {
-    if (route.page === "more" && !isCraftingRoute(new URL(window.location.href))) return <MorePage />;
+    const url = new URL(window.location.href);
+    if (route.page === "more" && !isCraftingRoute(url) && !isShopRoute(url)) return <MorePage />;
     if (route.page === "bag") return <UnavailablePage page={route.page} />;
     return state.kind === "loading" ? <TrainerStatus loading pending={pending === "logout"} onRetry={retry} /> :
       <LoginScreen error={state.error} pending={pending} onRetry={retry} homeHref={import.meta.env?.BASE_URL || "/"} />;

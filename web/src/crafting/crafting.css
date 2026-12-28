@@ -1,5 +1,5 @@
 .crafting-page > h1 { margin: 8px 0 15px; }
-.craft-entry { padding: 14px; }
+.craft-entry { display: grid; gap: 12px; padding: 14px; }
 .craft-entry a { display: flex; gap: 10px; max-width: 280px; }
 .craft-entry a > span:first-of-type { flex: 1; }
 .craft-entry svg { width: 22px; height: 22px; color: #f5d98d; }

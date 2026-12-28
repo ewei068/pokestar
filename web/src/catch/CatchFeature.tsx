@@ -4,7 +4,7 @@ import { PokemonInspection } from "../collection/PokemonInspection";
 import { useDismissDetails } from "../components/useDismissDetails";
 import { CollectionArtwork } from "../collection/CollectionArtwork";
 import { ApiError } from "../http";
-import { pokemonHref, readCatchBall } from "../navigation/routes";
+import { pokemonHref, readCatchBall, shopHref } from "../navigation/routes";
 import { usePlayer } from "../player/PlayerProvider";
 import type { PokemonDetail } from "../player/types";
 import landscape from "../battles/arena/assets/battle-background.webp";
@@ -250,7 +250,7 @@ export function CatchFeature() {
         <div className="catch-submit">
           {pending ? <button className="primary-button" disabled={busy}
             onClick={() => void submit(pending, true)}>{busy ? "Catching…" : "Check result"}</button> : <>
-            <button className="ui-button" disabled={blocked || !batchQuantity}
+            <button data-tutorial-anchor="catch-one" className="ui-button" disabled={blocked || !batchQuantity}
               onClick={() => start({ ...selection, quantity: 1 })}>Catch ×1</button>
             <button className="primary-button" disabled={blocked || !batchQuantity}
               onClick={() => start({ ...selection, quantity: batchQuantity })}>Catch ×{batchQuantity || 10}</button>
@@ -259,9 +259,11 @@ export function CatchFeature() {
       </div>
       <div className="catch-status">
         <p>Pity {banner.pity} / {data.maxPity}</p>
-        {message ? <p role="status">{message}</p>
+        {message ? <p role="status">{message} {message === errors.collection_full &&
+          <><a className="ui-button" href={pokemonHref(new URL(window.location.href), null)}>Open collection</a>{" "}
+            <a className="ui-button" href={shopHref(new URL(window.location.href), "locations", "13", true)}>Expand at the Computer Lab</a></>}</p>
           : pending && !busy ? <p role="status">Check the result to finish your last catch.</p>
-            : !pending && ball.owned === 0 ? <p role="status">No balls left.</p> : null}
+            : !pending && ball.owned === 0 ? <p role="status">No balls left. <a className="ui-button" href={shopHref(new URL(window.location.href), "supplies", "0", true)}>Pokemart</a></p> : null}
       </div>
     </section>
     {showOdds && <OverlayDialog className="catch-dialog" label="Details & odds" onDismiss={() => setShowOdds(false)}>

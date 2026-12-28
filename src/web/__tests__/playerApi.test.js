@@ -6,7 +6,7 @@ let server;
 let url;
 let service;
 beforeEach(async () => {
-  service = { quests: jest.fn(), claimQuests: jest.fn(), getCrafting: jest.fn(), makeCraft: jest.fn(), getCatch: jest.fn(), makeCatch: jest.fn(), transformation: jest.fn(), confirmTransformation: jest.fn(), equipment: jest.fn(), upgradeEquipment: jest.fn(), rerollEquipment: jest.fn(), build: jest.fn(), changeNature: jest.fn(), changeHeldItem: jest.fn(), npcs: jest.fn(), dungeons: jest.fn(), tower: jest.fn(), bag: jest.fn(), collection: jest.fn().mockResolvedValue({ items: [] }), detail: jest.fn(), training: jest.fn().mockResolvedValue({ pokemon: {}, locations: [] }), train: jest.fn().mockResolvedValue({ trained: true, gains: { exp: 35, evs: [0, 0, 0, 0, 0, 0] }, trainer: {}, pokemon: {}, locations: [] }), party: jest.fn(), partyPresets: jest.fn(), changePartyPreset: jest.fn(), profile: jest.fn(), interact: jest.fn().mockResolvedValue({ trainer: {} }) };
+  service = { lockPokemon: jest.fn(), releasePreview: jest.fn(), release: jest.fn(), quests: jest.fn(), claimQuests: jest.fn(), claimTutorial: jest.fn(), claimGift: jest.fn(), getShop: jest.fn(), buyShopItem: jest.fn(), getCrafting: jest.fn(), makeCraft: jest.fn(), getCatch: jest.fn(), makeCatch: jest.fn(), transformation: jest.fn(), confirmTransformation: jest.fn(), equipment: jest.fn(), upgradeEquipment: jest.fn(), rerollEquipment: jest.fn(), build: jest.fn(), changeNature: jest.fn(), changeHeldItem: jest.fn(), npcs: jest.fn(), dungeons: jest.fn(), tower: jest.fn(), bag: jest.fn(), collection: jest.fn().mockResolvedValue({ items: [] }), detail: jest.fn(), training: jest.fn().mockResolvedValue({ pokemon: {}, locations: [] }), train: jest.fn().mockResolvedValue({ trained: true, gains: { exp: 35, evs: [0, 0, 0, 0, 0, 0] }, trainer: {}, pokemon: {}, locations: [] }), party: jest.fn(), partyPresets: jest.fn(), changePartyPreset: jest.fn(), profile: jest.fn(), interact: jest.fn().mockResolvedValue({ trainer: {} }) };
   const app = express();
   app.use(express.json());
   app.use('/api', createBattleApi({ battleService: { listActive: async () => [{ battleId: "owned-battle" }] }, sessionStore: { get: async (token) => token === 'valid' ? { userId: 'owner' } : null },
@@ -16,6 +16,16 @@ beforeEach(async () => {
 });
 afterEach(() => new Promise((resolve) => { server.close(resolve); }));
 const headers = { Cookie: 'pokestar_session=valid', 'X-Player-Id': 'owner', Origin: 'http://localhost:5173', 'Content-Type': 'application/json' };
+test.each(['release/preview', 'release', 'pokemon/one/lock'])('collection action %s requires account and site origin', async path => {
+  const post = changes => fetch(`${url}/${path}`, { method: 'POST', headers: { ...headers, ...changes }, body: '{}' });
+  expect((await post({ Cookie: '' })).status).toBe(401);
+  expect((await post({ 'X-Player-Id': 'other' })).status).toBe(409);
+  expect((await post({ Origin: 'https://other.example' })).status).toBe(403);
+  expect(service.lockPokemon).not.toHaveBeenCalled();
+  expect(service.releasePreview).not.toHaveBeenCalled();
+  expect(service.release).not.toHaveBeenCalled();
+});
+
 test('reads are authenticated, actor asserted, and never invoke granted interactions', async () => {
   expect((await fetch(`${url}/collection`)).status).toBe(401);
   expect((await fetch(`${url}/collection`, { headers: { ...headers, 'X-Player-Id': 'other' } })).status).toBe(409);
@@ -229,4 +239,48 @@ test('party presets use owner-scoped reads and same-origin mutations with no par
   expect(await (await post(headers)).json()).toEqual({ active: {}, discordUserId: 'owner' });
   expect(service.changePartyPreset).toHaveBeenCalledWith('owner', command);
   expect(service.interact).not.toHaveBeenCalled();
+});
+
+test('tutorial claim requires the signed-in account and site origin', async () => {
+  const path = `${url}/tutorial`;
+  const command = { stage: 'welcome', requestId: '108c6ba2-b5d4-499e-af41-2bd098e025ce' };
+  const post = (overrides) => fetch(path, { method: 'POST', headers: { ...headers, ...overrides }, body: JSON.stringify(command) });
+  service.claimTutorial.mockResolvedValue({ summary: 'Welcome', rewards: [] });
+  expect((await post({ Cookie: '' })).status).toBe(401);
+  expect((await post({ 'X-Player-Id': 'other' })).status).toBe(409);
+  expect((await post({ Origin: 'https://other.example' })).status).toBe(403);
+  expect(service.claimTutorial).not.toHaveBeenCalled();
+  const response = await post({});
+  expect(await response.json()).toEqual({ discordUserId: 'owner', summary: 'Welcome', rewards: [] });
+  expect(service.claimTutorial).toHaveBeenCalledWith('owner', command);
+});
+
+test('gift claims require a matching signed-in player and site origin', async () => {
+  const command = { kind: 'daily', requestId: 'abcd', levels: [], day: 1, celebi: false };
+  const post = (options) => fetch(`${url}/gifts`, {
+    method: 'POST', headers: { ...headers, ...options }, body: JSON.stringify(command),
+  });
+  expect((await post({ Cookie: '' })).status).toBe(401);
+  expect((await post({ 'X-Player-Id': 'other' })).status).toBe(409);
+  expect((await post({ Origin: 'https://other.example' })).status).toBe(403);
+  expect(service.claimGift).not.toHaveBeenCalled();
+  service.claimGift.mockResolvedValue({ summary: 'Daily gift', rewards: [] });
+  expect(await (await post({})).json()).toEqual({ discordUserId: 'owner', summary: 'Daily gift', rewards: [] });
+  expect(service.claimGift).toHaveBeenCalledWith('owner', command);
+});
+
+test('Shop reads and purchases use the session owner and require the site origin for spending', async () => {
+  const path = `${url}/shop`;
+  service.getShop.mockResolvedValue({ items: [] });
+  service.buyShopItem.mockResolvedValue({ rewards: [] });
+  expect((await fetch(path)).status).toBe(401);
+  expect((await fetch(path, { headers })).status).toBe(200);
+  expect(service.getShop).toHaveBeenCalledWith('owner');
+  const body = { requestId: '11111111-2222-3333-4444-555555555555', itemId: '0', quantity: 5, version: 'offer' };
+  const post = overrides => fetch(path, { method: 'POST', headers: { ...headers, ...overrides }, body: JSON.stringify(body) });
+  expect((await post({ 'X-Player-Id': 'other' })).status).toBe(409);
+  expect((await post({ Origin: 'https://other.example' })).status).toBe(403);
+  expect((await post({})).status).toBe(200);
+  expect(service.buyShopItem).toHaveBeenCalledTimes(1);
+  expect(service.buyShopItem).toHaveBeenCalledWith('owner', body);
 });

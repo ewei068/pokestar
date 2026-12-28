@@ -49,6 +49,48 @@ beforeEach(() => {
   service = createPlayerService();
 });
 
+test('release review identifies all blockers and never shows a foreign record', async () => {
+  const ids = documents.map(p => String(p._id));
+  const missing = String(new ObjectId());
+  documents[0].locked = true;
+  const [member] = ids;
+  trainer.party.pokemonIds[0] = member;
+  trainer.savedParties = { 2: { ...trainer.party, pokemonIds: [ids[0]] } };
+  documents[1].shiny = true;
+  const preview = await service.releasePreview(actor, { ids: [ids[1], ids[0], missing] });
+  expect(preview.items.map(p => p.id)).toEqual([ids[1], ids[0], missing]);
+  expect(preview.items[0].worth).toBeGreaterThan(0);
+  expect(preview.items[1].reasons).toEqual([
+    expect.stringContaining('Locked'), expect.stringContaining('active party'), expect.stringContaining('preset 2'),
+  ]);
+  expect(preview.items[2]).toMatchObject({ name: 'Unavailable Pokémon', worth: 0, version: '' });
+  expect(preview.total).toBe(preview.items[0].worth);
+  expect(db.updateDocument).not.toHaveBeenCalled();
+});
+
+test('release rejects duplicate and forged inputs and returns the original saved result on replay', async () => {
+  const id = String(documents[0]._id);
+  const command = { requestId: '11111111-2222-3333-4444-555555555555', items: [{ id, version: 'a'.repeat(64) }] };
+  await expect(service.release(actor, { ...command, money: 1000 })).rejects.toMatchObject({ code: 'invalid_release' });
+  await expect(service.release(actor, { ...command, items: [...command.items, ...command.items] }))
+    .rejects.toMatchObject({ code: 'invalid_release' });
+  await expect(service.release(actor, { ...command, items: Array.from({ length: 11 }, () =>
+    ({ id: String(new ObjectId()), version: 'a'.repeat(64) })) })).rejects.toMatchObject({ code: 'invalid_release' });
+  /** @type {jest.Mock} */ (db.findDocuments).mockResolvedValueOnce([{ ...trainer, releaseReceipts: [{ ...command, money: 75 }] }]);
+  expect(await service.release(actor, command)).toEqual({ ids: [id], money: 75 });
+  expect(db.updateDocument).not.toHaveBeenCalled();
+});
+
+test('lock uses ownership, the observed state and the release guard', async () => {
+  const id = String(documents[0]._id);
+  await expect(service.lockPokemon(actor, id, { locked: true, expectedLocked: true }))
+    .rejects.toMatchObject({ code: 'invalid_lock' });
+  expect(await service.lockPokemon(actor, id, { locked: true, expectedLocked: false })).toEqual({ locked: true });
+  expect(db.updateDocument).toHaveBeenCalledWith('userPokemon', {
+    userId: actor, _id: documents[0]._id, releaseId: { $exists: false }, locked: { $in: [false, null] },
+  }, { $set: { locked: true } });
+});
+
 test('query accepts only bounded scalars and rejects database operators/unknown keys', () => {
   for (const query of [{ userId: 'other' }, { search: { $ne: '' } }, { pageSize: '101' }, { page: '-1' }, { sort: '$where' }]) {
     expect(() => parseCollectionQuery(query)).toThrow();
@@ -443,7 +485,7 @@ test('preset previews retain positions and a guarded swap exchanges only the sel
   expect(db.updateDocument).not.toHaveBeenCalled();
 
   /** @type {jest.Mock} */ (db.updateDocument).mockImplementationOnce(async (collection, filter, update) => {
-    expect(filter).toEqual({ _id: trainer._id, userId: actor, party: { $eq: active }, 'savedParties.1': { $eq: saved } });
+    expect(filter).toEqual({ _id: trainer._id, userId: actor, party: { $eq: active }, pendingRelease: { $exists: false }, 'releaseReceipts.0': { $exists: false }, 'savedParties.1': { $eq: saved } });
     expect(update.$set).toEqual({ party: saved, 'savedParties.1': active });
     trainer.party = update.$set.party;
     trainer.savedParties[1] = update.$set['savedParties.1'];

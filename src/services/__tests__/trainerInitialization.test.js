@@ -1,11 +1,16 @@
 const { isDeepStrictEqual } = require("node:util");
 const {
   findDocuments,
+  findAndUpdateDocument,
   insertDocument,
   updateDocument,
 } = require("../../database/mongoHandler");
 const { trainerFields } = require("../../config/trainerConfig");
-const { getTrainer, getTrainerFromId } = require("../trainer");
+const { getTrainer, getTrainerFromId, updateTrainer } = require("../trainer");
+const { claimTrainerGift, trainerGifts } = require("../trainerRewards");
+const { purchase, shopCatalog } = require("../shopPurchase");
+const { shopItems } = require("../../config/shopConfig");
+const { getFullUTCDate } = require("../../utils/utils");
 
 const ORIGINAL_SETTINGS_DEFAULT = structuredClone(trainerFields.settings.default);
 
@@ -128,6 +133,91 @@ describe("trainer initialization and lifecycle refresh", () => {
 
   afterEach(() => {
     jest.useRealTimers();
+  });
+
+  it("replays the original gift after rollover without a second draw or write", async () => {
+    const trainer = /** @type {WithId<Trainer>} */ (makeTrainer({ hasCelebi: true }));
+    const command = { kind: /** @type {const} */ ("daily"), day: getFullUTCDate(),
+      requestId: "first", levels: [], celebi: true };
+    const write = /** @type {jest.Mock} */ (findAndUpdateDocument);
+    write.mockImplementationOnce(async (_, filter, update) => {
+      expect(filter).toMatchObject({ claimedDaily: false, hasCelebi: true });
+      expect(update.$inc.money).toBe(900);
+      expect(update.$set.claimedDaily).toBe(true);
+      return { value: { ...trainer, ...update.$set, giftClaimReceipts: [update.$push.giftClaimReceipts] } };
+    });
+    const result = await claimTrainerGift(trainer, "daily", getTrainerFromId, command);
+    expect(result.receipt.rewards.backpack).toMatchObject({ 4: 15, 5: 15, 6: 15 });
+    jest.setSystemTime(NOW.getTime() + 86400000);
+    const replay = await claimTrainerGift(result.data, "daily", getTrainerFromId, command);
+    expect(replay.receipt).toEqual(result.receipt);
+    expect(write).toHaveBeenCalledTimes(1);
+    expect((await claimTrainerGift(result.data, "daily", getTrainerFromId, { ...command, celebi: false })).code)
+      .toBe("gift_id_conflict");
+  });
+
+  it("retains today's gift and refreshed allowances when yesterday's save finishes late", async () => {
+    const stale = makeTrainer({ lastCorrected: NOW.getTime() - 86400000, purchasedShopItemsToday: { 0: 3 } });
+    const latest = makeTrainer({ claimedDaily: true, giftClaimReceipts: [
+      { kind: "daily", day: getFullUTCDate(), levels: [], rewards: { money: 300, backpack: { 0: 5 } } },
+    ] });
+    latest.questData.dailyQuests.claimDailyRewards = { stage: 0, progress: 1 };
+    trainers.set(USER.id, latest);
+    const write = /** @type {jest.Mock} */ (findAndUpdateDocument);
+    write.mockResolvedValueOnce({ value: null }).mockImplementationOnce(async (_, filter, update) => {
+      expect(filter["giftClaimReceipts.1"]).toEqual({ $exists: false });
+      return { value: { ...latest, ...update.$set } };
+    });
+    const result = await updateTrainer(/** @type {WithId<Trainer>} */ (stale));
+    expect(result.data).toMatchObject({ claimedDaily: true, lastCorrected: NOW.getTime(),
+      money: stale.money + 300, questData: latest.questData });
+    expect(result.data.purchasedShopItemsToday).toEqual({});
+    expect(result.data.backpack[0][0]).toBe(stale.backpack[0][0] + 5);
+  });
+
+  it("resets mixed shop quotas by item and retains a purchase receipt across rollover", async () => {
+    const trainer = /** @type {WithId<Trainer>} */ (makeTrainer({ money: 5000, purchasedShopItemsToday: { 9: 10 } }));
+    const itemId = shopItems.RANDOM_POKEBALL;
+    const { version } = shopCatalog(trainer).items.find(item => item.id === itemId);
+    const command = { requestId: "purchase", itemId, version, quantity: 5 };
+    const write = /** @type {jest.Mock} */ (findAndUpdateDocument);
+    write.mockImplementationOnce(async (_, filter, update) => {
+      expect(filter).toMatchObject({ money: 5000, "shopReceipts.0": { $exists: false } });
+      expect(update.$inc).toMatchObject({ money: -1000, "purchasedShopItemsToday.0": 5 });
+      return { value: { ...trainer, money: 4000, purchasedShopItemsToday: { 0: 5, 9: 10 },
+        shopReceipts: [update.$push.shopReceipts] } };
+    });
+    const result = await purchase(trainer, itemId, 5, command);
+    trainers.set(USER.id, result.data);
+    jest.setSystemTime(NOW.getTime() + 86400000);
+    const { data } = await getTrainerFromId(USER.id);
+    expect(data.purchasedShopItemsToday).toEqual({});
+    const [, filter] = /** @type {jest.Mock} */ (updateDocument).mock.calls[0];
+    expect(filter).toMatchObject({ "purchasedShopItemsToday.0": 5, "purchasedShopItemsToday.9": 10,
+      "shopReceipts.1": { $exists: false } });
+    expect(filter).not.toHaveProperty("purchasedShopItemsToday");
+    const replay = await purchase(data, itemId, 5, command);
+    expect(replay.receipt).toEqual(result.receipt);
+    expect(write).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects a stale quest payout when a shard purchase wins before the claim", async () => {
+    const stale = makeTrainer({ money: 5000 });
+    stale.questData.achievements.pokemonLimit = { stage: 1, progress: 1 };
+    const latest = makeTrainer({ money: 3750, shopReceipts: [{ cost: 250, rewards: { backpack: { 4: 1 } } }] });
+    latest.questData.achievements.pokemonLimit = { stage: 0, progress: 1 };
+    trainers.set(USER.id, latest);
+    const write = /** @type {jest.Mock} */ (findAndUpdateDocument);
+    write.mockResolvedValueOnce({ value: null });
+    expect((await updateTrainer(/** @type {WithId<Trainer>} */ (stale))).err).toBeTruthy();
+    expect(write).toHaveBeenCalledTimes(1);
+  });
+
+  it("only previews unclaimed paying levels across mixed historical key types", () => {
+    const trainer = /** @type {Trainer} */ (makeTrainer({ level: 5, claimedLevelRewards: ["1", 2, "3"] }));
+    expect(trainerGifts(trainer, getFullUTCDate()).levels).toEqual({
+      level: 5, claimed: [1, 2, 3], available: [4, 5], rewards: { money: 1400, backpack: { 2: 3, 3: 1 } },
+    });
   });
 
   it("preserves daily, weekly, regeneration and missing nested default behavior", async () => {

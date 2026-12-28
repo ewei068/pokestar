@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ApiError } from "../http";
 import { PageBack } from "../navigation/PageBack";
-import { craftingHref, readCraftRecipe, routeHref } from "../navigation/routes";
+import { craftingHref, readCraftRecipe, routeHref, shopHref } from "../navigation/routes";
 import { SiteIcon } from "../navigation/SiteIcon";
 import { usePlayer } from "../player/PlayerProvider";
 import type { CraftCommand, CraftItem, CraftQuantity, CraftResult } from "./types";
@@ -43,6 +43,9 @@ export function MorePage() {
     <h1>More</h1>
     <section className="ui-panel craft-entry">
       <a className="ui-button" href={craftingHref(new URL(window.location.href))}><SiteIcon name="crafting" /><span>Crafting</span><span aria-hidden="true">→</span></a>
+      <a className="ui-button" data-tutorial-anchor="shop" href={shopHref(new URL(window.location.href))}>
+        <SiteIcon name="shop" /><span>Pokemart</span><span aria-hidden="true">→</span>
+      </a>
     </section>
   </main>;
 }

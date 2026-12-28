@@ -9,14 +9,18 @@ const {
   questTypeEnum,
   achievementConfig,
 } = require("../config/questConfig");
+const { backpackItemConfig } = require("../config/backpackConfig");
+const { collectionNames } = require("../config/databaseConfig");
+const { trainerFields } = require("../config/trainerConfig");
+const { findAndUpdateDocument } = require("../database/mongoHandler");
 const { drawIterable } = require("../utils/gachaUtils");
-const { addRewards } = require("../utils/trainerUtils");
-const { getFullUTCDate } = require("../utils/utils");
+const { addRewards, flattenRewards } = require("../utils/trainerUtils");
+const { getFullUTCDate, getNumIntervalsBetweenDates } = require("../utils/utils");
 const { registerTrainerEventListener } = require("./game/gameEvent");
 const {
   updateTrainer,
   getTrainer,
-  refreshTrainer,
+  getTrainerFromId,
   emitTrainerEvent,
 } = require("./trainer");
 const { logger } = require("../log");
@@ -28,8 +32,14 @@ const { trainerEventEnum } = require("../enums/gameEnums");
  * @param {TutorialStageEnum} stage
  * @returns {Promise<boolean>}
  */
-const hasTrainerMetTutorialStageRequirements = async (trainer, stage) =>
-  await newTutorialConfig[stage]?.checkRequirements?.(trainer);
+const hasTrainerMetTutorialStageRequirements = async (trainer, stage) => {
+  try {
+    return await newTutorialConfig[stage]?.checkRequirements?.(trainer);
+  } catch (error) {
+    logger.error(error);
+    return false;
+  }
+};
 
 const hasTrainerMetCurrentTutorialStageRequirements = async (trainer) =>
   await hasTrainerMetTutorialStageRequirements(
@@ -49,57 +59,94 @@ const hasUserMetCurrentTutorialStageRequirements = async (user) => {
   return await hasTrainerMetCurrentTutorialStageRequirements(trainer);
 };
 
+/** @param {unknown} stage @returns {stage is TutorialStageEnum} */
+const isTutorialRewardStage = (stage) =>
+  typeof stage === "string" && stage !== "completed" && Object.prototype.hasOwnProperty.call(newTutorialConfig, stage);
+
+// Match the trainer fields read by the existing tutorial predicates. Pokémon
+// predicates are evaluated on the owned collection immediately before the write.
+const tutorialRequirementFields = [
+  "tutorialData", "party.pokemonIds", "claimedDaily", "claimedLevelRewards",
+  "defeatedNPCs", "purchasedShopItemsToday", "locations", "level",
+  "questData", "hasDarkrai", "dreamCards", "lastTowerStage", "lastCorrected",
+];
+
+/** @type {Partial<Record<TutorialStageEnum, number>>} */
+const tutorialRefreshInterval = {
+  dailyRewards: trainerFields.claimedDaily.refreshInterval,
+  buyPokeballs: trainerFields.purchasedShopItemsToday.refreshInterval,
+  quests: trainerFields.claimedDaily.refreshInterval,
+  autoBattle: trainerFields.dreamCards.refreshInterval,
+  battleTower: trainerFields.lastTowerStage.refreshInterval,
+};
+
 /**
- * Only use if trainer is up-to-date
- * @param {WithId<Trainer>} trainer
+ * @param {WithId<Trainer>} initialTrainer
  * @param {TutorialStageEnum} stage
- * @returns {Promise<{ data?: WithId<Trainer>, err?: string }>}
+ * @param {string=} requestId
+ * @returns {Promise<{data?: WithId<Trainer>, rewards?: FlattenedRewards, code?: string}>}
  */
-const completeTutorialStageForTrainer = async (trainer, stage) => {
-  // check if trainer already has stage complete
-  if (trainer.tutorialData.completedTutorialStages[stage]) {
-    return { err: "You have already completed this stage!" };
-  }
-
-  // check if met stage requirements
-  const hasMetRequirements = await hasTrainerMetTutorialStageRequirements(
-    trainer,
-    stage
-  );
-  if (!hasMetRequirements) {
-    return { err: "You have not met the requirements!" };
-  }
-
-  // give rewards
-  const { rewards } = newTutorialConfig[stage];
-  addRewards(trainer, rewards);
-
-  // set stage as complete. if current stage is the same as the completed stage, find next incomplete stage
-  trainer.tutorialData.completedTutorialStages[stage] = true;
-  if (
-    trainer.tutorialData.currentTutorialStage === stage ||
-    trainer.tutorialData.currentTutorialStage === "completed"
-  ) {
-    let stageIndex = newTutorialStages.indexOf(stage);
-    while (
-      stageIndex < newTutorialStages.length - 1 && // -1 to prevent overflow
-      trainer.tutorialData.completedTutorialStages[
-        newTutorialStages[stageIndex]
-      ]
-    ) {
-      stageIndex += 1;
+const claimTutorialStage = async (initialTrainer, stage, requestId) => {
+  if (!isTutorialRewardStage(stage)) return { code: "invalid_tutorial_claim" };
+  let trainer = initialTrainer;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    if (requestId) {
+      const saved = Object.entries(trainer.tutorialClaimReceipts ?? {})
+        .find(([, receipt]) => receipt.requestId === requestId);
+      if (saved) {
+        return saved[0] === stage ? { data: trainer, rewards: saved[1].rewards } :
+          { code: "tutorial_id_conflict" };
+      }
     }
-    trainer.tutorialData.currentTutorialStage =
-      newTutorialStages[stageIndex] ?? "completed";
-  }
+    if (trainer.tutorialData.completedTutorialStages[stage]) return { code: "tutorial_claimed" };
+    const started = new Date();
+    const interval = tutorialRefreshInterval[stage];
+    if (interval && getNumIntervalsBetweenDates(interval, started, new Date(trainer.lastCorrected)) > 0) {
+      const latest = await getTrainerFromId(trainer.userId);
+      if (!latest.data) throw new Error("Couldn't refresh tutorial progress.");
+      trainer = latest.data;
+      continue;
+    }
+    if (!await newTutorialConfig[stage].checkRequirements(trainer)) return { code: "tutorial_changed" };
 
-  // update trainer
-  const { err: updateErr } = await updateTrainer(trainer);
-  if (updateErr) {
-    return { err: "Failed to claim rewards!" };
-  }
+    const tutorialData = structuredClone(trainer.tutorialData);
+    tutorialData.completedTutorialStages[stage] = true;
+    if (tutorialData.currentTutorialStage === stage || tutorialData.currentTutorialStage === "completed") {
+      tutorialData.currentTutorialStage = newTutorialStages.slice(newTutorialStages.indexOf(stage))
+        .find(id => !tutorialData.completedTutorialStages[id]) ?? "completed";
+    }
 
-  return refreshTrainer(trainer);
+    const rewards = flattenRewards(newTutorialConfig[stage].rewards);
+    /** @type {Record<string, number>} */
+    const inc = {};
+    if (rewards.money) inc.money = rewards.money;
+    if (rewards.dreamCards) inc.dreamCards = rewards.dreamCards;
+    for (const [item, quantity] of Object.entries(rewards.backpack ?? {})) {
+      inc[`backpack.${backpackItemConfig[item].category}.${item}`] = quantity;
+    }
+    /** @type {Record<string, unknown>} */
+    const filter = { userId: trainer.userId };
+    for (const field of tutorialRequirementFields) {
+      const value = field === "party.pokemonIds" ? trainer.party?.pokemonIds : trainer[field];
+      filter[field] = value === undefined ? { $exists: false } : value;
+    }
+    if (!interval || getNumIntervalsBetweenDates(interval, new Date(), started) === 0) {
+      const saved = await findAndUpdateDocument(collectionNames.USERS, filter, {
+        $set: {
+          tutorialData,
+          [`tutorialClaimReceipts.${stage}`]: requestId ? { requestId, rewards } : { rewards },
+        },
+        $inc: inc,
+      }, { upsert: false, returnDocument: "after" });
+      if (saved.value) return { data: /** @type {WithId<Trainer>} */ (saved.value), rewards };
+    }
+
+    const latest = await getTrainerFromId(trainer.userId);
+    if (!latest.data) throw new Error("Couldn't refresh tutorial progress.");
+    trainer = latest.data;
+  }
+  // Leave a contested request recoverable, including a winner on the last read.
+  throw new Error("Couldn't confirm tutorial claim.");
 };
 
 /**
@@ -108,11 +155,16 @@ const completeTutorialStageForTrainer = async (trainer, stage) => {
  */
 const completeTutorialStageForUser = async (user, stage) => {
   const { data: trainer, err } = await getTrainer(user);
-  if (err) {
-    return { err };
+  if (err) return { err };
+  try {
+    const result = await claimTutorialStage(trainer, stage);
+    if (result.data) return { data: result.data };
+    return { err: result.code === "tutorial_claimed" ? "You have already completed this stage!" :
+      "You have not met the requirements!" };
+  } catch (error) {
+    logger.error(error);
+    return { err: "Could not confirm the claim. Check your tutorial progress." };
   }
-
-  return await completeTutorialStageForTrainer(trainer, stage);
 };
 
 /**
@@ -782,7 +834,8 @@ module.exports = {
   hasTrainerMetTutorialStageRequirements,
   hasTrainerMetCurrentTutorialStageRequirements,
   hasUserMetCurrentTutorialStageRequirements,
-  completeTutorialStageForTrainer,
+  isTutorialRewardStage,
+  claimTutorialStage,
   completeTutorialStageForUser,
   getAndSetQuestData,
   getDailyQuests,

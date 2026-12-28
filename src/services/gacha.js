@@ -15,7 +15,6 @@ const {
   backpackItems,
 } = require("../config/backpackConfig");
 const {
-  dailyRewardChances,
   pokemonRollRules,
   pokeballConfig,
   bannerConfig,
@@ -36,10 +35,8 @@ const {
 } = require("../utils/gachaUtils");
 const {
   trainerFields,
-  NUM_DAILY_SHARDS,
-  NUM_DAILY_REWARDS,
 } = require("../config/trainerConfig");
-const { getTrainer, emitTrainerEvent } = require("./trainer");
+const { getTrainer, getTrainerFromId, emitTrainerEvent, saveTrainerSnapshot } = require("./trainer");
 const { getState } = require("./state");
 
 const { logger } = require("../log");
@@ -54,95 +51,30 @@ const { buildBannerEmbed } = require("../embeds/pokemonEmbeds");
 const { buildScrollActionRow } = require("../components/scrollActionRow");
 const { eventNames } = require("../config/eventConfig");
 const { buildButtonActionRow } = require("../components/buttonActionRow");
-const { addItems } = require("../utils/trainerUtils");
+const { claimTrainerGift } = require("./trainerRewards");
 const { equipmentConfig } = require("../config/equipmentConfig");
 const { heldItemIdEnum } = require("../enums/battleEnums");
 const { trainerEventEnum } = require("../enums/gameEnums");
 const { jirachiMythicConfig } = require("../config/mythicConfig");
 
-const DAILY_MONEY = process.env.STAGE === stageNames.ALPHA ? 100000 : 300;
-
 /**
- * @param {Trainer} trainer
+ * @param {WithId<Trainer>} trainer
  * @returns {Promise<{data?: FlattenedRewards, err?: string}>}
  */
 const drawDaily = async (trainer) => {
-  // check if new day; if in alpha, ignore
-  if (!trainer.claimedDaily || process.env.STAGE === stageNames.ALPHA) {
-    trainer.claimedDaily = true;
-  } else {
-    // get tomorrow
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    tomorrow.setUTCHours(0, 0, 0, 0);
-    const tomorrowTime = tomorrow.getTime();
-    return {
-      data: null,
-      err: `You already claimed your daily rewards today! You can claim your next reward <t:${Math.floor(
-        tomorrowTime / 1000
-      )}:R>.`,
-    };
-  }
-
-  // triple shards and money if have celebi
-  const mult = trainer.hasCelebi ? 3 : 1;
-
-  const results = drawDiscrete(dailyRewardChances, NUM_DAILY_REWARDS);
-  const reducedResults = results.reduce((acc, curr) => {
-    if (acc[curr] === undefined) {
-      acc[curr] = 1;
-    } else {
-      acc[curr] += 1;
-    }
-    return acc;
-  }, {});
-
-  // add shards
-  reducedResults[backpackItems.KNOWLEDGE_SHARD] = NUM_DAILY_SHARDS * mult;
-  reducedResults[backpackItems.EMOTION_SHARD] = NUM_DAILY_SHARDS * mult;
-  reducedResults[backpackItems.WILLPOWER_SHARD] = NUM_DAILY_SHARDS * mult;
-
-  // if alpha, give 10 mints
-  if (process.env.STAGE === stageNames.ALPHA) {
-    reducedResults[backpackItems.MINT] = 10;
-  }
-
-  const moneyInc = DAILY_MONEY * mult;
-  trainer.money += moneyInc;
-  Object.entries(reducedResults).forEach(([key, value]) => {
-    addItems(trainer, key, value);
-  });
   try {
-    const res = await updateDocument(
-      collectionNames.USERS,
-      { userId: trainer.userId },
-      {
-        $set: { backpack: trainer.backpack, claimedDaily: true },
-        $inc: { money: moneyInc },
-      }
-    );
-    if (res.modifiedCount === 0) {
-      logger.error(`Failed to daily draw and update ${trainer.user.username}.`);
-      return { data: null, err: "Error daily draw update." };
+    const result = await claimTrainerGift(trainer, "daily", getTrainerFromId);
+    if (result.receipt) {
+      // The Discord command also displays the new wallet and item counts.
+      Object.assign(trainer, result.data);
+      return { data: result.receipt.rewards };
     }
-    logger.info(`Daily draw and update ${trainer.user.username}.`);
-
-    // emit event
-    await emitTrainerEvent(trainerEventEnum.CLAIMED_DAILY_REWARDS, {
-      // @ts-ignore
-      trainer,
-    });
+    const tomorrow = Math.floor(Date.now() / 86400000 + 1) * 86400;
+    return { err: `You already claimed your daily rewards today! You can claim your next reward <t:${tomorrow}:R>.` };
   } catch (error) {
     logger.error(error);
-    return { data: null, err: "Error daily draw update." };
+    return { err: "Error daily draw update." };
   }
-
-  const rv = {
-    money: moneyInc,
-    backpack: reducedResults,
-  };
-
-  return { data: rv, err: null };
 };
 
 /**
@@ -463,18 +395,13 @@ const usePokeball = async (trainer, pokeballId, bannerIndex, quantity = 1) => {
   }
 
   try {
-    const res = await updateDocument(
-      collectionNames.USERS,
-      { userId: trainer.userId },
-      {
-        $set: {
-          backpack: trainer.backpack,
-          beginnerRolls: trainer.beginnerRolls,
-          banners: trainer.banners,
-        },
-      }
-    );
-    if (res.modifiedCount === 0) {
+    const saved = await saveTrainerSnapshot(trainer, async (next, filter) => {
+      const result = await updateDocument(collectionNames.USERS, filter, {
+        $set: { backpack: next.backpack, beginnerRolls: next.beginnerRolls, banners: next.banners },
+      });
+      return result.modifiedCount > 0 ? result : null;
+    });
+    if (!saved) {
       logger.error(
         `Failed to use pokeball and update ${trainer.user.username}.`
       );

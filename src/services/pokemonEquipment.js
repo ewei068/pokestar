@@ -112,7 +112,7 @@ const changeEquipment = async (user, pokemonId, equipmentType, kind, slotId, exp
   } catch {
     return { err: "This Pokemon's equipment could not be calculated.", code: "equipment_unavailable", status: 503 };
   }
-  const filter = { userId: user.id, _id: pokemon._id };
+  const filter = { userId: user.id, _id: pokemon._id, releaseId: { $exists: false } };
   for (const field of ["exp", "level", "evs", "speciesId", "natureId", "ivs", "equipments"]) {
     filter[field] = pokemon[field] === undefined ? { $exists: false } : { $eq: pokemon[field] };
   }

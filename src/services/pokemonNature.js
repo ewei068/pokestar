@@ -70,7 +70,7 @@ const changePokemonNature = async (user, pokemonId, natureId, expectedNatureId) 
   const inventory = prepareBackpackChange(trainer, { [backpackItems.MINT]: -1 });
   if (!inventory) return { err: "You do not have a mint! Get them daily from `/pve palmer`.", code: "insufficient_mints", status: 400 };
   const candidate = calculatePokemonStats({ ...pokemon, natureId: /** @type {NatureEnum} */ (selected) }, pokemonConfig[pokemon.speciesId]);
-  const filter = { userId: user.id, _id: pokemon._id };
+  const filter = { userId: user.id, _id: pokemon._id, releaseId: { $exists: false } };
   for (const field of ["exp", "level", "evs", "speciesId", "natureId", "ivs", "equipments"]) {
     filter[field] = pokemon[field] === undefined ? { $exists: false } : { $eq: pokemon[field] };
   }

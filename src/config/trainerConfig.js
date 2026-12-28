@@ -17,6 +17,7 @@ const { getNumIntervalsBetweenDates } = require("../utils/utils");
 
 const MAX_TRAINER_LEVEL = 100;
 const MAX_POKEMON = 500;
+const CELEBI_LEVEL = process.env.STAGE === stageNames.ALPHA ? 40 : 75;
 const MAX_RELEASE = 10;
 
 /**
@@ -1655,6 +1656,7 @@ module.exports = {
   getTrainerLevelExp,
   MAX_TRAINER_LEVEL,
   MAX_POKEMON,
+  CELEBI_LEVEL,
   MAX_RELEASE,
   levelConfig,
   expMultiplier,

@@ -4,9 +4,10 @@ const { emojis } = require("../enums/emojis");
 const { trainerEventEnum } = require("../enums/gameEnums");
 const { pokemonIdEnum } = require("../enums/pokemonEnums");
 const {
-  checkNumPokemon,
   listPokemonsFromTrainer: listPokemons,
 } = require("../services/pokemon");
+const { getCollection } = require("../database/mongoHandler");
+const { collectionNames } = require("./databaseConfig");
 const { getExtraTrainerInfo } = require("../services/trainer");
 const {
   getIdFromTowerStage,
@@ -36,6 +37,18 @@ const { shopItems } = require("./shopConfig");
  * }} TutorialStageData
  */
 
+/**
+ * Tutorial stages check saved ownership and facts. Limit the read at the
+ * threshold so projecting the catalog can skip hydration of large rosters.
+ * @param {Trainer} trainer
+ * @param {number} minimum
+ * @param {Record<string, unknown>=} requirement
+ */
+const ownsTutorialPokemon = async (trainer, minimum, requirement = {}) => {
+  const collection = await getCollection(collectionNames.USER_POKEMON);
+  return await collection.countDocuments({ ...requirement, userId: trainer.userId }, { limit: minimum }) >= minimum;
+};
+
 // TODO: progress strngs?
 /** @satisfies {Record<string, TutorialStageData>} */
 const newTutorialConfigRaw = {
@@ -63,10 +76,7 @@ const newTutorialConfigRaw = {
       "The first thing to do is catch Pokemon! **To catch new Pokemon, use the `/gacha` command**. \n## `/gacha`",
     requirementString: "Catch 1x Pokemon",
     proceedString: "Use `/gacha` and catch a Pokemon! \n## `/gacha`",
-    checkRequirements: async (trainer) =>
-      await checkNumPokemon(trainer)
-        .then((res) => (res.numPokemon ?? 0) > 0)
-        .catch(() => false),
+    checkRequirements: (trainer) => ownsTutorialPokemon(trainer, 1),
     rewards: {
       money: 1000,
     },
@@ -115,10 +125,7 @@ const newTutorialConfigRaw = {
       "Catch more Pokemon to build your team! **Use `/gacha` to catch 6 Pokemon**.\n## `/gacha`",
     requirementString: "Catch 6x Pokemon",
     proceedString: "Use `/gacha` to catch 6 Pokemon! \n## `/gacha`",
-    checkRequirements: async (trainer) =>
-      await checkNumPokemon(trainer)
-        .then((res) => (res.numPokemon ?? 0) >= 6)
-        .catch(() => false),
+    checkRequirements: (trainer) => ownsTutorialPokemon(trainer, 6),
     rewards: {
       backpack: {
         [backpackCategories.POKEBALLS]: {
@@ -287,16 +294,7 @@ const newTutorialConfigRaw = {
     requirementString: "Have 1x Pokemon at level 12 or higher",
     proceedString:
       "Use `/train` to train a Pokemon to level 12. \n## `/train <id>`",
-    checkRequirements: async (trainer) => {
-      const { data: pokemons } = await listPokemons(trainer, {
-        pageSize: 1,
-        page: 1,
-        filter: {
-          level: { $gte: 12 },
-        },
-      });
-      return (pokemons?.length ?? 0) > 0;
-    },
+    checkRequirements: (trainer) => ownsTutorialPokemon(trainer, 1, { level: { $gte: 12 } }),
     rewards: {
       backpack: {
         [backpackCategories.POKEBALLS]: {
@@ -387,16 +385,7 @@ const newTutorialConfigRaw = {
     requirementString: "Train 6x Pokemon to level 15",
     proceedString:
       "Use `/train` to train 6 Pokemon to level 15! \n## `/train <id>`",
-    checkRequirements: async (trainer) => {
-      const { data: pokemons } = await listPokemons(trainer, {
-        pageSize: 6,
-        page: 1,
-        filter: {
-          level: { $gte: 15 },
-        },
-      });
-      return (pokemons?.length ?? 0) >= 6;
-    },
+    checkRequirements: (trainer) => ownsTutorialPokemon(trainer, 6, { level: { $gte: 15 } }),
     rewards: {
       money: 1000,
       backpack: {
@@ -513,16 +502,7 @@ const newTutorialConfigRaw = {
       "Now that you can win battles, use `/pve` to **train 6 Pokemon to level 30.**",
     requirementString: "Train 6x Pokemon to level 30",
     proceedString: "Use `/pve` and `/train` to train 6 Pokemon to level 30!",
-    checkRequirements: async (trainer) => {
-      const { data: pokemons } = await listPokemons(trainer, {
-        pageSize: 6,
-        page: 1,
-        filter: {
-          level: { $gte: 30 },
-        },
-      });
-      return (pokemons?.length ?? 0) >= 6;
-    },
+    checkRequirements: (trainer) => ownsTutorialPokemon(trainer, 6, { level: { $gte: 30 } }),
     rewards: {
       money: 2000,
       backpack: {
@@ -583,10 +563,7 @@ const newTutorialConfigRaw = {
       "You should keep using the `/gacha` to catch strong Pokemon. **Catch 50 Pokemon.** \n## `/gacha`",
     requirementString: "Catch 50x Pokemon",
     proceedString: "Use `/gacha` to catch 50 Pokemon! \n## `/gacha`",
-    checkRequirements: async (trainer) =>
-      await checkNumPokemon(trainer)
-        .then((res) => (res.numPokemon ?? 0) >= 50)
-        .catch(() => false),
+    checkRequirements: (trainer) => ownsTutorialPokemon(trainer, 50),
     rewards: {
       money: 1000,
       backpack: {
@@ -642,16 +619,7 @@ const newTutorialConfigRaw = {
       "Now that you have caught more Pokemon, **train 6 Pokemon to level 50.**\n\n**More difficult trainers provide more EXP!**",
     requirementString: "Train 6x Pokemon to level 50",
     proceedString: "Use `/pve` and `/train` to train 6 Pokemon to level 50!",
-    checkRequirements: async (trainer) => {
-      const { data: pokemons } = await listPokemons(trainer, {
-        pageSize: 6,
-        page: 1,
-        filter: {
-          level: { $gte: 50 },
-        },
-      });
-      return (pokemons?.length ?? 0) >= 6;
-    },
+    checkRequirements: (trainer) => ownsTutorialPokemon(trainer, 6, { level: { $gte: 50 } }),
     rewards: {
       money: 2000,
       backpack: {
@@ -715,16 +683,7 @@ const newTutorialConfigRaw = {
       "Now that you have taken on the Battle Tower, **train 6 Pokemon to level 75.**",
     requirementString: "Train 6x Pokemon to level 75",
     proceedString: "Use `/pve` and `/train` to train 6 Pokemon to level 75!",
-    checkRequirements: async (trainer) => {
-      const { data: pokemons } = await listPokemons(trainer, {
-        pageSize: 6,
-        page: 1,
-        filter: {
-          level: { $gte: 75 },
-        },
-      });
-      return (pokemons?.length ?? 0) >= 6;
-    },
+    checkRequirements: (trainer) => ownsTutorialPokemon(trainer, 6, { level: { $gte: 75 } }),
     rewards: {
       money: 1000,
       backpack: {
@@ -799,16 +758,7 @@ const newTutorialConfigRaw = {
       "Now that you have won many battles, **train 6 Pokemon to level 100.** The maximum level for Pokemon from training is 100.\n\nRemember, **more difficult trainers provide more EXP!**",
     requirementString: "Train 6x Pokemon to level 100",
     proceedString: "Use `/pve` and `/train` to train 6 Pokemon to level 100!",
-    checkRequirements: async (trainer) => {
-      const { data: pokemons } = await listPokemons(trainer, {
-        pageSize: 6,
-        page: 1,
-        filter: {
-          level: { $gte: 100 },
-        },
-      });
-      return (pokemons?.length ?? 0) >= 6;
-    },
+    checkRequirements: (trainer) => ownsTutorialPokemon(trainer, 6, { level: { $gte: 100 } }),
     rewards: {
       money: 31000,
       backpack: {
@@ -840,16 +790,7 @@ const newTutorialConfigRaw = {
     requirementString: "Complete the previous stage",
     proceedString:
       "Use `/train pokemonid: {pokemon id} location: track` to train a Pokemon's Speed EVs to 252.",
-    checkRequirements: async (trainer) => {
-      const { data: pokemons } = await listPokemons(trainer, {
-        pageSize: 1,
-        page: 1,
-        filter: {
-          "evs.5": { $gte: 252 },
-        },
-      });
-      return (pokemons?.length ?? 0) > 0;
-    },
+    checkRequirements: (trainer) => ownsTutorialPokemon(trainer, 1, { "evs.5": { $gte: 252 } }),
     rewards: {
       backpack: {
         [backpackCategories.POKEBALLS]: {
@@ -887,16 +828,7 @@ const newTutorialConfigRaw = {
       "Now that you have defeated New Island, you can catch the Mythical Mew! **Use `/mythic mew` to catch the Mythical Mew.**\n\nMew is a powerful Pokemon who can learn many different moves!",
     requirementString: "Catch Mew",
     proceedString: "Use `/mythic mew` to catch the Mythical Mew!",
-    checkRequirements: async (trainer) => {
-      const { data: pokemons } = await listPokemons(trainer, {
-        pageSize: 1,
-        page: 1,
-        filter: {
-          speciesId: pokemonIdEnum.MEW,
-        },
-      });
-      return (pokemons?.length ?? 0) > 0;
-    },
+    checkRequirements: (trainer) => ownsTutorialPokemon(trainer, 1, { speciesId: pokemonIdEnum.MEW }),
     rewards: {
       money: 10000,
       backpack: {

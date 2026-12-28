@@ -3,6 +3,8 @@ import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { ApiError } from "../http";
 import { PartyPresetsFeature } from "../collection/PartyPresetsFeature";
 import { CollectionWorkspace } from "../collection/CollectionWorkspace";
+import { ReleaseReview } from "../collection/ReleaseReview";
+import { useCollectionActions } from "../collection/useCollectionActions";
 import { usePlayer } from "./PlayerProvider";
 import { partyPresetsHref, pokemonHref, pokemonUpgradeHref, pokemonUpgradeTabs, readOwnedPokemon, readPartyPreset, readPokemonUpgrade } from "../navigation/routes";
 import { PokemonUpgradeWorkspace } from "../upgrades/PokemonUpgradeWorkspace";
@@ -84,6 +86,20 @@ export const CollectionFeature = () => {
   const collection = useQuery({ ...data.collection(query), placeholderData: keepPreviousData, enabled: !subpage && !mutation.isPending });
   const party = useQuery({ ...data.party(), enabled: !subpage && !mutation.isPending });
   const detail = useQuery({ ...data.pokemon(selectedId || ""), enabled: !subpage && Boolean(selectedId) && !mutation.isPending });
+  const [selection, setSelection] = useState<string[] | null>(null);
+  const actions = useCollectionActions(collection.data?.pendingRelease, ids => {
+    setSelection(null);
+    if (selectedId && ids.includes(selectedId)) {
+      setSelectedId(null);
+      window.history.replaceState(window.history.state, "", pokemonHref(new URL(window.location.href), null));
+    }
+    setMessage(null);
+  });
+  useEffect(() => {
+    if (!collection.isPlaceholderData && collection.data && query.page > collection.data.totalPages) {
+      setQuery({ ...query, page: collection.data.totalPages });
+    }
+  }, [query, collection.data, collection.isPlaceholderData]);
   const perform = (operation: PlayerOperation) => {
     if (subpage || mutation.isPending) return;
     setMessage(null);
@@ -95,6 +111,7 @@ export const CollectionFeature = () => {
   };
   const queryChange = (next: CollectionQuery, explicit: boolean) => {
     if (explicit && mutation.isPending) return;
+    if (selection) setSelection([]);
     setQuery(next);
     if (explicit && !fresh(data.collection(next).queryKey)) perform({ kind: "collection", query: next });
   };
@@ -141,11 +158,22 @@ export const CollectionFeature = () => {
   const UpgradeFeature = upgrade && upgradeFeatures[upgrade.feature];
   return <main className="page-shell owned-page">
     <div ref={collectionView} hidden={Boolean(subpage)}><h1>Your Pokémon</h1>
+    {(actions.pending || actions.notice) && <div role="status" className="collection-action-status">
+      <span>{actions.notice || (actions.busy ? "Releasing…" : "Check your last release before trying again.")}</span>
+      {actions.pending && <button type="button" className="ui-button" disabled={actions.busy}
+        onClick={() => void actions.submit(actions.pending!)}>Check result</button>}
+    </div>}
     <CollectionWorkspace collection={collection.data} party={party.data} pokemon={missing ? undefined : detail.data}
       query={query} onQueryChange={queryChange} selectedId={selectedId} onInspect={inspect}
       onTrain={train} onPresets={openPresets} active={!subpage}
-      onOperation={perform} pending={mutation.isPending} loading={collection.isPending || collection.isPlaceholderData} detailUnavailable={missing} detailLoading={Boolean(selectedId) && detail.isPending}
+      selection={selection} onSelection={setSelection} onReview={(ids, batch) => actions.setReview({ ids, batch })}
+      onLock={actions.lock} blocked={Boolean(actions.pending)}
+      actionStatus={actions.notice || actions.pending?.requestId}
+      onOperation={perform} pending={mutation.isPending || actions.busy} loading={collection.isPending || collection.isPlaceholderData} detailUnavailable={missing} detailLoading={Boolean(selectedId) && detail.isPending}
       error={message || readError} onRefresh={() => { setMessage(null); void data.refresh(); }} /></div>
+    {!subpage && actions.review && <ReleaseReview ids={actions.review.ids} batch={actions.review.batch}
+      sprites={new Map([...(collection.data?.items ?? []), ...(detail.data ? [detail.data] : [])].map(item => [item.id, item.spriteUrl]))}
+      busy={actions.busy} onDeselect={setSelection} onConfirm={actions.submit} onClose={() => actions.setReview(null)} />}
     {presetNumber !== null && <PartyPresetsFeature number={presetNumber} onSelect={selectPreset} onBack={closeSubpage} />}
     {upgrade && UpgradeFeature && <PokemonUpgradeWorkspace pokemonId={upgrade.pokemonId} title={pokemonUpgradeTabs[upgrade.feature]}
       feature={upgrade.feature} onFeatureChange={changeUpgrade} onBack={closeSubpage}>

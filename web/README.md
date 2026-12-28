@@ -98,6 +98,31 @@ existing read/action quotas; the backend owns previews, stock and persistence.
 See [local acceptance](../docs/verification/nature-held-items-2026-11-08.md) for
 verification and the existing cross-document reliability limits.
 
+### Vite cache recovery
+
+If the page is blank or Vite reports a missing optimized chunk or an outdated
+dependency, check the browser's failed module requests. The launcher checks
+the HTML and API, so it can pass when a browser still has an old module URL.
+Use the feature checkout's Node version from `.nvmrc` and the registered
+`http://localhost:5173/` address. Hard-refresh the tab (⌘ Shift R on macOS).
+
+Vite uses `web/.cache/vite` in each checkout. This keeps the generated files
+separate when `web/node_modules` points to a sibling worktree. If the error
+persists, verify the server's working directory and stop that checkout's
+launcher. From the feature root, move only its generated cache aside and
+restart the paired app and API.
+
+```sh
+mv web/.cache/vite "$(mktemp -d)/vite"
+npm run dev:web
+```
+
+If the cache is absent, start the launcher directly. Leave shared dependencies
+alone. From a second shell run `npm run dev:web -- --check`, then hard-refresh
+and verify the page renders without failed JavaScript requests. A signed-out
+browser should reach Discord sign-in. A signed-in browser should load the
+existing trainer. Keep the launcher running.
+
 ## Local HTTPS and phone testing (macOS)
 
 The phone and Mac use one HTTPS origin. Vite forwards `/api` to Node on loopback;

@@ -5,11 +5,11 @@
  *
  * pokemon.js  builds all basic interactions involving pokemon and pokemon logic.
  */
+const { randomUUID } = require("node:crypto");
 const { logger } = require("../log");
 const {
   updateDocument,
   getCollection,
-  deleteDocuments,
   QueryBuilder,
   countDocuments,
   findAndUpdateDocument,
@@ -19,23 +19,17 @@ const { getOrSetDefault, idFrom, formatMoney } = require("../utils/utils");
 const {
   natureConfig,
   pokemonConfig,
-  rarities,
   rarityConfig,
 } = require("../config/pokemonConfig");
-const {
-  MAX_RELEASE,
-  MAX_POKEMON,
-} = require("../config/trainerConfig");
+const { MAX_RELEASE } = require("../config/trainerConfig");
 const {
   calculateEffectiveSpeed,
-  calculateWorth,
   getAbilityOrder,
   getPokemonOrder,
   getPokemonIdToIndex,
-  getPartyPokemonIds,
   getAvailableForms,
 } = require("../utils/pokemonUtils");
-const { locations, locationConfig } = require("../config/locationConfig");
+const { collectionCapacity } = require("../utils/collectionCapacity");
 const { calculateTrainingProgress, getTrainingYield } = require("../utils/trainingUtils");
 const {
   buildSpeciesDexEmbed,
@@ -79,6 +73,7 @@ const {
 const { prepareBackpackChange, writeBackpackChange } = require("./backpack");
 const { buildPokemonSelectRow } = require("../components/pokemonSelectRow");
 const { buildEquipmentSelectRow } = require("../components/equipmentSelectRow");
+const { previewRelease, releaseReasons, setLock } = require("./pokemonRelease");
 const { stageNames } = require("../config/stageConfig");
 const { emojis } = require("../enums/emojis");
 const { trainerEventEnum } = require("../enums/gameEnums");
@@ -88,13 +83,15 @@ const PAGE_SIZE = 10;
 
 /**
  * @param {WithId<Pokemon>} pokemon
+ * @param {string=} previousOwner
  * @returns {Promise<{err: string?}>}
  */
-const updatePokemon = async (pokemon) => {
+const updatePokemon = async (pokemon, previousOwner = pokemon.userId) => {
   try {
     const res = await updateDocument(
       collectionNames.USER_POKEMON,
-      { _id: idFrom(pokemon._id) },
+      { _id: pokemon._id, userId: previousOwner, releaseId: { $exists: false },
+        locked: pokemon.locked ? true : { $in: [false, null] } },
       { $set: pokemon }
     );
     if (res.modifiedCount === 0) {
@@ -248,10 +245,11 @@ const DEPRECATEDcalculateAndUpdatePokemonStats = async (
     oldIvTotal !== pokemon.ivTotal
   ) {
     try {
+      const { locked, releaseId, ...changes } = pokemon;
       const res = await findAndUpdateDocument(
         collectionNames.USER_POKEMON,
-        { userId: pokemon.userId, _id: idFrom(pokemon._id) },
-        { $set: pokemon }
+        { userId: pokemon.userId, _id: pokemon._id, releaseId: { $exists: false } },
+        { $set: changes }
       );
       if (!res.value) {
         logger.warn(`Failed to update Pokemon ${pokemon._id}.`);
@@ -498,31 +496,6 @@ const getIdFromNameOrId = async (user, nameOrId, interaction, defer = true) => {
 };
 
 /**
- * @param {Trainer} trainer
- * @param {string[]} pokemonIds
- * @returns {Promise<{data: number?, err: string?}>}
- */
-const releasePokemons = async (trainer, pokemonIds) => {
-  // remove pokemon from trainer's collection
-  try {
-    const res = await deleteDocuments(collectionNames.USER_POKEMON, {
-      userId: trainer.userId,
-      _id: { $in: pokemonIds.map(idFrom) },
-    });
-    if (res.deletedCount === 0) {
-      return { data: null, err: "No Pokemon found." };
-    }
-    logger.info(
-      `${trainer.user.username} released ${res.deletedCount} Pokemon.`
-    );
-    return { data: res.deletedCount, err: null };
-  } catch (error) {
-    logger.error(error);
-    return { data: null, err: "Error releasing Pokemon." };
-  }
-};
-
-/**
  * Generic function to transform a Pokémon (evolution or form change)
  * @param {WithId<Pokemon>} pokemon The Pokémon to transform
  * @param {PokemonIdEnum} targetSpeciesId The new species ID
@@ -602,7 +575,7 @@ const addPokemonExpAndEVs = async (
 ) => {
   const progress = calculateTrainingProgress(trainer, pokemon, exp, evs);
   const candidate = calculatePokemonStats({ ...pokemon, exp: progress.exp, evs: progress.evs, level: progress.level }, pokemonConfig[pokemon.speciesId]);
-  const filter = { userId: trainer.userId, _id: idFrom(pokemon._id) };
+  const filter = { userId: trainer.userId, _id: idFrom(pokemon._id), releaseId: { $exists: false } };
   let patch = /** @type {Partial<WithId<Pokemon>>} */ (candidate);
   if (guarded) {
     // Guard every observed progression/build input, while unrelated fields remain writable.
@@ -613,7 +586,11 @@ const addPokemonExpAndEVs = async (
       stats: candidate.stats, combatPower: candidate.combatPower, ivTotal: candidate.ivTotal };
   }
 
-  if (!guarded) Object.assign(pokemon, candidate);
+  if (!guarded) {
+    Object.assign(pokemon, candidate);
+    delete patch.locked;
+    delete patch.releaseId;
+  }
   // update pokemon
   try {
     const res = await updateDocument(
@@ -726,17 +703,10 @@ const canUpgradeEquipment = (
  * @returns  {Promise<{data?: string?, err: string?}>}
  */
 const toggleLock = async (pokemon) => {
-  pokemon.locked = !pokemon.locked;
   try {
-    const res = await updateDocument(
-      collectionNames.USER_POKEMON,
-      { _id: idFrom(pokemon._id) },
-      { $set: { locked: pokemon.locked } }
-    );
-    if (res.modifiedCount === 0) {
-      logger.warn(`Failed to update Pokemon ${pokemon._id}.`);
-      return { data: null, err: "Error locking Pokemon." };
-    }
+    const saved = await setLock(pokemon.userId, String(pokemon._id), Boolean(pokemon.locked));
+    if (!saved) return { err: "Pokémon changed. Refresh before locking or unlocking it." };
+    pokemon.locked = !pokemon.locked;
   } catch (error) {
     logger.error(error);
     return { data: null, err: "Error locking Pokemon." };
@@ -1225,35 +1195,10 @@ const canRelease = async (trainer, pokemonIds) => {
     };
   }
 
-  // see if any pokemon are mythical
   for (const pokemon of toRelease.data) {
-    if (
-      pokemon.rarity === rarities.MYTHICAL &&
-      process.env.STAGE !== stageNames.ALPHA
-    ) {
-      return {
-        err: `You can't release or trade ${pokemon.name} (${pokemon._id}) because it's mythical!`,
-      };
-    }
-  }
-
-  // see if any pokemon are locked
-  for (const pokemon of toRelease.data) {
-    if (pokemon.locked) {
-      return {
-        err: `You can't release or trade ${pokemon.name} (${pokemon._id}) because it's locked!`,
-      };
-    }
-  }
-
-  // see if any pokemon are in a team
-  const partyUniqueIds = getPartyPokemonIds(trainer);
-  for (const pokemon of toRelease.data) {
-    if (partyUniqueIds.includes(pokemon._id.toString())) {
-      return {
-        err: `You can't release or trade ${pokemon.name} (${pokemon._id}) because it's in one of your parties!`,
-      };
-    }
+    if (pokemon.releaseId) return { err: "A release is already in progress." };
+    const [reason] = releaseReasons(trainer, pokemon);
+    if (reason) return { err: `${pokemon.name} (${pokemon._id}) can’t be released or traded. ${reason}` };
   }
 
   return { toRelease, err: null };
@@ -1298,8 +1243,9 @@ const buildReleaseSend = async (user, pokemonIds) => {
   }
   const { toRelease } = checkRelease;
 
-  // calculate total worth of pokemon
-  const totalWorth = calculateWorth(toRelease.data, null);
+  const preview = await previewRelease(trainer.data, pokemonIds.map(id => id.toLowerCase()));
+  if (preview.items.some(item => item.reasons.length)) return { err: "Pokémon changed. Review your selection again." };
+  const totalWorth = preview.total;
 
   // build list embed
   const embed = buildPokemonListEmbed(
@@ -1309,7 +1255,8 @@ const buildReleaseSend = async (user, pokemonIds) => {
   );
 
   // build confirmation prompt
-  const stateId = setState({ userId: user.id, pokemonIds }, 150);
+  const command = { requestId: randomUUID(), items: preview.items.map(({ id, version }) => ({ id, version })) };
+  const stateId = setState({ userId: user.id, command }, 150);
   const releaseData = {
     stateId,
   };
@@ -1732,12 +1679,12 @@ const buildEquipmentSwapSend = async ({
     if (pokemonUpdate.err) {
       return { err: pokemonUpdate.err };
     }
-    await DEPRECATEDcalculateAndUpdatePokemonStats(
+    const secondUpdate = await DEPRECATEDcalculateAndUpdatePokemonStats(
       pokemon2,
       pokemonConfig[pokemon2.speciesId],
       true
     );
-    // TODO: why don't we check for error here lol
+    if (secondUpdate.err) return { err: secondUpdate.err };
 
     return {
       send: {
@@ -1852,14 +1799,7 @@ const buildNatureSend = async ({ stateId = null, user = null } = {}) => {
  * @returns {Promise<{numPokemon?: number, err?: string}>}
  */
 const checkNumPokemon = async (trainer, quantity = 0) => {
-  let pokemonLimit = MAX_POKEMON;
-  // if trainer has computer lab locations, increase pokemon limit
-  const labLevel = trainer.locations[locations.COMPUTER_LAB];
-  if (labLevel) {
-    pokemonLimit =
-      locationConfig[locations.COMPUTER_LAB].levelConfig[labLevel].storage;
-  }
-
+  const pokemonLimit = collectionCapacity(trainer);
   // check for max pokemon
   try {
     const numPokemon = await countDocuments(collectionNames.USER_POKEMON, {
@@ -1926,7 +1866,7 @@ const transferHeldItem = async (user, pokemonId, heldItemId, expectedHeldItemId)
   if (current !== null) deltas[current] = 1;
   const inventory = prepareBackpackChange(trainer, deltas);
   if (!inventory) return { err: "You don't have this item!", code: "insufficient_items", status: 400 };
-  const filter = { userId: user.id, _id: pokemon._id,
+  const filter = { userId: user.id, _id: pokemon._id, releaseId: { $exists: false },
     heldItemId: pokemon.heldItemId === undefined ? { $exists: false } : { $eq: pokemon.heldItemId } };
   try {
     const savedTrainer = await writeBackpackChange(inventory);
@@ -1977,7 +1917,6 @@ module.exports = {
   calculateAndUpdatePokemonStats,
   DEPRECATEDcalculateAndUpdatePokemonStats,
   getIdFromNameOrId,
-  releasePokemons,
   canRelease,
   addPokemonExpAndEVs,
   trainPokemon,
@@ -1986,6 +1925,7 @@ module.exports = {
   canUpgradeEquipment,
   getPokemonOwnershipStats,
   checkNumPokemon,
+  collectionCapacity,
   buildPokemonInfoSend,
   buildPokemonAllInfoSend,
   buildPokedexSend,

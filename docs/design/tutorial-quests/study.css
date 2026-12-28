@@ -1,0 +1,89 @@
+.quest-tabs a { flex:0 1 auto }
+.tutorial-tools, .options, .practice, .capture, .collection-preview > div {
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap
+}
+.tutorial-tools { justify-content:flex-end; margin:8px 0 }
+.options { gap:8px }
+.options button { min-height:40px; padding:6px 16px; font-size:14px }
+#skip-dialog { width:min(400px, calc(100% - 28px)); padding:22px; color:var(--site-ink); background:#302942 }
+#skip-dialog::backdrop { background:#100b20aa }
+#skip-dialog h2 { font-size:20px }
+#skip-dialog p { line-height:1.5; margin-bottom:20px }
+#skip-dialog .options { justify-content:flex-end }
+.quest-feedback:empty { display:none }
+.quest-workspace { margin-top:12px }
+.quest-actions { gap:10px; margin-bottom:12px }
+.quest-detail p, .quest-detail .requirement { line-height:1.45; font-size:15px }
+.quest-detail .requirement { color:var(--site-accent); margin:14px 0; font-size:14px }
+.quest-detail .lesson-copy { margin:16px 0 }
+.quest-detail .quest-identity p { font-size:13px }
+.quest-detail .off,.quest-detail .dependency { color:var(--site-soft); font-size:13px; margin:8px 0 }
+.quest-catalog .upcoming { margin:16px 4px 4px }
+.field { padding:16px; margin:18px 0; background:#231d36; border-left:3px solid #9b89d6; border-radius:3px }
+.field strong, .inline-lesson strong, .pointer strong { color:var(--site-accent); font-size:16px }
+.field p { margin:10px 0 0 }
+.readiness { display:grid; gap:4px; margin-top:10px }
+.readiness div { display:flex; align-items:center; padding:4px; font-size:13px; gap:8px }
+.readiness div:first-child { border:1px solid #dfbe65; border-radius:3px }
+.readiness img, .collection-preview img,.capture img { width:54px; height:54px; object-fit:contain; image-rendering:pixelated }
+.readiness span { flex:1 }
+.readiness progress { display:block; margin:4px 0 }
+.practice { margin-top:6px }
+.inline-lesson { display:flex; gap:14px; align-items:center; padding:14px 18px; margin:14px 0;
+  background:linear-gradient(115deg,#2c4155,#292641); border-color:#8eaabb; box-shadow:inset 3px 0 #86cabe }
+.inline-lesson > img { width:50px; height:50px; object-fit:contain; image-rendering:pixelated }
+.inline-lesson > div:first-of-type { flex:1 }
+.inline-lesson p, .pointer p { font-size:14px; line-height:1.45; margin:4px 0 8px }
+.inline-lesson .options { flex-direction:column; align-items:start }
+.catch-showcase .inline-lesson { margin:0; border-radius:0 }
+.return-link { margin-block:12px }
+.target { outline:2px solid #ffe395; outline-offset:2px }
+.pointer {
+  position:fixed; z-index:23; width:min(306px, calc(100vw - 24px));
+  padding:14px; border:1px solid #edc65c; border-radius:6px;
+  background:#392e47; box-shadow:0 5px 20px #160e2780;
+}
+.pointer::before {
+  content:""; position:absolute; width:12px; height:12px; background:inherit;
+  border-top:1px solid #edc65c; border-left:1px solid #edc65c;
+  left:calc(var(--tip) - 7px); top:-7px; transform:rotate(45deg)
+}
+.pointer[data-side="above"]::before { top:auto; bottom:-7px; transform:rotate(225deg) }
+.pointer[data-side="right"]::before { top:calc(var(--tip) - 7px); left:-7px; transform:rotate(-45deg) }
+.pointer .options { margin-top:12px; justify-content:flex-end }
+.quest-actions a.primary-button { display:inline-flex; align-items:center; justify-content:center; text-decoration:none }
+.party-strip { display:flex; flex-wrap:wrap; font-size:14px; padding:14px; color:var(--site-soft) }
+.party-strip img { width:33%; height:64px; object-fit:contain; image-rendering:pixelated }
+.npc-party-preview > button { margin:8px 12px 12px }
+.npc-species li { font-size:12px }
+.npc-portrait { font-size:42px }
+.trainer-art { width:48px; font-size:27px; text-align:center }
+.trainer-art img { object-fit:contain }
+.capture, .collection-preview { margin-top:14px; padding:12px }
+.capture button, .collection-preview div button { margin-left:auto }
+.collection-party-sprite img { scale:-1 1 }
+.party-preset-board .collection-workspace { height:auto; min-height:0 }
+.quest-detail { padding:18px }
+@media(max-width:760px) {
+  .quest-tabs { gap:4px }
+  .quest-tabs a { font-size:12px; padding-inline:6px; flex:1; white-space:nowrap }
+  .quest-detail { padding:12px }
+  .quest-actions { flex-wrap:wrap }
+  .tutorial-tools { gap:0; font-size:13px }
+  .options button { min-height:42px }
+  .inline-lesson { display:grid; grid-template-columns:32px minmax(0,1fr); align-items:start; gap:6px 10px; padding:12px 12px 2px }
+  .inline-lesson > img { width:32px; height:32px }
+  .inline-lesson .options { grid-column:2; flex-direction:row; gap:6px }
+  .inline-lesson .options button { padding-inline:2px }
+  .page-shell { padding-top:14px }
+}
+@media(max-width:360px) {
+  .quest-tabs a { font-size:11px; padding-inline:4px }
+  .inline-lesson .options { grid-column:1/-1 }
+}
+.quest-feedback:not(:empty) { padding:10px 12px; background:#2b2641ed; border-radius:4px }
+body:has(.pointer) .site-toast { top:12px; bottom:auto }
+@media (max-width:760px) {
+  body:has(.quest-actions) .site-toast { top:12px; bottom:auto }
+  .quest-actions, .catch-submit { scroll-margin-bottom:calc(var(--system-bar-height) + 16px) }
+}
