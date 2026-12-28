@@ -6,13 +6,14 @@ import { PlayerProvider, usePlayer } from "../player/PlayerProvider";
 import type { PlayerData } from "../player/PlayerData";
 import type { EquipmentSnapshot, PokemonEquipmentContext, PokemonEquipmentResult } from "../player/types";
 import { usePokemonEquipment } from "./usePokemonEquipment";
+import { EquipmentFeature } from "./EquipmentFeature";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "https://example.test/#pokemon" });
 for (const [key, value] of Object.entries({ window: dom.window, document: dom.window.document,
   navigator: dom.window.navigator, HTMLElement: dom.window.HTMLElement, Element: dom.window.Element })) {
   Object.defineProperty(globalThis, key, { configurable: true, value });
 }
-const { render, cleanup, act, waitFor } = await import("@testing-library/react");
+const { render, cleanup, act, waitFor, fireEvent } = await import("@testing-library/react");
 const originalFetch = globalThis.fetch;
 afterEach(() => { cleanup(); globalThis.fetch = originalFetch; });
 const snapshot: EquipmentSnapshot = { level: 4, slots: {
@@ -89,6 +90,41 @@ it("uses the displayed piece expectation, accepts an identical paid result and b
   }
   assert.equal(posts.length, 1);
   view.unmount();
+});
+
+it("keeps the stat slot selectable through a slow poll and uses the refreshed equipment for confirmation", async () => {
+  let release!: (response: Response) => void;
+  let polling = false;
+  const posts: unknown[] = [];
+  globalThis.fetch = async (url, init) => {
+    if (init?.method === "POST") {
+      posts.push(JSON.parse(String(init.body)));
+      return json(result());
+    }
+    return polling ? new Promise(resolve => { release = resolve; }) : read(String(url));
+  };
+  const view = render(createElement(PlayerProvider, { userId: "alice", trainer: null, onAccountChanged() {},
+    children: createElement("div", null, createElement(Probe, { pokemonId: "one" }),
+      createElement(EquipmentFeature, { pokemonId: "one" })) }));
+  fireEvent.click(await view.findByRole("button", { name: "Reroll" }));
+  const slot = view.getByLabelText("Stat slot") as HTMLSelectElement;
+  slot.focus();
+  polling = true;
+  const poll = data.client.refetchQueries({ queryKey: data.equipment("one").queryKey });
+  await waitFor(() => assert.ok(release));
+  assert.equal(slot.disabled, false);
+  assert.equal(document.activeElement, slot);
+  fireEvent.change(slot, { target: { value: "secondary" } });
+  const updated = { ...snapshot, level: 5 };
+  await act(async () => {
+    release(json({ ...context, discordUserId: "alice", pieces: [{ ...context.pieces[0], level: 5, expectedEquipment: updated }] }));
+    await poll;
+  });
+  await view.findByText("Lv. 5 / 10");
+  assert.equal(slot.value, "secondary");
+  assert.equal(document.activeElement, slot);
+  fireEvent.click(view.getByRole("button", { name: "Confirm reroll" }));
+  await waitFor(() => assert.deepEqual(posts, [{ equipmentType: "powerBracer", slotId: "secondary", expectedEquipment: updated }]));
 });
 
 it("suppresses duplicate clicks and exposes the same pending gate to other account mutations", async () => {

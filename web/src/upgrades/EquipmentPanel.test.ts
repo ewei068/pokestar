@@ -74,6 +74,33 @@ it("selects a reroll slot from any cell in its row and spends only on confirmati
   fireEvent.click(view.getByRole("button", { name: "Confirm reroll" }));
   assert.deepEqual(rerolls, [["weight", "secondary"]]);
 });
+it("requires a new choice if the selected slot disappears during a refresh", () => {
+  const view = render(createElement(EquipmentPanel, props));
+  fireEvent.click(view.getByRole("button", { name: "Reroll" }));
+  const slot = view.getByLabelText("Stat slot") as HTMLSelectElement;
+  fireEvent.change(slot, { target: { value: "secondary" } });
+  const piece = context.pieces[0];
+  view.rerender(createElement(EquipmentPanel, { ...props, context: { ...context,
+    pieces: [{ ...piece, slots: [piece.slots[0]] }] } }));
+  assert.equal(slot.value, "");
+  assert.match(view.getByRole("status").textContent || "", /Choose another slot/);
+  const confirm = view.getByRole("button", { name: "Confirm reroll" }) as HTMLButtonElement;
+  assert.equal(confirm.disabled, true);
+  fireEvent.change(slot, { target: { value: "primary" } });
+  assert.equal(confirm.disabled, false);
+});
+it("does not redirect a reroll to a different piece when the selected equipment disappears", () => {
+  const view = render(createElement(EquipmentPanel, props));
+  fireEvent.click(view.getByRole("button", { name: "Reroll" }));
+  const replacement = { ...context.pieces[0], id: "belt" };
+  const type = { ...context.catalog.types[0], id: "belt", name: "Power Belt" };
+  view.rerender(createElement(EquipmentPanel, { ...props, context: { ...context,
+    pieces: [replacement], catalog: { ...context.catalog, types: [type] } } }));
+  assert.match(view.getByRole("status").textContent || "", /Choose another piece/);
+  assert.equal(view.queryByRole("button", { name: "Confirm reroll" }), null);
+  fireEvent.click(view.getByRole("button", { name: /Power Belt/ }));
+  assert.ok(view.getByRole("button", { name: "Upgrade level" }));
+});
 it("disables spending for shortage, pending and maximum upgrade, while allowing capped rerolls", () => {
   const view = render(createElement(EquipmentPanel, { ...props, context: { ...context, money: 0 } }));
   assert.equal((view.getByRole("button", { name: "Upgrade level" }) as HTMLButtonElement).disabled, true);

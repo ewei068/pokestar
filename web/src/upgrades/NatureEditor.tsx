@@ -27,6 +27,7 @@ export function NatureEditor({ context, natureId, onNatureChange, disabled = fal
         {nature.name} · {effect(nature)}{nature.id === context.pokemon.nature.id ? " · Current" : ""}
       </option>)}
     </select>
+    {natureId && !selected && <p role="status">That nature is no longer available. Choose another nature.</p>}
     {selected && <p className="build-effect">{effect(selected)}</p>}
     <table className="nature-stats"><thead><tr><th scope="col">Stat</th><th scope="col">Current</th><th scope="col">{selected ? "After" : "Preview"}</th></tr></thead>
       <tbody>{statNames.map((name, index) => {

@@ -72,7 +72,7 @@ export function usePokemonEquipment(pokemonId: string) {
     context,
     loading: query.isPending,
     pending,
-    refreshing: refreshing || query.isFetching,
+    refreshing,
     error,
     result: confirmed?.scope === lifetime ? confirmed.result : undefined,
     upgrade: async (equipmentType: string) => {

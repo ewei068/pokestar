@@ -64,6 +64,35 @@ it("previews every server stat without a write; Change nature and held selection
   assert.ok(view.getAllByText(/Owned: 2/).length >= 2);
 });
 
+it("keeps the nature menu usable during a background read and ignores a late response after equipping", async () => {
+  let release!: (response: Response) => void;
+  let polling = false;
+  const posts: unknown[] = [];
+  const equipped = { ...context, pokemon: { ...context.pokemon, heldItemId: item.id, heldItem: item } };
+  globalThis.fetch = async (_, init) => {
+    if (init?.method === "POST") {
+      posts.push(JSON.parse(String(init.body)));
+      return json({ ...equipped, changed: true, items: [item] });
+    }
+    return polling ? new Promise(resolve => { release = resolve; }) : json(context);
+  };
+  const view = render(tree());
+  const nature = await view.findByLabelText("New nature") as HTMLSelectElement;
+  nature.focus();
+  polling = true;
+  const read = data.client.refetchQueries({ queryKey: data.build("one").queryKey });
+  await waitFor(() => assert.ok(release));
+  assert.equal(nature.disabled, false);
+  assert.equal(document.activeElement, nature);
+  fireEvent.change(nature, { target: { value: "1" } });
+  fireEvent.change(view.getByLabelText("Give from Bag"), { target: { value: item.id } });
+  await waitFor(() => assert.equal(data.client.isMutating(), 0));
+  assert.deepEqual(posts, [{ heldItemId: item.id, expectedHeldItemId: null }]);
+  await act(async () => { release(json(context)); await read; });
+  assert.equal(nature.value, "1");
+  assert.equal(data.client.getQueryData<PokemonBuildContext>(data.build("one").queryKey)?.pokemon.heldItemId, item.id);
+});
+
 it("keeps an uncertain result blocked across closing and reopening until explicit read-only refresh", async () => {
   let posts = 0;
   let reads = 0;

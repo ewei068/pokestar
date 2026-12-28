@@ -66,7 +66,8 @@ export function usePokemonBuild(pokemonId: string) {
     context: query.data,
     loading: query.isPending,
     pending,
-    refreshing: refreshing || query.isFetching,
+    // A background read can be canceled by a write. Only explicit recovery locks the editor.
+    refreshing,
     error,
     changeNature: async (natureId: string) => {
       const context = query.data;
