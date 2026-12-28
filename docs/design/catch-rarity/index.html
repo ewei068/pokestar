@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catch reveal · Pokestar study</title><link rel="stylesheet" href="study.css">
+</head>
+<body>
+<header><strong>✦ Pokestar</strong><span>Catch design study</span></header>
+<main>
+  <section class="banner">
+    <div><p class="eyebrow">EVENT BANNER</p><h1>Volo’s Giratina</h1><p>Try the IV and base odds treatment on an ordinary, Legendary or Shiny reveal.</p></div>
+    <img src="/media/images/sprites/volo-giratina.png" alt="">
+  </section>
+  <section class="controls">
+    <label>Example <select id="example"><option value="ordinary">Epic · single catch</option><option value="legendary" selected>Legendary · ten catches</option><option value="shiny">Shiny · ten catches</option><option value="perfect">Perfect Shiny Legendary · single catch</option></select></label>
+    <button class="primary" id="start">Catch ×10</button>
+  </section>
+  <p class="study-note">Fixture outcomes. “1 in X” combines baseline rarity, shiny status and the chance of rolling these IVs or better.</p>
+</main>
+<dialog id="catch" aria-label="Catch reveal"><section id="screen"></section></dialog>
+<script type="module" src="study.mjs"></script>
+</body>
+</html>
