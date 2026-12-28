@@ -7,9 +7,10 @@
 - **Now** — [The release handoff](web-release-handoff.md) reconciles the
   33 P0/P1 GitHub tickets against the stack. It records 20 implemented tickets
   and 13 with outstanding work or acceptance.
-- **Where** — Start from local `codex/web-integrated` in the `e3cd` worktree.
-  The branch includes merged [PR #265](https://github.com/ewei068/pokestar/pull/265)
-  and the reviewed Catch, Crafting, Quests, and battle notification checkpoint.
+- **Where** — The maintainer authorized integrating the current web stack
+  through [PR #240](https://github.com/ewei068/pokestar/pull/240) into `main`.
+  Verify its merge SHA before continuing from `main`. The [runbook](../../runbook.md)
+  covers the separately scheduled backend and Pages deployment.
 - **Party presets** — [Party presets](../design/party-presets/README.md)
   complete the remaining web scope of [#199](https://github.com/ewei068/pokestar/issues/199).
   Open Pokémon → Your party → Presets in the local app.
@@ -18,11 +19,11 @@
   are implemented in the integrated stack. See the
   [design and local verification](../design/tutorial-quests/README.md#implementation-verification).
 - **Trainer rewards (#196)** — The shared Gifts tab is implemented in the
-  same checkout. See [local verification](../design/trainer-rewards/README.md#implementation-verification)
+  integrated stack. See [local verification](../design/trainer-rewards/README.md#implementation-verification)
   and try [Rewards → Gifts](http://localhost:5173/?rewardsView=gifts#rewards).
-- **Lock and release (#198)** — Implemented in the same checkout. See the
+- **Lock and release (#198)** — Implemented in the integrated stack. See the
   [collection verification](../design/lock-release/README.md#implementation-verification).
-- **Pokemart and locations (#202)** — Implemented in the same checkout. Try
+- **Pokemart and locations (#202)** — Implemented in the integrated stack. Try
   [More → Pokemart](http://localhost:5173/?moreView=shop&shopView=supplies#more).
   See [purchase and recovery checks](../design/shop/README.md#implementation-verification).
 - **Integrated follow-ups** — The stack includes ultimate cut-ins, touch
@@ -62,6 +63,9 @@ sequences shell → initialization → collection → party → NPC start → sa
 The [operation discovery](../web-player-operations.md) records evidence and gates.
 
 ## Release branch workflow — 2026-10-29
+
+The maintainer's 2026-12-27 merge direction supersedes the draft hold below.
+The remaining work and acceptance checks are tracked in the release handoff.
 
 The maintainer selected `codex/web-release` as the long-running integration branch
 for this web release. Its draft PR targets `main` and stays open while the

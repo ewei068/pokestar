@@ -25,12 +25,14 @@ Use the project board for current status.
 
 ## Resume the stack
 
-Start from local `codex/web-integrated` in the `e3cd` worktree. The combined
-stack builds on `c21be7b`. The `codex/web-player-journeys` checkpoint
+The maintainer authorized merging the integrated stack through
+[PR #240](https://github.com/ewei068/pokestar/pull/240). Use the resulting
+`main` commit for the separate [deployment procedure](../../runbook.md#subsequent-backend-updates).
+The combined stack builds on `c21be7b`. The `codex/web-player-journeys` checkpoint
 (`f53203f`) captures #217, #196, #198 and #202 from `caf2`. The Catch
 study from `f84c` and the battle, polling and Discord changes follow it.
-The source worktrees retain their local edits. Use the integrated checkout
-for further work to avoid applying the same changes twice.
+The source worktrees retain their local edits. Use the merged history for
+further work to avoid applying the same changes twice.
 
 The preceding `codex/web-catch` checkout used for verification was
 `/Users/elviswei/.codex/worktrees/d66b/pokestar`. Commit `7f9c13e` preserves

@@ -10,6 +10,13 @@ service contracts and final implementation sequencing remain future work;
 the approved ticket release cut is recorded below.
 The implementation and verification below describe the existing battle experience.
 
+**Release integration · 2026-12-27:** The maintainer authorized merging the
+current stack through [PR #240](https://github.com/ewei068/pokestar/pull/240).
+The [release handoff](web-release-handoff.md) records the remaining work
+and [the runbook](../../runbook.md) covers the separate production rollout.
+The Node 18 comparison lane needs explicit Web Crypto in the collection and
+gift tests and explicit connection cleanup in the player API tests.
+
 **Site sound effects · 2026-12-27:** The [audio guide](../battle-audio.md)
 records the #244 menu, reward and Pokémon level-up cues. All 265 client
 tests and the production build passed. Chrome played the supplied files
