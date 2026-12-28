@@ -2,8 +2,11 @@
 
 const { ButtonStyle } = require("discord.js");
 const { buildButtonActionRow } = require("../components/buttonActionRow");
+const { collectionNames } = require("../config/databaseConfig");
 const { newTutorialStages } = require("../config/questConfig");
+const { updateDocument } = require("../database/mongoHandler");
 const { timeEnum, upsellEnum } = require("../enums/miscEnums");
+const { logger } = require("../log");
 const { generateTutorialStateId } = require("../utils/questUtils");
 const { attemptToReply } = require("../utils/utils");
 const {
@@ -11,9 +14,10 @@ const {
   hasTrainerMetTutorialStageRequirements,
 } = require("./quest");
 const { getState, deleteState } = require("./state");
-const { getTrainer, updateTrainer } = require("./trainer");
+const { getTrainer } = require("./trainer");
 const { eventNames } = require("../config/eventConfig");
 const { getAsyncContext } = require("./bot/asyncContext");
+const { sendWebUpsell } = require("./bot/webUpsell");
 
 const TUTORIAL_UPSELL_TIME_1 = timeEnum.DAY;
 const TUTORIAL_UPSELL_TIME_2 = 3 * timeEnum.DAY;
@@ -89,62 +93,49 @@ const makeQuestButtonComponent = (questType, questId) =>
   );
 
 /**
- * Decides the upsells to send to the user, then sends them
- * @param {object} param0
- * @param {any} param0.interaction
- * @param {DiscordUser} param0.user
- * @param {Awaited<ReturnType<getPreInteractionUpsellData>>} param0.preInteractionUpsellData
+ * @param {WithId<Trainer>} trainer
+ * @param {import("discord.js").Message | import("discord.js").ChatInputCommandInteraction | import("discord.js").MessageComponentInteraction | import("discord.js").ModalSubmitInteraction} interaction
+ * @param {Awaited<ReturnType<getPreInteractionUpsellData>>} preInteractionUpsellData
+ * @returns {Promise<boolean>} Whether a tutorial prompt took priority.
  */
-const sendUpsells = async ({
-  interaction,
-  user,
-  preInteractionUpsellData = {},
-}) => {
+const sendTutorialUpsell = async (trainer, interaction, preInteractionUpsellData) => {
   const { hasCompletedCurrentTutorialStage } = preInteractionUpsellData;
-  const { data: trainer, err } = await getTrainer(user);
-  if (err || !trainer) {
-    return;
-  }
   const { upsellData } = trainer;
-  const { enableQuestUpsell } = trainer.settings;
   const currentTime = Date.now();
 
   // tutorial completion upsell
   const { lastSeen = 0, timesSeen = 0 } =
     upsellData[upsellEnum.TUTORIAL_UPSELL] || {};
-  const tutorialStateId = generateTutorialStateId(user.id);
+  const tutorialStateId = generateTutorialStateId(trainer.userId);
   const tutorialState = getState(tutorialStateId);
   const shouldShowUpsellBasedOnTutorialStateStage =
     tutorialState?.currentStage &&
     tutorialState.currentStage ===
       preInteractionUpsellData.currentTutorialStateStage &&
-    !preInteractionUpsellData.hasCompletedCurrentTutorialStateStage &&
+    preInteractionUpsellData.hasCompletedCurrentTutorialStateStage === false &&
     (await hasTrainerMetTutorialStageRequirements(
       trainer,
       tutorialState.currentStage
     ));
   if (
-    (shouldShowUpsellBasedOnTutorialStateStage ||
-      (!hasCompletedCurrentTutorialStage &&
-        (await hasTrainerMetCurrentTutorialStageRequirements(trainer)))) &&
-    enableQuestUpsell
+    shouldShowUpsellBasedOnTutorialStateStage ||
+      (hasCompletedCurrentTutorialStage === false &&
+        (await hasTrainerMetCurrentTutorialStageRequirements(trainer)))
   ) {
     // attempt to update tutorial state
     if (tutorialState?.refreshTutorialState) {
       await tutorialState.refreshTutorialState();
     }
 
-    const replyString = tutorialState?.messageRef
-      ? "**Press the button or replied-to message** to return to the tutorial, or "
-      : "**Press the button** to go to the tutorial, or ";
-
     // skip if haven't yet seen first tutorial upsell
     if (timesSeen !== 0) {
-      await attemptToReply(tutorialState?.messageRef || interaction, {
-        content: `🎉 You have completed a tutorial stage! 🎉 ${replyString}Use \`/tutorial\` to claim your **rewards.**\n\nYou can disable this notification in your \`/settings\`.`,
+      // A stored tutorial response can be edited but cannot send a private reply.
+      await attemptToReply(interaction, {
+        content: "🎉 You have completed a tutorial stage! 🎉 **Press the button** or use `/tutorial` to claim your **rewards.**\n\nYou can disable this notification in your `/settings`.",
+        ephemeral: true,
         components: [tutorialButtonComponent],
       });
-      return;
+      return true;
     }
   }
 
@@ -165,12 +156,12 @@ const sendUpsells = async ({
   ) {
     shouldComputeTutorialUpsell = true;
   }
-  if (shouldComputeTutorialUpsell && enableQuestUpsell) {
+  if (shouldComputeTutorialUpsell) {
     let upsellToShow;
     if (timesSeen === 0) {
       upsellToShow = {
         content:
-          "New to Pokestar? **Press the button** and take the tutorial to learn the bot and get **a ton of 🎉 rewards!** Or, use `/tutorial` to begin.",
+          "New to Pokestar? **Press the button** and take the tutorial to learn the bot and get **a ton of 🎉 rewards!** Or, use `/tutorial` to begin.\n\nYou can disable this notification in your `/settings`.",
         ephemeral: true,
         components: [tutorialButtonComponent],
       };
@@ -189,7 +180,7 @@ const sendUpsells = async ({
       if ((await Promise.all(promises)).some((x) => x)) {
         upsellToShow = {
           content:
-            "You have unclaimed tutorial **🎉 rewards!** Press the button or use `/tutorial` to claim them.",
+            "You have unclaimed tutorial **🎉 rewards!** Press the button or use `/tutorial` to claim them.\n\nYou can disable this notification in your `/settings`.",
           ephemeral: true,
           components: [tutorialButtonComponent],
         };
@@ -202,15 +193,42 @@ const sendUpsells = async ({
     }
 
     // update upsell data
-    trainer.upsellData[upsellEnum.TUTORIAL_UPSELL] = {
+    const history = {
       lastSeen: currentTime, // update last seen so we don't constantly recompute tutorial completions
       timesSeen: shouldShowTutorialUpsell ? timesSeen + 1 : timesSeen,
     };
 
-    // update trainer
-    await updateTrainer(trainer);
-    return;
+    await updateDocument(collectionNames.USERS, { userId: trainer.userId }, {
+      $set: { [`upsellData.${upsellEnum.TUTORIAL_UPSELL}`]: history },
+    }).catch((error) => logger.error(error));
   }
+  return shouldShowTutorialUpsell;
+};
+
+/**
+ * A new battle gets its link even when a tutorial prompt is due. Otherwise
+ * send just the first eligible prompt: tutorial, web, then quest.
+ * @param {object} param0
+ * @param {import("discord.js").Message | import("discord.js").ChatInputCommandInteraction | import("discord.js").MessageComponentInteraction | import("discord.js").ModalSubmitInteraction} param0.interaction
+ * @param {DiscordUser} param0.user
+ * @param {Awaited<ReturnType<getPreInteractionUpsellData>>} param0.preInteractionUpsellData
+ */
+const sendUpsells = async ({
+  interaction,
+  user,
+  preInteractionUpsellData = {},
+}) => {
+  const { data: trainer, err } = await getTrainer(user);
+  if (err || !trainer) return;
+  const { enableQuestUpsell } = trainer.settings;
+  const tutorialShown = enableQuestUpsell && await sendTutorialUpsell(
+    trainer, interaction, preInteractionUpsellData
+  ).catch((error) => {
+    logger.error(error);
+    return false;
+  });
+  const webShown = await sendWebUpsell(trainer, interaction, tutorialShown);
+  if (tutorialShown || webShown) return;
 
   const asyncContext = getAsyncContext();
   if (asyncContext.completedQuest && enableQuestUpsell) {

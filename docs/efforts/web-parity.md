@@ -5,8 +5,8 @@
 - **Goal** — Deliver the approved [web release](web-parity-tickets.md) in
   playable journeys. Keep later parity-only tickets separate.
 - **Now** — [The release handoff](web-release-handoff.md) reconciles the
-  33 P0/P1 GitHub tickets against the stack. It records 19 implemented tickets
-  and 14 with outstanding work or acceptance.
+  33 P0/P1 GitHub tickets against the stack. It records 20 implemented tickets
+  and 13 with outstanding work or acceptance.
 - **Where** — Start from local `codex/web-integrated` in the `e3cd` worktree.
   The branch includes merged [PR #265](https://github.com/ewei068/pokestar/pull/265)
   and the reviewed Catch, Crafting, Quests, and battle notification checkpoint.
@@ -26,7 +26,8 @@
   [More → Pokemart](http://localhost:5173/?moreView=shop&shopView=supplies#more).
   See [purchase and recovery checks](../design/shop/README.md#implementation-verification).
 - **Integrated follow-ups** — The stack includes ultimate cut-ins, touch
-  confirmation, dropdown focus during polling and Discord links. See the
+  confirmation, dropdown focus during polling and links in both directions
+  between Discord and the web app. See the
   [combined checks](web-battler.md) and [Catch study handoff](../design/catch-rarity/HANDOFF.md).
 
 [How to continue](#continuing-across-sessions) · [Release branches](#release-branch-workflow--2026-10-29)

@@ -6,7 +6,7 @@ const {
   updateDocument,
 } = require("../../database/mongoHandler");
 const { trainerFields } = require("../../config/trainerConfig");
-const { getTrainer, getTrainerFromId, updateTrainer } = require("../trainer");
+const { getTrainer, getTrainerFromId, setUserSetting, updateTrainer } = require("../trainer");
 const { claimTrainerGift, trainerGifts } = require("../trainerRewards");
 const { purchase, shopCatalog } = require("../shopPurchase");
 const { shopItems } = require("../../config/shopConfig");
@@ -417,6 +417,22 @@ describe("trainer initialization and lifecycle refresh", () => {
     expect(result.data.level).toBe(20);
     expect(result.data.dreamCards).toBe(120);
     expect(result.data).toEqual(trainers.get(USER.id));
+  });
+
+  it("preserves web opt-outs and reminder history across late game saves", async () => {
+    trainers.set(USER.id, makeTrainer({ settings: { publicProfile: false } }));
+    const { data: stale } = await getTrainerFromId(USER.id);
+    expect(stale.settings.enableWebUpsell).toBe(true);
+    const user = /** @type {DiscordUser} */ (USER);
+    expect((await setUserSetting(user, "enableWebUpsell", false)).err).toBeNull();
+    const stored = trainers.get(USER.id);
+    stored.upsellData.webUpsell = { timesSeen: 1, lastSeen: NOW.getTime() };
+    /** @type {jest.Mock} */ (findAndUpdateDocument).mockImplementationOnce(
+      async (_, filter, update) => ({ value: { ...stored, ...update.$set } }),
+    );
+    const result = await updateTrainer(stale);
+    expect(result.data.settings).toMatchObject({ enableWebUpsell: false, publicProfile: false });
+    expect(result.data.upsellData).toEqual(stored.upsellData);
   });
 
   it("preserves concurrent sibling updates when filling a nested default", async () => {

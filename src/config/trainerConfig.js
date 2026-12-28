@@ -99,6 +99,17 @@ const userSettingsConfigRaw = {
       default: true,
     },
   },
+  enableWebUpsell: {
+    name: "Enable Web Upsell",
+    options: /** @type {const} */ ([
+      { value: true, display: "Yes" },
+      { value: false, display: "No" },
+    ]),
+    trainerField: {
+      type: "boolean",
+      default: true,
+    },
+  },
 };
 /** @type {Record<UserSettingsEnum, UserSettingsData>} */
 const userSettingsConfig = Object.freeze(userSettingsConfigRaw);

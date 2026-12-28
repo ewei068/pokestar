@@ -37,6 +37,7 @@ const {
   isDurableRaidEnabled,
 } = require("./durableBattle");
 const { renderBattle } = require("../battle/discord/durableBattleMessages");
+const { startDiscordBattle } = require("../battle/discord/startDiscordBattle");
 const { generateRandomPokemon, giveNewPokemons } = require("./gacha");
 const { validatePartyForBattle } = require("./party");
 const { getState, setTtl, setState, deleteState } = require("./state");
@@ -600,7 +601,7 @@ const onRaidAccept = async ({ stateId = null, user = null } = {}) => {
 
   if (durable) {
     const service = await getDurableBattleService();
-    const started = await service.start({
+    const started = await startDiscordBattle(service, user.id, {
       battle,
       mode,
       modeDeadlineAt: new Date(raid.ttl),

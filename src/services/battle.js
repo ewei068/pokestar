@@ -71,6 +71,7 @@ const {
   isDurableBattleEnabled,
 } = require("./durableBattle");
 const { renderBattle } = require("../battle/discord/durableBattleMessages");
+const { startDiscordBattle } = require("../battle/discord/startDiscordBattle");
 const { buildNpcBattle } = require("./npcBattle");
 
 const { getParticipantGrants, recordBattleRewards } = require("../battle/service/battleCompletionNotices");
@@ -690,7 +691,7 @@ const buildPveSend = async ({
     let battleSend;
     if (isDurableBattleEnabled()) {
       const durableService = await getDurableBattleService();
-      const started = await durableService.start({
+      const started = await startDiscordBattle(durableService, user.id, {
         battle,
         mode: { type: "pve", npcId: state.npcId, difficulty: state.difficulty },
       });
@@ -911,7 +912,7 @@ const buildDungeonSend = async ({
     let battleSend;
     if (isDurableBattleEnabled()) {
       const durableService = await getDurableBattleService();
-      const started = await durableService.start({
+      const started = await startDiscordBattle(durableService, user.id, {
         battle,
         mode: {
           type: "dungeon",
@@ -1105,7 +1106,7 @@ const onBattleTowerAccept = async ({ stateId = null, user = null } = {}) => {
   let battleSend = null;
   if (durable) {
     const durableService = await getDurableBattleService();
-    const started = await durableService.start({
+    const started = await startDiscordBattle(durableService, user.id, {
       battle,
       mode: { type: "tower", stage: towerStage },
     });

@@ -386,22 +386,18 @@ const getUserSettings = async (user) => {
  * @returns {Promise<{data?: null, err?: string}>}
  */
 const setUserSetting = async (user, setting, newValue) => {
-  const { data: settings, err } = await getUserSettings(user);
+  const { err } = await getUserSettings(user);
   if (err) {
     return { data: null, err };
   }
 
-  // @ts-ignore
-  settings[setting] = newValue;
-
   try {
-    await updateDocument(
+    const result = await updateDocument(
       collectionNames.USERS,
       { userId: user.id },
-      { $set: { settings } }
+      { $set: { [`settings.${setting}`]: newValue } }
     );
-
-    // TODO: error check? I don't think error reporting is critical here
+    if (!result.matchedCount) return { data: null, err: "Error updating settings." };
   } catch (error) {
     logger.error(error);
     return { data: null, err: "Error updating settings." };
@@ -577,7 +573,9 @@ const saveTrainerSnapshot = async (original, write) => {
 const updateTrainer = async (trainer) => {
   try {
     const saved = await saveTrainerSnapshot(trainer, async (next, filter) => {
-      const { tutorialClaimReceipts, giftClaimReceipts, pendingRelease, releaseReceipts, shopReceipts, ...changes } = next;
+      // Settings and prompt history have their own writes. A late game save
+      // must never undo an opt-out or reset a reminder counter.
+      const { settings, upsellData, tutorialClaimReceipts, giftClaimReceipts, pendingRelease, releaseReceipts, shopReceipts, ...changes } = next;
       const partyIds = getPartyPokemonIds(next).filter(Boolean);
       const result = await findAndUpdateDocument(collectionNames.USERS, {
         ...filter, "pendingRelease.items.id": { $nin: partyIds },
