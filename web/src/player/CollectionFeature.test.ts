@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { webcrypto } from "node:crypto";
 import { afterEach, it } from "node:test";
 import { createElement } from "react";
 import { JSDOM } from "jsdom";
@@ -8,7 +9,7 @@ import type { PokemonSummary } from "./types";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "https://example.test/#pokemon" });
 for (const [key, value] of Object.entries({ window: dom.window, document: dom.window.document,
-  navigator: dom.window.navigator, HTMLElement: dom.window.HTMLElement, Element: dom.window.Element })) {
+  navigator: dom.window.navigator, HTMLElement: dom.window.HTMLElement, Element: dom.window.Element, crypto: webcrypto })) {
   Object.defineProperty(globalThis, key, { configurable: true, value });
 }
 const { render, cleanup, fireEvent, waitFor, act } = await import("@testing-library/react");

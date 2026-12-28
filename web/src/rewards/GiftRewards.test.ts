@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { webcrypto } from "node:crypto";
 import { it } from "node:test";
 import { createElement } from "react";
 import { JSDOM } from "jsdom";
@@ -11,7 +12,7 @@ import type { ToastNotice } from "../components/ToastFeed";
 const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "https://example.test/?rewardsView=gifts#rewards" });
 for (const [key, value] of Object.entries({ window: dom.window, document: dom.window.document,
   navigator: dom.window.navigator, HTMLElement: dom.window.HTMLElement, Node: dom.window.Node,
-  sessionStorage: dom.window.sessionStorage, matchMedia: () => ({ matches: false }) })) {
+  sessionStorage: dom.window.sessionStorage, crypto: webcrypto, matchMedia: () => ({ matches: false }) })) {
   Object.defineProperty(globalThis, key, { configurable: true, value });
 }
 const { render, cleanup, fireEvent, waitFor } = await import("@testing-library/react");
