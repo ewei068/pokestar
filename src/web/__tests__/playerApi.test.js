@@ -14,7 +14,10 @@ beforeEach(async () => {
   server = await new Promise((resolve) => { const listener = app.listen(0, () => resolve(listener)); });
   url = `http://localhost:${server.address().port}/api/player`;
 });
-afterEach(() => new Promise((resolve) => { server.close(resolve); }));
+afterEach(async () => {
+  server.closeAllConnections();
+  await new Promise((resolve) => { server.close(resolve); });
+});
 const headers = { Cookie: 'pokestar_session=valid', 'X-Player-Id': 'owner', Origin: 'http://localhost:5173', 'Content-Type': 'application/json' };
 test.each(['release/preview', 'release', 'pokemon/one/lock'])('collection action %s requires account and site origin', async path => {
   const post = changes => fetch(`${url}/${path}`, { method: 'POST', headers: { ...headers, ...changes }, body: '{}' });
