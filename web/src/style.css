@@ -210,7 +210,7 @@ h2 { font-size: 1rem; margin-bottom: .65rem; }
 @media (max-width: 360px) {
   .site-header { padding: 10px 12px; gap: 8px; }
   .brand { font-size: 1.15rem; gap: 7px; }
-  .brand-mark { width: 30px; height: 30px; }
+  .brand-mark { display: none; }
   .site-controls { gap: 7px; }
   .trainer-resources { margin-inline: -12px; padding-inline: 12px; gap: 12px; }
   .battle-card { padding: 14px; gap: 10px; }

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import { afterEach, describe, it } from "node:test";
 import { createElement } from "react";
 import { JSDOM } from "jsdom";
@@ -25,6 +26,16 @@ const shell = (rewardsAvailable = false) => createElement(AudioSettingsProvider,
 }) });
 
 describe("Jewel navigation", () => {
+  it("opens the support server invite from the header without leaving the current battle", async () => {
+    const { SUPPORT_SERVER_INVITE } = createRequire(import.meta.url)("../../../src/config/helpConfig.js");
+    const page = render(shell());
+    const link = page.getByRole("link", { name: "Join our Discord" });
+    assert.equal(link.getAttribute("href"), SUPPORT_SERVER_INVITE);
+    assert.equal(link.getAttribute("target"), "_blank");
+    await userEvent.setup({ document: dom.window.document }).click(link);
+    assert.equal(dom.window.location.search, "?battle=first");
+  });
+
   it("closes an owned upgrade subview and notifies its URL consumers", async () => {
     dom.reconfigure({ url: "https://example.test/pokestar/?owned=one&upgrade=train&item=0&unrelated=one#pokemon" });
     let changes = 0;

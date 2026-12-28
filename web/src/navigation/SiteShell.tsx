@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { SettingsMenu } from "../settings/AudioSettings";
+import { DiscordLink } from "./DiscordLink";
 import { isCraftingRoute, isShopRoute, mainPages, navigationHref, routeHref } from "./routes";
 import type { SitePage, SiteRoute } from "./routes";
 import { SiteIcon } from "./SiteIcon";
@@ -37,6 +38,7 @@ export const SiteShell = ({ children, account, resources, rewardsAvailable, rewa
         <span className="brand-mark" aria-hidden="true">✦</span>Pokestar</a>
       {resources}
       <div className="site-controls">
+        <DiscordLink iconOnly />
         <a data-tutorial-nav="bag" className="icon-button bag-link" href={navigationHref(currentUrl, "bag")}
           aria-label="Bag" aria-current={route.page === "bag" ? "page" : undefined}><SiteIcon name="bag" /></a>
         {account}

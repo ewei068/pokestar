@@ -73,8 +73,9 @@ describe("trainer header and account", () => {
     const name = "AlexandriaTheEverlastingChampion";
     const page = accountPage({ profile: { ...profile, displayName: name,
       avatarUrl: "https://cdn.discordapp.com/avatars/123/avatar.png" } });
-    for (const image of page.container.querySelectorAll("img")) fireEvent.error(image);
-    assert.equal(page.container.querySelectorAll("img").length, 0);
+    const account = page.getByLabelText("Trainer account");
+    fireEvent.error(account.querySelector("img")!);
+    assert.equal(account.querySelector("img"), null);
     await userEvent.setup({ document: dom.window.document }).click(page.getByLabelText("Trainer account"));
     assert.ok(page.getByRole("heading", { name }));
     assert.equal(page.getByLabelText("Trainer account").querySelector(".account-mark")?.textContent, "A");

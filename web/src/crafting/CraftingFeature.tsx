@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ApiError } from "../http";
+import { DiscordLink } from "../navigation/DiscordLink";
 import { PageBack } from "../navigation/PageBack";
 import { craftingHref, readCraftRecipe, routeHref, shopHref } from "../navigation/routes";
 import { SiteIcon } from "../navigation/SiteIcon";
@@ -46,6 +47,7 @@ export function MorePage() {
       <a className="ui-button" data-tutorial-anchor="shop" href={shopHref(new URL(window.location.href))}>
         <SiteIcon name="shop" /><span>Pokemart</span><span aria-hidden="true">→</span>
       </a>
+      <DiscordLink />
     </section>
   </main>;
 }
