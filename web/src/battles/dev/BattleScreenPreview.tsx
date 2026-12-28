@@ -1,6 +1,7 @@
 /** Development-only stories render the production screen without HTTP or game writes. */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BattleScreen } from "../BattleScreen";
+import { BattleReceiptStudy } from "./BattleReceiptStudy";
 import { useBattleMusic } from "../audio/useBattleMusic";
 import { SettingsMenu } from "../../settings/AudioSettings";
 import { applyEventView } from '../results/events';
@@ -103,7 +104,7 @@ const StoryScreen = ({ story, studyPlaying, generation, excerptStart, playCue }:
   </>;
 };
 
-export const BattleScreenPreview = () => {
+const BattleStoryBrowser = () => {
   const [labSelection, setLabSelection] = useState(initialLabSelection);
   const [story, setStory] = useState(() => makeBattleStory(requestedStory, initialLabSelection));
   const [replayKey, setReplayKey] = useState(0);
@@ -184,7 +185,7 @@ export const BattleScreenPreview = () => {
           onChange={(event) => audio.setVolume(Number(event.target.value))} /></label>
         <label><input type="checkbox" checked={audio.muted}
           onChange={(event) => audio.setMuted(event.target.checked)} />Mute</label>
-        <button type="button" disabled={audio.loading} onClick={() => { void playSelect(); }}>Play select</button>
+        <button type="button" data-silent-click disabled={audio.loading} onClick={() => { void playSelect(); }}>Play select</button>
         <button type="button" disabled={audio.loading} onClick={() => { void playStudy(); }}>
           {audio.loading ? "Loading sounds…" : "Play action"}</button>
         <small>{isMoveAudioStory(story.id)
@@ -201,3 +202,5 @@ export const BattleScreenPreview = () => {
       playCue={playStudyCue} />
   </div>;
 };
+
+export const BattleScreenPreview = requestedStory === "receipt" ? BattleReceiptStudy : BattleStoryBrowser;

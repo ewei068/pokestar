@@ -1,0 +1,97 @@
+.quests-page { max-width:1040px }
+.quest-tabs { flex-wrap:wrap }
+.quest-tabs a { min-width:96px; padding-inline:18px; gap:8px; font-size:14px }
+.quest-tabs i { display:inline-block; height:7px; width:7px; border-radius:50%; background:var(--site-accent); flex:none }
+.quest-feedback:empty { display:none }
+.quest-feedback:not(:empty) { margin:14px 0 0; padding:10px 14px; background:var(--site-panel); border-radius:4px }
+.gift-grid { display:grid; gap:16px; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; margin-top:18px }
+.gift-grid.single { grid-template-columns:minmax(0,580px) }
+.gift { min-width:0; overflow:hidden }
+.gift-heading { display:flex; align-items:center; gap:14px; padding:15px 20px; border-bottom:1px solid var(--site-rule);
+  background:linear-gradient(110deg,#684381,#3e3054 80%) }
+.gift-heading.blue { background:linear-gradient(110deg,#355a91,#303559 80%) }
+.gift-heading.green { background:linear-gradient(110deg,#2a736c,#263d4f 80%) }
+.gift-heading h2 { font-size:1.3rem; margin:0 0 4px; font-weight:400 }
+.gift-heading p { font-size:.84rem; margin:0; color:var(--site-soft) }
+.hero { width:56px; height:56px; flex:none; object-fit:contain; image-rendering:pixelated; filter:drop-shadow(0 3px 1px #19142c66) }
+.parcel { display:grid; place-items:center; font-size:43px }
+.state { margin-left:auto; color:#d2f3de; font-size:.87rem }
+.state[data-state=Ready] { color:var(--site-accent); font-weight:bold }
+.body { padding:18px 20px 10px }
+.reward-panel { padding:14px 16px }
+.reward-panel h3 { color:var(--site-soft) }
+.reward-list { gap:5px }
+.reward-row { grid-template-columns:32px minmax(34px,max-content) 1fr; gap:12px; font-size:15px }
+.reward-row span:nth-child(2) { text-align:right; color:var(--site-accent) }
+.coin { font-size:21px; color:var(--site-accent); font-weight:bold }
+.mix { position:relative }
+.mix img { position:absolute; width:24px; height:24px }
+.mix img:first-child { right:-1px; top:-1px }
+.mix img:last-child { left:-1px; bottom:-1px }
+.claim { margin:15px 0 11px }
+.claim button { width:100%; font-size:15px }
+.claim p { margin:0 0 10px; font-size:14px; color:var(--site-accent) }
+.go { display:flex; margin:14px 0 6px }
+details { border-top:1px solid var(--site-rule) }
+details:first-of-type { border-top:0 }
+summary { cursor:pointer; font-size:14px; color:var(--site-soft); padding-block:14px }
+summary:hover,details[open] summary { color:var(--site-accent) }
+summary::marker { color:var(--site-accent) }
+details p, .cap, .bonus { margin:0 0 12px; line-height:1.4; font-size:14px }
+.bonus { color:#bef0c9 }
+.cap { margin-top:14px }
+.odds, .history { margin:0 0 12px; padding:0; list-style:none }
+.odds li { display:flex; align-items:center; gap:10px; font-size:14px }
+.odds span { margin-left:auto }
+.history { display:flex; gap:6px; flex-wrap:wrap; max-height:220px; overflow:auto; scrollbar-color:var(--site-line) transparent }
+.history li { font-size:13px; padding:7px 10px; border-radius:3px; background:var(--site-inset); color:var(--site-soft) }
+.per-level h3 { font-size:14px; font-weight:400; margin:0; color:var(--site-accent) }
+.per-level section, details > .reward-list { margin:0 0 14px }
+.per-level .reward-list { margin-top:4px; gap:0 }
+/* The first receipt leaves the second claim accessible. */
+.site-toast { background:#433557; top:12px; bottom:auto }
+.site-toast .reward-list { gap:3px }
+.site-toast .reward-row { font-size:14px }
+@media(max-width:980px) {
+ .gift-heading { gap:10px; padding:12px 14px }
+ .gift-heading h2 { font-size:18px }
+ .hero { width:42px; height:46px; font-size:34px }
+ .body { padding:14px 14px 6px }
+ .state { font-size:12px }
+ .quest-tabs a { padding-inline:10px; min-width:auto }
+}
+@media(max-width:820px) {
+ .gift-grid { grid-template-columns:minmax(0,1fr); gap:14px; margin-top:12px }
+}
+@media(max-width:760px) {
+ .quests-page { padding-top:12px }
+ .quests-heading { margin-bottom:10px }
+ .quest-tabs { flex-wrap:nowrap; gap:4px }
+ .quest-tabs a { font-size:12px; padding:6px 5px; min-width:0; gap:3px; flex:1 0 auto }
+ .quest-tabs.split { display:grid; gap:6px; grid-template-columns:repeat(6,minmax(0,1fr)) }
+ .quest-tabs.split a { grid-column:span 2; font-size:13px; padding-inline:2px; gap:5px }
+ .quest-tabs.split a:nth-child(-n+2) { grid-column:span 3 }
+ .reward-list { margin-top:8px }
+ .reward-panel { padding:10px 12px }
+ .reward-panel .reward-list { gap:1px }
+ .reward-panel .reward-icon { height:28px; width:28px }
+ .reward-panel .reward-row { min-height:29px }
+ .reward-row { font-size:14px; gap:9px }
+ .claim { margin:12px 0 8px }
+ .gift { scroll-margin-top:8px }
+ .site-toast { max-height:min(390px,53dvh) }
+ .site-toast .reward-row { min-height:26px; gap:8px }
+ .site-toast .reward-icon { height:26px; width:26px }
+}
+@media(max-width:370px) {
+ .quest-tabs a, .quest-tabs.split a { font-size:11px; padding-inline:2px; gap:3px }
+ .quest-tabs i { width:5px; height:5px }
+ .quest-tabs { padding-bottom:7px }
+ .gift-grid { margin-top:8px }
+ .hero { width:34px; height:40px; font-size:29px }
+ .gift-heading { gap:8px; padding:8px 11px }
+ .gift-heading h2 { font-size:17px }
+ .gift-heading p { font-size:12px }
+ .body { padding:12px 10px 5px }
+ .reward-row { gap:8px; grid-template-columns:32px max-content 1fr }
+}

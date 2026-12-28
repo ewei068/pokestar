@@ -27,6 +27,7 @@ const { renderBattle } = require("../../../battle/discord/durableBattleMessages"
 const { validatePartyForBattle } = require("../../../services/party");
 const { getState } = require("../../../services/state");
 const { getTrainer } = require("../../../services/trainer");
+const { runWithContext } = require("../../../services/bot/asyncContext");
 const pvpAccept = require("../pvpAccept");
 
 describe("PvP durable acceptance", () => {
@@ -34,7 +35,7 @@ describe("PvP durable acceptance", () => {
     /** @type {jest.Mock} */ (isDurableBattleEnabled).mockReturnValue(true);
     const battle = { addTeam: jest.fn(), addTrainer: jest.fn() };
     const state = { battle, userId: "challenger", opponentUserId: "opponent" };
-    const service = { start: jest.fn().mockResolvedValue({ battleId: "battle-1" }) };
+    const service = { start: jest.fn().mockResolvedValue({ battleId: "battle-1", status: "active" }) };
     /** @type {jest.Mock} */ (getState).mockReturnValue(state);
     /** @type {jest.Mock} */ (getDurableBattleService).mockResolvedValue(service);
     /** @type {jest.Mock} */ (getTrainer).mockResolvedValue({ data: { userId: "opponent" } });
@@ -45,8 +46,12 @@ describe("PvP durable acceptance", () => {
       update: jest.fn(),
     };
 
-    await pvpAccept(interaction, { stateId: "challenge" });
-    await pvpAccept(interaction, { stateId: "challenge" });
+    const first = { user: interaction.user };
+    const reopened = { user: interaction.user };
+    await runWithContext(() => pvpAccept(interaction, { stateId: "challenge" }), first);
+    await runWithContext(() => pvpAccept(interaction, { stateId: "challenge" }), reopened);
+    expect(first).toHaveProperty("startedBattleId", "battle-1");
+    expect(reopened).not.toHaveProperty("startedBattleId");
 
     expect(service.start).toHaveBeenCalledTimes(1);
     expect(service.start).toHaveBeenCalledWith({ battle, mode: { type: "pvp" } });

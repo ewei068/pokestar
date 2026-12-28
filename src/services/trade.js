@@ -19,6 +19,7 @@ const {
 } = require("./pokemon");
 const { getState } = require("./state");
 const { getTrainer, updateTrainer } = require("./trainer");
+const { withOwnership, ReleaseError } = require("./pokemonRelease");
 
 /**
  * @param {WithId<Trainer>} trainer
@@ -540,20 +541,8 @@ const onTradeAccept = async ({ stateId = null, user = null } = {}) => {
   return { err: null };
 };
 
-const onTradeComplete = async ({ stateId = null } = {}) => {
-  // get state
-  const state = getState(stateId);
-
-  // if trade cancelled, return
-  if (state.declineUserId !== undefined) {
-    return { err: "Trade was cancelled and did not complete." };
-  }
-
-  // if trade not accepted, return
-  if (state.tradeAcceptedTime === undefined) {
-    return { err: "Trade was not accepted and did not complete." };
-  }
-
+/** @param {{user1: DiscordUser, user2: DiscordUser, trade1: UserTradeInfo, trade2: UserTradeInfo, tradeCompletedTime?: number}} state */
+const completeTrade = async (state) => {
   // get trainers and trades
   const trainer1 = await getTrainer(state.user1);
   if (trainer1.err) {
@@ -562,6 +551,9 @@ const onTradeComplete = async ({ stateId = null } = {}) => {
   const trainer2 = await getTrainer(state.user2);
   if (trainer2.err) {
     return { err: trainer2.err };
+  }
+  if (trainer1.data.pendingRelease || trainer2.data.pendingRelease) {
+    return { err: "Check the pending release before trading." };
   }
   const { trade1 } = state;
   const { trade2 } = state;
@@ -596,11 +588,11 @@ const onTradeComplete = async ({ stateId = null } = {}) => {
   const promises = [];
   for (const pokemon of trainer1Pokemons.data) {
     pokemon.userId = trainer2.data.userId;
-    promises.push(updatePokemon(pokemon));
+    promises.push(updatePokemon(pokemon, trainer1.data.userId));
   }
   for (const pokemon of trainer2Pokemons.data) {
     pokemon.userId = trainer1.data.userId;
-    promises.push(updatePokemon(pokemon));
+    promises.push(updatePokemon(pokemon, trainer2.data.userId));
   }
 
   // reset trainer trades
@@ -615,13 +607,33 @@ const onTradeComplete = async ({ stateId = null } = {}) => {
   promises.push(updateTrainer(trainer1.data));
   promises.push(updateTrainer(trainer2.data));
 
-  // update state
-  state.tradeCompletedTime = Date.now();
-
-  // await promises
-  await Promise.all(promises);
-
+  const results = await Promise.all(promises);
+  if (results.some(result => result.err)) return { err: "Couldn’t confirm the trade. Check both collections." };
   return { err: null };
+};
+
+const onTradeComplete = async ({ stateId = null } = {}) => {
+  // get state
+  const state = getState(stateId);
+
+  // if trade cancelled, return
+  if (state.declineUserId !== undefined) {
+    return { err: "Trade was cancelled and did not complete." };
+  }
+
+  // if trade not accepted, return
+  if (state.tradeAcceptedTime === undefined) {
+    return { err: "Trade was not accepted and did not complete." };
+  }
+
+  try {
+    const result = await withOwnership([state.user1.id, state.user2.id], () => completeTrade(state));
+    if (!result.err) state.tradeCompletedTime = Date.now();
+    return result;
+  } catch (error) {
+    if (error instanceof ReleaseError) return { err: "A collection change is in progress. Try the trade again." };
+    throw error;
+  }
 };
 
 const onTradeDecline = async ({ stateId = null, user = null } = {}) => {

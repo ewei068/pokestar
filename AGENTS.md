@@ -14,6 +14,18 @@ expected work is missing, locate its checkout with `git worktree list`
 before proceeding. Keep the checkpoint current at meaningful boundaries
 and decide when to [refresh context](docs/agents/workflow.md#refreshing-context).
 
+## Local web testing
+
+For “start/restart the web app” or testing progress, use the checkout with
+the requested feature. Run `npm run dev:web -- --check` there. If needed,
+follow [desktop startup](web/README.md#local-development) and run
+`npm run dev:web` in a persistent terminal. Recheck before handing off.
+A working page alone is insufficient. A static design study has its own
+server. Never substitute fixture login or a new trainer for real sign-in.
+If Vite reports a missing optimized chunk or a stale dependency, follow the
+[worktree cache recovery steps](web/README.md#vite-cache-recovery) and verify
+the page in a browser as well as with the launcher.
+
 ## Read for the task
 
 - Web-battler planning, implementation, debugging or review: read
@@ -26,6 +38,19 @@ and decide when to [refresh context](docs/agents/workflow.md#refreshing-context)
   [src/battle/README.md](src/battle/README.md).
 - Local setup and production operations: [runbook.md](runbook.md) and
   [web/README.md](web/README.md). Use environment templates to discover settings.
+
+For a fresh session without another active task, start at the
+[web parity checkpoint](docs/efforts/web-parity.md#resume-here) and proceed
+with the next authorized action in the same turn.
+
+## Web parity scope
+
+Reuse Discord behavior and save guarantees. Record inherited gaps in the
+[technical debt log](docs/technical-debt.md) and keep parity work moving.
+If an inherited problem makes the web journey unusable, causes serious player
+harm, or threatens account integrity, bring the concrete impact and tradeoff
+to the maintainer before expanding the task. Fix regressions introduced by the
+web work within its scope.
 
 ## Verification
 

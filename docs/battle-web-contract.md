@@ -35,6 +35,20 @@ The HTTP adapter must derive the Discord user ID from the authenticated session
 and pass it to `BattleWebService`; it must not accept a user ID from request
 parameters or send the unprojected `BattleService` result to the browser.
 
+### Completion notifications
+
+A continuing participant can receive optional `completionGrants` on an action
+response or changed poll after successful completion. It carries the viewer's
+own item and money rows and Pokémon level changes. The process that finished
+the battle keeps these details in memory for two minutes. They are absent from
+fresh battle reads and are never saved in the battle record. Failed completion
+sends the existing failed status and no payout details.
+
+The browser queues the notice once after the final combat frames. It starts
+the rewards toast before level-up toasts and sends no grant request to render
+them. The existing completion marker, Discord summary, and battle expiration
+still govern settlement and old links.
+
 ## Static app and assets
 
 - Serve a small JSON display catalog at `GET /api/catalog`, generated from the
@@ -76,6 +90,46 @@ sets an HTTP-only session, `GET /api/me` checks it, and `/api/battles` plus
 `/api/battles/:id/actions` requires the configured site origin, expected
 revision, request ID, and action. Sessions are opaque tokens stored by hash in
 MongoDB with a TTL. The API returns no unprojected battle records.
+
+### Acting trainer bootstrap
+
+After a verified OAuth exchange, the API creates the session and resolves the
+acting trainer through the shared trainer service using the trusted Discord
+profile. An existing valid session can also initialize a missing trainer from
+its stored Discord ID. Browser parameters never select the trainer to initialize
+or refresh. Missing optional profile fields preserve stored values; an explicit
+avatar removal from a trusted OAuth profile clears the saved avatar.
+
+Authenticated `GET /api/me` returns:
+
+```ts
+{
+  discordUserId: string;
+  trainer: {
+    displayName: string;
+    avatarUrl: string | null;
+    level: number;
+    money: number;
+    exp: { current: number; required: number } | null;
+  } | null;
+}
+```
+
+EXP is progress within the current level and its next-level threshold; `null`
+means maximum level. Missing profile details use a neutral display name/avatar
+fallback. The projection excludes inventory, party, quests and operational state.
+Trainer resolution failure returns HTTP 200 with `trainer: null`, preserving the
+valid session. The client presents a recoverable trainer-loading state, retries
+`/api/me` without another OAuth login and keeps sign out available. An invalid
+or expired session still returns HTTP 401. Authentication, bootstrap and lifecycle
+refresh issue no gameplay interaction grant or tutorial credit.
+
+Deploy the supporting API before the trainer-header client. For compatibility,
+an older ID-only `/api/me` response is treated as an unavailable trainer; the
+client shows retry rather than fabricated balances. The existing session schema
+and battle authorization remain unchanged. Local persistence and browser
+evidence, including remaining provider checks, are in the
+[trainer verification record](verification/trainer-initialization-2026-10-31.md).
 
 Login initiation also supports JSON negotiation so the app can recover from
 startup failures. Callback failures return to a fixed-copy recovery screen;

@@ -23,7 +23,8 @@ const {
 } = require("../embeds/battleEmbeds");
 const { logger } = require("../log");
 const { drawIterable } = require("../utils/gachaUtils");
-const { addRewards, getItems, removeItems } = require("../utils/trainerUtils");
+const { recordBattleRewards } = require("../battle/service/battleCompletionNotices");
+const { addRewards, flattenRewards, getItems, removeItems } = require("../utils/trainerUtils");
 const { idFrom, errorlessAsync } = require("../utils/utils");
 const {
   RaidNPC,
@@ -36,6 +37,7 @@ const {
   isDurableRaidEnabled,
 } = require("./durableBattle");
 const { renderBattle } = require("../battle/discord/durableBattleMessages");
+const { startDiscordBattle } = require("../battle/discord/startDiscordBattle");
 const { generateRandomPokemon, giveNewPokemons } = require("./gacha");
 const { validatePartyForBattle } = require("./party");
 const { getState, setTtl, setState, deleteState } = require("./state");
@@ -309,7 +311,11 @@ const giveRaidRewards = async ({
   };
 };
 
-const onRaidWin = async (raid, { strict = false } = {}) => {
+/**
+ * @param {any} raid
+ * @param {{strict?: boolean, grants?: import("../battle/service/battleCompletionNotices").BattleGrants}=} options
+ */
+const onRaidWin = async (raid, { strict = false, grants } = {}) => {
   // ensure raid is valid
   const { raidId } = raid;
   const raidData = /** @type {RaidConfigData?} */ (raidConfig[raidId]);
@@ -368,6 +374,12 @@ const onRaidWin = async (raid, { strict = false } = {}) => {
     throw new Error(`Failed raid rewards for ${failedRecipients.join(", ")}`);
   }
 
+  if (grants) {
+    for (const [userId, payout] of Object.entries(rewards)) {
+      recordBattleRewards(grants, userId, flattenRewards(payout));
+    }
+  }
+
   // reply to all messages
   const stateIds = raid.stateIds || [];
   for (const stateId of stateIds) {
@@ -392,7 +404,7 @@ const getBattleEndCallbacks = (
   raidInstanceId,
   user,
   remainingHp,
-  { strict = false } = {},
+  { strict = false, grants = undefined } = {},
 ) => {
   const raidCallback = async (battle) => {
     const raid = await getRaidByInstanceId({ raidInstanceId });
@@ -468,7 +480,7 @@ const getBattleEndCallbacks = (
       // raid defeated
       battle.addToLog("**The raid has been defeated!**");
       if (strict) {
-        await onRaidWin(raid, { strict: true });
+        await onRaidWin(raid, { strict: true, grants });
       } else {
         onRaidWin(raid);
       }
@@ -485,8 +497,9 @@ const getBattleEndCallbacks = (
  * Reconstruct the raid completion action from data stored with the battle.
  * @param {Battle} battle
  * @param {{participantId: string, raidInstanceId: string, startingHp: number}} mode
+ * @param {import("../battle/service/battleCompletionNotices").BattleGrants=} grants
  */
-const applyDurableRaidCompletion = async (battle, mode) => {
+const applyDurableRaidCompletion = async (battle, mode, grants) => {
   const user = battle.users[mode.participantId];
   if (!user) throw new Error("Stored raid participant is missing");
   const before = battle.log.length;
@@ -494,7 +507,7 @@ const applyDurableRaidCompletion = async (battle, mode) => {
     mode.raidInstanceId,
     user,
     mode.startingHp,
-    { strict: true },
+    { strict: true, grants },
   );
   await winCallback(battle);
   return battle.log.slice(before).join("\n");
@@ -588,7 +601,7 @@ const onRaidAccept = async ({ stateId = null, user = null } = {}) => {
 
   if (durable) {
     const service = await getDurableBattleService();
-    const started = await service.start({
+    const started = await startDiscordBattle(service, user.id, {
       battle,
       mode,
       modeDeadlineAt: new Date(raid.ttl),

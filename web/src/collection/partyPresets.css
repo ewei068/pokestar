@@ -1,0 +1,127 @@
+.collection-party-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.collection-party-header-actions button {
+  min-height: 32px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+.party-presets {
+  max-width: 1100px;
+  margin-inline: auto;
+  padding-bottom: 16px;
+}
+.party-presets h1 { margin: 12px 0 16px; }
+.party-presets h1:focus { outline: none; }
+.party-preset-picker,
+.party-preset-boards {
+  display: grid;
+  gap: 12px;
+}
+.party-preset-picker {
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.party-preset-picker button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: 20px 20px;
+  align-items: center;
+  min-width: 0;
+  padding: 4px 8px;
+  gap: 0 4px;
+  text-align: start;
+}
+.party-preset-picker button[aria-pressed="true"] {
+  border-color: var(--site-accent);
+  background: #554569;
+  box-shadow: inset 0 -2px var(--site-gold);
+}
+.party-preset-picker small {
+  grid-row: 2;
+  color: var(--site-soft);
+  font-size: 11px;
+}
+.party-preset-picker img {
+  grid-area: 1 / 2 / 3;
+  width: clamp(24px, 4vw, 40px);
+  height: 36px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.party-preset-boards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+.party-preset-board > header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 4px 12px;
+  box-shadow: inset 2px 0 #a799d3;
+}
+.party-preset-board:first-child > header { box-shadow: inset 2px 0 var(--site-gold); }
+.party-preset-board h2 { font-size: 16px; margin: 0; }
+.party-preset-board small { color: var(--site-soft); }
+.party-preset-board .collection-workspace { display: block; padding: 8px 0; }
+.party-preset-board .collection-formation { grid-template-rows: repeat(var(--cols), 72px); }
+.party-preset-board .collection-slot { text-align: center; }
+.party-preset-board .collection-slot > small { inset: auto 4px 0 auto; }
+.party-preset-board .collection-slot:hover::after { border-color: transparent; }
+.party-preset-board .party-preset-expand, .party-preset-mini { display: none; }
+.party-preset-actions, .party-preset-buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.party-preset-actions {
+  margin-top: 12px;
+  padding: 10px;
+  justify-content: space-between;
+  color: var(--site-soft);
+  font-size: 13px;
+}
+.party-preset-buttons { justify-content: flex-end; }
+.party-preset-buttons button { white-space: nowrap; }
+.party-preset-dialog {
+  width: min(430px, calc(100% - 28px));
+  max-height: calc(100dvh - 30px);
+  padding: 18px;
+  background: var(--site-panel-solid);
+  color: var(--site-ink);
+}
+.party-preset-dialog::backdrop { background: #151023bd; }
+html:has(.party-preset-dialog[open]) { overflow: hidden; }
+.party-preset-dialog h2 { margin: 0 0 8px; font-size: 20px; }
+.party-preset-dialog p { margin: 0 0 14px; line-height: 1.5; color: var(--site-soft); }
+
+@media (min-width: 761px) and (max-width: 980px) {
+  .party-preset-picker { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+
+@media (max-width: 760px) {
+  .party-preset-picker { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .party-preset-boards { grid-template-columns: minmax(0, 1fr); }
+  .party-preset-board > header { padding-inline: 8px; }
+  .party-preset-board .collection-formation { grid-template-rows: repeat(var(--rows), 67px); }
+  .party-preset-board .party-preset-expand { display: inline-flex; margin-inline-start: auto; font-size: 12px; padding-inline: 8px; }
+  .party-preset-board[data-compact="true"] .collection-workspace { display: none; }
+  .party-preset-mini {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    min-height: 46px;
+    padding: 4px 8px;
+    font-size: 13px;
+    color: var(--site-soft);
+  }
+  .party-preset-mini img { width: 34px; height: 33px; object-fit: contain; image-rendering: pixelated; }
+  .party-preset-actions { flex-wrap: wrap; }
+  .party-preset-actions .party-preset-buttons { flex: 1 1 100%; display: grid; grid-template-columns: 1fr 1fr; }
+  .party-preset-actions button { padding-inline: 5px; }
+}

@@ -55,6 +55,8 @@ const collectionNames = Object.freeze({
   POKEMON_AND_USERS: "pokemonAndUsers",
   EQUIPMENT: "equipment",
   BATTLES: "battles",
+  CRAFT_RECEIPTS: "craftReceipts",
+  CATCH_RECEIPTS: "catchReceipts",
   WEB_SESSIONS: "webSessions",
 });
 

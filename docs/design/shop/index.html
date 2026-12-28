@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Pokemart · Pokestar design study</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; display:flex; flex-direction:column; background:#15141c; color:#eeeaf6; font:14px system-ui,sans-serif; height:100dvh }
+header { padding:12px clamp(10px,2vw,30px); background:#24232e; border-bottom:1px solid #555061 }
+nav, .row { display:flex; align-items:center; flex-wrap:wrap; gap:8px }
+h1 { font-size:16px; margin:0 12px 0 0; letter-spacing:-.3px }
+button, select { min-height:36px; border:1px solid #645e76; border-radius:5px; padding:6px 10px; font:inherit; color:inherit; background:#302f40; cursor:pointer }
+button:hover, select:hover { background:#413d55 }
+button[aria-pressed=true] { background:#dfd6ff; color:#231d37; border-color:#dfd6ff }
+label { display:flex; gap:6px; align-items:center; font-size:13px }
+.row { margin-top:8px; color:#c6c3d4 }
+#hint { font-size:13px; flex:1 1 280px; margin:0 10px 0 0 }
+#preview { display:block; flex:1; width:100%; margin-inline:auto; min-height:0; border:0; background:#211e32 }
+#preview.phone { max-width:390px; box-shadow:0 0 0 1px #51495f,0 0 36px #0006 }
+.spacer { flex:1 }
+@media(max-width:760px) {
+  h1,.spacer,label span { display:none }
+  header { padding:7px }
+  button,select { font-size:12px; padding:4px; min-height:32px }
+  nav,.row { gap:5px }
+  #hint { flex-basis:100%; font-size:12px }
+  nav button { flex:1; white-space:nowrap }
+}
+#preview.narrow { max-width:320px }
+
+@media(max-width:760px){#hint{display:none}nav button{flex:auto}}
+</style>
+<header>
+  <nav aria-label="Study controls">
+    <h1>Pokemart</h1>
+    <label><span>Scenario</span><select id="scenario" aria-label="Scenario">
+      <option value="supplies">Supplies</option>
+      <option value="locations">Locations</option>
+      <option value="full">Full collection</option>
+      <option value="low">Low balance</option>
+      <option value="shrine">Ilex Shrine</option>
+      <option value="max">Max levels</option>
+      <option value="more">More</option>
+    </select></label>
+    <select id="size" aria-label="Preview size"><option value="desktop">Full width</option><option value="phone">Phone · 390px</option><option value="narrow">Phone · 320px</option></select>
+    <div class="spacer"></div>
+    <label>Next action<select id="result">
+      <option value="success">Success</option>
+      <option value="slow">Slow reply</option>
+      <option value="failure">Failed save</option>
+      <option value="changed">Bought on Discord</option>
+      <option value="unknown">Lost reply</option>
+    </select></label>
+    <button id="next">Next day</button>
+    <button id="reset">Reset</button>
+  </nav>
+  <div class="row"><p id="hint"></p></div>
+</header>
+<iframe id="preview" title="Pokestar Pokemart"></iframe>
+<script>
+const $ = id => document.getElementById(id);
+const url = new URL(location.href);
+const scenario = $("scenario");
+const size = $("size");
+const frame = $("preview");
+const prompts = {
+  supplies: "Choose a quantity, buy random balls and check the mix in the toast. Next day restores each daily limit. All purchases are simulated.",
+  locations: "Compare training gains at Home and the Gym, then upgrade a location.",
+  full: "Expand the collection at the Computer Lab and return to Catch.",
+  low: "Try Max on a shard, then check the price of a location.",
+  shrine: "Buy the shrine before reaching trainer level 75. Claiming Celebi is a separate step.",
+  max: "Check fully upgraded locations and training gains with Celebi.",
+  more: "Open Pokemart from More. All purchases are simulated.",
+};
+scenario.value = Object.hasOwn(prompts, url.searchParams.get("case")) ? url.searchParams.get("case") : "supplies";
+size.value = ["phone","narrow"].includes(url.searchParams.get("size")) ? url.searchParams.get("size") : "desktop";
+function sync(fresh) {
+  url.searchParams.set("case", scenario.value);
+  url.searchParams.set("size", size.value);
+  history.replaceState({run:fresh ? crypto.randomUUID() : history.state?.run || crypto.randomUUID()}, "", url);
+  frame.className = size.value;
+}
+function load(fresh) {
+  sync(fresh);
+  $("hint").textContent = prompts[scenario.value];
+  $("result").value = "success";
+  frame.contentWindow.location.replace("game.html?" + url.searchParams);
+}
+$("reset").onclick = scenario.onchange = () => load(true);
+size.onchange = () => sync(false);
+load(false);
+</script>
+</html>

@@ -1,0 +1,49 @@
+.reward-panel {
+  padding: 12px;
+  border: 1px solid #9c8eb055;
+  border-radius: 4px;
+  background: #211b3366;
+}
+.reward-panel > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.reward-panel > header h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 400;
+}
+.reward-panel > header small {
+  font-size: 11px;
+  color: var(--site-soft, #dcd0e4);
+}
+.reward-list {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.reward-row {
+  display: grid;
+  grid-template-columns: 32px max-content minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  min-height: 32px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.reward-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+@media (max-width: 760px) {
+  .reward-panel { padding: 10px; }
+}

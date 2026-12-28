@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Crafting · Pokestar design study</title>
+  <link rel="stylesheet" href="/study.css">
+</head>
+<body>
+  <header class="site-header"><strong>✦ Pokestar</strong><span id="money"></span></header>
+  <main>
+    <h1>Crafting</h1>
+    <div class="workspace" id="workspace">
+      <section class="panel catalog" aria-label="Recipes">
+        <label for="search">Recipes</label>
+        <input id="search" type="search" placeholder="Find a recipe">
+        <div class="recipes" id="recipes"></div>
+      </section>
+      <section class="panel detail" id="detail" aria-label="Selected recipe"></section>
+    </div>
+    <details class="study">
+      <summary>Design study</summary>
+      <label for="outcome">Next craft</label>
+      <select id="outcome">
+        <option value="saved">Saved</option>
+        <option value="stale">Materials changed</option>
+        <option value="unknown">Connection lost</option>
+      </select>
+      <button id="reset">Reset inventory</button>
+      <p>Simulated inventory. Reload resets the study.</p>
+    </details>
+  </main>
+  <footer>Play <span>Pokémon</span> Catch <span>Rewards</span> <strong>More</strong></footer>
+  <script type="module" src="/study.js"></script>
+</body>
+</html>

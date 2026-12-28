@@ -11,6 +11,7 @@ const timeEnum = Object.freeze({
 /** @typedef {Enum<upsellEnum>} UpsellEnum */
 const upsellEnum = Object.freeze({
   TUTORIAL_UPSELL: "tutorialUpsell",
+  WEB_UPSELL: "webUpsell",
 });
 
 const ansiTokens = Object.freeze({

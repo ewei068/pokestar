@@ -59,7 +59,6 @@ const {
 } = require("../utils/trainerUtils");
 const { getIdFromTowerStage, npcTurnAction } = require("../utils/battleUtils");
 const {
-  BasicNPC,
   DungeonNPC,
   TowerNPC,
   RaidNPC,
@@ -72,6 +71,10 @@ const {
   isDurableBattleEnabled,
 } = require("./durableBattle");
 const { renderBattle } = require("../battle/discord/durableBattleMessages");
+const { startDiscordBattle } = require("../battle/discord/startDiscordBattle");
+const { buildNpcBattle } = require("./npcBattle");
+
+const { getParticipantGrants, recordBattleRewards } = require("../battle/service/battleCompletionNotices");
 const { yieldToEventLoop } = require("../battle/service/simulateAutoBattle");
 
 /**
@@ -121,12 +124,12 @@ const getCanUserAutoBattle = async (user, cost) => {
  * Applies battle completion effects and returns the reward summary.
  * Call once for a completed battle.
  * @param {Battle} battle
- * @param {{ strict?: boolean }=} options
+ * @param {{ strict?: boolean, grants?: import("../battle/service/battleCompletionNotices").BattleGrants }=} options
  * @returns {Promise<string>}
  */
 const processBattleCompletionRewards = async (
   battle,
-  { strict = false } = {},
+  { strict = false, grants } = {},
 ) => {
   if (strict && (battle.winCallback || battle.loseCallback)) {
     throw new Error("Callback-backed completion needs a durable mode handler");
@@ -271,6 +274,10 @@ const processBattleCompletionRewards = async (
             throw new Error(`Failed to grant trainer rewards to ${user.id}`);
           }
 
+          if (grants) {
+            recordBattleRewards(grants, user.id, { ...allRewards, money: (allRewards.money || 0) + moneyReward });
+          }
+
           const levelUps = [];
           // add pokemon rewards
           for (const pokemon of Object.values(battle.allPokemon).filter(
@@ -307,6 +314,14 @@ const processBattleCompletionRewards = async (
             const newLevel = trainResult.data.level;
 
             if (newLevel > oldLevel) {
+              if (grants) getParticipantGrants(grants, user.id).levelUps.push({
+                id: pokemon.id,
+                name: dbPokemon.data.name,
+                speciesId: dbPokemon.data.speciesId,
+                shiny: Boolean(dbPokemon.data.shiny),
+                fromLevel: oldLevel,
+                toLevel: newLevel,
+              });
               levelUps.push({
                 pokemonName: dbPokemon.data.name,
                 oldLevel,
@@ -667,67 +682,16 @@ const buildPveSend = async ({
     send.components.push(returnRow);
     send.content = "";
   } else if (view === "battle") {
-    // validate npc id
-    const npcData = npcConfig[state.npcId];
-    if (npcData === undefined) {
-      return { embed: null, err: `Invalid NPC!` };
-    }
-
-    // validate difficulty
-    const npcDifficultyData = npcData.difficulties[state.difficulty];
-    if (npcDifficultyData === undefined) {
-      return {
-        embed: null,
-        err: `Difficulty doesn't exist for ${npcData.name}!`,
-      };
-    }
-
-    // get trainer
-    const newTrainerResult = await getTrainer(user);
-    if (newTrainerResult.err) {
-      return { embed: null, err: newTrainerResult.err };
-    }
-
-    // validate party
-    const validate = await validatePartyForBattle(newTrainerResult.data);
-    if (validate.err) {
-      return { err: validate.err };
-    }
-
-    // add npc to battle
-    const npc = new BasicNPC(npcData, state.difficulty, state);
-    npc.setPokemon(npcData, state.difficulty);
-    const rewardMultipliers =
-      npcDifficultyData.rewardMultipliers ||
-      difficultyConfig[state.difficulty].rewardMultipliers;
-    const { autoBattleCost } = difficultyConfig[state.difficulty];
-    const battle = new Battle({
-      ...rewardMultipliers,
-      dailyRewards: npcDifficultyData.dailyRewards,
-      npcId: state.npcId,
-      npcType: "pve",
-      difficulty: state.difficulty,
-      canAuto: !getCanTrainerAutoBattle(newTrainerResult.data, autoBattleCost)
-        .err,
-      autoBattleCost,
-      shouldShowAutoBattle: !getDoesTrainerHaveAutoBattle(newTrainerResult.data)
-        .err,
+    const prepared = await buildNpcBattle({
+      user, npcId: state.npcId, difficulty: state.difficulty, state,
     });
-    battle.addTeam("NPC", true);
-    battle.addTrainer(
-      npc,
-      npc.party.pokemons,
-      "NPC",
-      npc.party.rows,
-      npc.party.cols,
-    );
-    battle.addTeam("Player", false);
-    battle.addTrainer(newTrainerResult.data, validate.data, "Player");
+    if (prepared.err) return { err: prepared.err };
+    const battle = prepared.data;
 
     let battleSend;
     if (isDurableBattleEnabled()) {
       const durableService = await getDurableBattleService();
-      const started = await durableService.start({
+      const started = await startDiscordBattle(durableService, user.id, {
         battle,
         mode: { type: "pve", npcId: state.npcId, difficulty: state.difficulty },
       });
@@ -948,7 +912,7 @@ const buildDungeonSend = async ({
     let battleSend;
     if (isDurableBattleEnabled()) {
       const durableService = await getDurableBattleService();
-      const started = await durableService.start({
+      const started = await startDiscordBattle(durableService, user.id, {
         battle,
         mode: {
           type: "dungeon",
@@ -1058,11 +1022,16 @@ const applyDurableTowerCompletion = async (battle, mode) => {
   battle.rewards = { ...towerData.rewards };
 };
 
-const processDurableBattleCompletion = async (battle, record) => {
+/**
+ * @param {Battle} battle
+ * @param {{mode: any}} record
+ * @param {import("../battle/service/battleCompletionNotices").BattleGrants=} grants
+ */
+const processDurableBattleCompletion = async (battle, record, grants) => {
   if (record.mode.type === "tower") {
     await applyDurableTowerCompletion(battle, record.mode);
   }
-  return processBattleCompletionRewards(battle, { strict: true });
+  return processBattleCompletionRewards(battle, { strict: true, grants });
 };
 
 const onBattleTowerAccept = async ({ stateId = null, user = null } = {}) => {
@@ -1137,7 +1106,7 @@ const onBattleTowerAccept = async ({ stateId = null, user = null } = {}) => {
   let battleSend = null;
   if (durable) {
     const durableService = await getDurableBattleService();
-    const started = await durableService.start({
+    const started = await startDiscordBattle(durableService, user.id, {
       battle,
       mode: { type: "tower", stage: towerStage },
     });

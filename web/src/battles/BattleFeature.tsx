@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
+import type { ToastNotice } from "../components/ToastFeed";
 import { getCatalog } from "./api";
-import { BattleList } from "./BattleList";
+
 import { BattlePage } from "./BattlePage";
 import type { BattleCatalog } from "./types";
 
-const battleId = new URLSearchParams(window.location.search).get("battle");
-
-const BattleDetail = ({ battleId }: { battleId: string }) => {
+export const BattleFeature = ({ battleId, onCompletion }: {
+  battleId: string; onCompletion: (notices: readonly ToastNotice[]) => void;
+}) => {
   const [catalog, setCatalog] = useState<BattleCatalog | null>(null);
   const [error, setError] = useState(false);
   useEffect(() => {
@@ -16,7 +17,5 @@ const BattleDetail = ({ battleId }: { battleId: string }) => {
   if (error) return <main className="page-shell"><p role="alert" className="error">
     Couldn't load the battle details. Refresh the page to try again.</p></main>;
   if (!catalog) return <main className="page-shell"><p>Loading battles…</p></main>;
-  return <BattlePage battleId={battleId} catalog={catalog} />;
+  return <BattlePage battleId={battleId} catalog={catalog} onCompletion={onCompletion} />;
 };
-
-export const BattleFeature = () => battleId ? <BattleDetail battleId={battleId} /> : <BattleList />;

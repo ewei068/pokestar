@@ -1,15 +1,186 @@
 # Web UI style guide for agents
 
-Status: working guidance for the Pokestar web client. Apply it when adding or
-changing a screen. The battle UI is the first example; future features may
-refine these rules.
+Status: working guidance for the Pokestar web client, including screens, shell,
+prototypes and development stories. The current broader-site direction is
+**Dusk Arcade / Jewel**, selected on 2026-10-30. Individual screens are designed
+with their real data and actions as their implementation approaches.
 
 ## Aim
 
 Make Pokestar feel like a game that is comfortable to use as a website. Favor
-compact, readable information, clear Pokémon identity, and actions that are
-easy to find. Use the existing battle screen as the visual baseline. Keep the
-site shell and future non-battle pages consistent with that direction.
+readable information, clear Pokémon identity and easy-to-find actions. The
+battle screen established the game presentation; the selected Jewel study
+extends it to the site shell and non-battle pages.
+
+## Shared visual language
+
+Use the [Jewel reference](design/web-navigation/jewel-reference.jpg) and editable
+[Play-page study](design/web-navigation/refined.html) with `?variant=jewel`.
+Serve the study as described in its [README](design/web-navigation/README.md).
+`directions.css` provides its base and `refined.css` the selected treatment.
+These are reference sources, not production components to copy wholesale.
+
+- **Scenery and surfaces.** Let the landscape remain visible around content.
+  Put text-heavy content on dark plum panels with enough opacity for readable
+  text. Pokémon sprites and scenery carry the game character; reserve scenic
+  framing for places where it supports the activity.
+- **Color hierarchy.** Warm gold marks the main action and selected navigation.
+  Sapphire, jade and amethyst distinguish encounter choices. Keep supporting
+  surfaces quiet so those colors remain useful. Color accompanies a label or
+  icon; encounter colors do not imply rarity, success or failure.
+- **Typography.** Use `Trebuchet MS`, then `Segoe UI`, then a sans-serif fallback
+  for the broader shell. Favor regular-weight navigation, panel headings and
+  feature labels; use bold selectively for the page title and main actions.
+  Preserve readable sizes on phones and verify fallback-font wrapping.
+- **Edges and controls.** Fine contrasting borders, restrained inset highlights,
+  short offset shadows and modest corner radii give controls depth. Use subtle
+  diagonal stripes sparingly on primary actions. Keep large body panels calm.
+- **Density.** Group related facts, preserve comfortable touch targets, and use
+  short copy. Details belong beside their action, not in repeated explanatory
+  subtitles. Sprite art may be playful; controls must remain recognizable.
+
+- **Scrollbars.** Use transparent tracks on vertical and horizontal scroll
+  areas. Keep the thumb visible at readable contrast when content overflows.
+  Respect the system's scrollbar visibility preference.
+- **Pokédollars.** Use the `₽` symbol for the currency mark and amounts,
+  including costs, rewards, and balances. Match the trainer header treatment.
+
+Starting values from the selected study, to extract only where implementation
+shows shared use:
+
+| Role | Reference value |
+| --- | --- |
+| Primary text / secondary text | `#fff4dc` / `#ddd8c9` |
+| Content panel / panel header | `#2b2641ed` / `#433557e8` |
+| Panel border | `#9c8eb0` |
+| Main action / selected navigation | `#edbe43` / `#d2aa4c` |
+| Trainer battle / dungeon / tower | `#3155a0` / `#287563` / `#793e8b` |
+
+These values establish direction, not verified accessibility for every pairing.
+Check contrast over the actual composited background and all control states.
+Battle commands, inspection and history use these same plum surfaces, warm text
+and gold controls. Shared appearance lives in [`web/src/ui.css`](../web/src/ui.css):
+theme tokens, panels, controls, badges and move facts. Battle, collection and
+Play consume it; feature CSS owns their layout and density. Use `ui-panel`,
+`ui-panel-heading`, `ui-button` (with `--small`, `--inline`, `--icon` or `--primary` modifiers),
+and `ui-badge` rather than recreating their appearance. `ui-controls` opts a form
+or workspace's ordinary inputs/buttons into the same base. Formation and sprite
+buttons explicitly reset that base. Keep primary, disabled, hover and focus
+styling in the shared stylesheet.
+
+Use `ui-button--inline` for text-sized actions inside panels, including clickable
+badges and inspector Back. It removes the ordinary control's minimum height while
+retaining its border, hover and focus treatment. Shared move facts use one
+compact row for category, power, accuracy and cooldown.
+
+Use the shared `TypeBadge` for types outside the field and shared badge
+`data-kind` values for ability, item, buff and debuff labels. Move inspection owns
+its badge and facts instead of taking independently styled badge markup. Update
+these shared sources when the site theme changes. The arena's tiny HUD type
+chips, meters, targeting rings and event cues retain their field-specific
+presentation; [the arena guide](arena-design-guide.md) owns that composition.
+For that reference, run the web development server and open
+`/?previewBattle=1&story=dense`; source is
+[`battle-ui.css`](../web/src/battles/battle-ui.css). Compare new screens with the
+appropriate rendered reference. The legacy navy top bar is not the shell target.
+
+## Navigation
+
+Accepted 2026-10-30: **Play, Pokémon, Catch, Rewards, More**. Play is the default;
+there is no Home tab. Catch is the player-facing name for acquisition. Keep a
+resource/account bar above the desktop sidebar or phone bottom navigation.
+Bag is an icon near resources; Settings uses a cog with an accessible name.
+Rewards groups daily rewards, quests, achievements, tutorial and level claims;
+exact subtab presentation is refined when those screens are implemented.
+
+Pokémon owns collection, owned detail and party/presets. Play owns encounter
+selection, active battles and saved results. More contains secondary destinations
+such as Shop and Crafting. Preserve direct battle links, browser Back, useful
+empty/error recovery and return paths from objectives to gameplay and claims.
+
+Use [`PageBack`](../web/src/navigation/PageBack.tsx) for a return to a parent
+page or list. Use a link for a named destination and a button when the return
+restores local context, such as the inspected Pokémon and its scroll position.
+The arrow is decorative and the destination supplies the accessible name.
+
+Build in-app URLs with [the route helpers](../web/src/navigation/routes.ts).
+Each helper writes the destination's own query parameters and preserves the
+hosting path. Add new page-specific parameters there with their readers. Put
+return context in the relevant route or browser history entry. For example,
+a battle can keep its Play selection, and browser Back restores the encounter
+after visiting Pokémon to edit the party.
+
+### Party formations
+
+Reuse [PartyView](../web/src/collection/PartyView.tsx) in React formation
+screens and previews. For standalone studies, use the shared
+[sprite placement module](../web/src/battles/arena/spriteLayout.ts) and the
+party platform and sprite rules in
+[collection styles](../web/src/collection/collection.css). These align the
+visible pixels, including padded and non-square artwork, with the platform.
+Check sprite centers and feet in the browser at phone and desktop widths
+using several real sprites, including mirrored artwork.
+
+### Rewards
+
+Use the [shared reward list](../web/src/components/RewardList.tsx) from
+Play for previewed and granted rewards. Each row has an icon, quantity, and
+name. Reuse the same rows in claim receipts. Add a compact density only when
+space requires it, preserving those three cues.
+
+Show completed claims in a dismissible toast that leaves the rest of the page
+interactive. Let the toast stay visible on hover or keyboard focus and respect
+reduced motion. Use the [shared toast feed](../web/src/components/ToastFeed.tsx)
+to present one notice at a time in arrival order. Put a gold dot on Rewards when a reward can be claimed, with
+availability in the link's accessible label.
+
+### Dismissing overlays
+
+Clicking or tapping the backdrop closes only the topmost modal or temporary
+panel. Keep a visible close or back action and keyboard dismissal. Restore
+focus to the opener and preserve the underlying selection and scroll position.
+A press inside followed by a release outside should leave the panel open.
+Dismissal never confirms a spend or discards a pending result. Keep unresolved
+actions recoverable and guard against duplicate submission. Persistent inline
+panels have no backdrop.
+
+## Design as features are built
+
+Review related player journeys together. This replaces the 2026-10-30
+screen-by-screen approval rule. Aim for one navigable batch (often three to
+six related interactions) that the maintainer can try in a single sitting.
+Keep implementation changes independently testable.
+
+1. Inspect real Discord behavior, data, shared controls and the closest approved
+   screen. Build one recommended editable Jewel study. Offer alternatives only
+   for a consequential unresolved choice. Reuse established patterns directly
+   for routine changes.
+2. Critique and repair the whole flow before requesting attention. Follow the
+   [UI checks](#review-a-ui-change), including realistic labels and failure
+   states. Give one working entry point, a short path to try, simulation limits
+   and grouped decisions. Continue independent authorized work while waiting.
+3. Get feedback on the batch before its first production UI. Apply clear
+   feedback across the batch and proceed through authorized implementation
+   without another routine approval. Reopen only material departures or
+   unresolved product decisions. Verify production on desktop and phone.
+   Preserve approved examples and promote recurring preferences here.
+
+### Before showing a design
+
+- Remove panels, subtitles and footers that repeat visible information. Keep
+  costs, consequences and quantities near the action (for example, “Owned”).
+  Move detailed mechanics into optional help while keeping decision-critical
+  odds and risks discoverable before spending.
+- Let players select a visible row directly with a keyboard-accessible equivalent.
+  Distinguish selection from spending. Avoid duplicate review for reversible
+  actions with a clear preview. Preserve confirmation for consequential actions
+  and where the entry point lacks a preview.
+- Show recognizable item art and useful stat labels. Preserve familiar Discord
+  conventions such as `+2 → ???` for unknown rerolls. Check sibling tabs,
+  Back behavior and destination URLs in context.
+- Compare with [Item & nature](design/nature-held-items/README.md) and
+  [Equipment](design/equipment/README.md). Keep pending, failed and uncertain
+  outcomes distinct. A study cannot establish gameplay or reward rules.
 
 ## Design decisions
 
@@ -101,9 +272,9 @@ erase the user's word choices.
 Use the approved “attack” instruction for Physical/Special moves and neutral
 “use this move” wording for status, healing and unknown categories. Shortening
 copy must still describe the actual action and state. In particular, pending
-and failed rewards are different states even when the player needs only a
-short message: “Awarding battle rewards…” while pending, and the explicitly
-confirmed “Couldn't award battle rewards.” on failure. If an action request's
+and failed rewards are different states. The battle notification feed waits
+for completion. A failed or partial save shows “Rewards failed to save.”
+If an action request's
 outcome is uncertain, ask the player to check the battle before retrying;
 the message must preserve that uncertainty.
 
@@ -132,10 +303,10 @@ their source rather than creating competing web versions.
    for components and structural contracts for story data. Use browser review
    for layout and motion. Record any untested real-server path in the PR.
 
-## Later, when repetition gives us evidence
+## Shared ownership
 
-Extract shared typography, color, spacing, and motion tokens after another web
-feature reveals repeated values and stable semantics. Extract reusable panel,
-badge, meter, and action components when two screens share behavior and visual
-rules. Keep the current feature CSS and components local until those examples
-exist; this guide records the direction without freezing a design system now.
+Collection, Play and battle now provide the repeated uses for shared panels,
+controls and badges. Extend those primitives when the same visual rule recurs;
+keep feature geometry and interaction state local. Extract further components
+only when existing screens demonstrate a common need. Arena motion and meters
+remain local because their timing and density serve combat presentation.

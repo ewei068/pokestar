@@ -1,3 +1,5 @@
+import type { RewardEntry } from "../components/RewardList";
+
 export type PokemonView = {
   id: string;
   speciesId: string;
@@ -90,6 +92,11 @@ export type BattleUpdate = {
   view?: BattleView;
 };
 
+export type BattleCompletionGrants = {
+  rewards: RewardEntry[];
+  levelUps: { id: string; name: string; speciesId: string; shiny: boolean; fromLevel: number; toLevel: number }[];
+};
+
 export type BattleResponse = {
   found: true;
   battleId: string;
@@ -98,6 +105,7 @@ export type BattleResponse = {
   revision: number;
   status: string;
   completionStatus: string;
+  completionGrants?: BattleCompletionGrants;
   mode: { type?: string };
   presentation?: { musicThemeId: string | null };
   myTeamNames: string[];
@@ -121,7 +129,7 @@ export type BattleDisplay = Pick<BattleResponse,
 export type BattleSummary = {
   battleId: string;
   revision: number;
-  mode: { type?: string };
+  mode: { type?: string; npcId?: string; difficulty?: string; dungeonId?: string; stage?: number };
   turn: number;
   updatedAt: string;
   expiresAt: string;
@@ -138,6 +146,7 @@ export type BattleCatalog = {
   moves: Record<string, {
     name: string;
     type: string | number;
+    tier?: "Basic" | "Power" | "Ultimate";
     power?: number;
     accuracy?: number;
     cooldown?: number;

@@ -5,6 +5,7 @@ const asyncLocalStorage = new AsyncLocalStorage();
 /**
  * @typedef {{
  *  user?: CompactUser,
+ *  startedBattleId?: string,
  *  completedQuest?: {
  *   questId: QuestEnum,
  *   questType: QuestTypeEnum,

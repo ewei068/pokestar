@@ -68,6 +68,14 @@
  * These are the same type for now
  * @typedef {Rewards} Cost
  * @typedef {FlattenedRewards} FlattenedCost
+ * @typedef {{id: string, version: string}} ReleaseItem
+ * @typedef {{requestId: string, items: ReleaseItem[]}} ReleaseCommand
+ * @typedef {ReleaseCommand & {money: number, phase: "checking" | "deleting"}} PendingRelease
+ * @typedef {ReleaseCommand & {money: number}} ReleaseReceipt
+ * @typedef {{requestId: string, itemId: ShopItemEnum, quantity: number, version: string}} ShopCommand
+ * @typedef {{command?: ShopCommand, cost: number, rewards: FlattenedRewards}} ShopReceipt
+ * @typedef {{requestId: string, kind: "daily" | "levels", day: number, levels: number[], celebi: boolean}} TrainerGiftCommand
+ * @typedef {{kind: "daily" | "levels", day: number, levels: number[], rewards: FlattenedRewards, command?: TrainerGiftCommand}} TrainerGiftReceipt
  */
 
 /**
@@ -102,11 +110,17 @@
  * @property {number} lastCorrected
  * @property {boolean} claimedDaily
  * @property {PartialRecord<ShopItemEnum, number>} purchasedShopItemsToday
- * @property {Array<number>} claimedLevelRewards
+ * @property {Array<number | string>} claimedLevelRewards
+ * @property {TrainerGiftReceipt[]=} giftClaimReceipts
+ * @property {ShopReceipt[]=} shopReceipts
+ * @property {number=} webQuestClaimRevision
+ * @property {PendingRelease=} pendingRelease
+ * @property {ReleaseReceipt[]=} releaseReceipts
  * @property {PartialRecord<NpcEnum | RaidEnum | DungeonEnum | number, NpcDifficultyEnum[]>} defeatedNPCsToday
  * @property {PartialRecord<NpcEnum | RaidEnum | DungeonEnum | number, NpcDifficultyEnum[]>} defeatedNPCs
  * @property {number} lastTowerStage
  * @property {UserTutorialData} tutorialData
+ * @property {Record<string, {requestId?: string, rewards: FlattenedRewards}>=} tutorialClaimReceipts
  * @property {UserQuestData} questData
  *
  * Party info
@@ -200,6 +214,7 @@
  * Other tags
  * @property {RarityEnum} rarity
  * @property {boolean} locked
+ * @property {string=} releaseId
  * @property {boolean} battleEligible All Pokemon are battle eligible now
  */
 

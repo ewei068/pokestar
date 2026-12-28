@@ -5,10 +5,11 @@
  *
  * pokemon.js  builds all basic interactions involving pokemon and pokemon logic.
  */
+const { randomUUID } = require("node:crypto");
 const { logger } = require("../log");
 const {
   updateDocument,
-  deleteDocuments,
+  getCollection,
   QueryBuilder,
   countDocuments,
   findAndUpdateDocument,
@@ -18,27 +19,18 @@ const { getOrSetDefault, idFrom, formatMoney } = require("../utils/utils");
 const {
   natureConfig,
   pokemonConfig,
-  MAX_TOTAL_EVS,
-  MAX_SINGLE_EVS,
-  rarities,
   rarityConfig,
 } = require("../config/pokemonConfig");
+const { MAX_RELEASE } = require("../config/trainerConfig");
 const {
-  expMultiplier,
-  MAX_RELEASE,
-  MAX_POKEMON,
-} = require("../config/trainerConfig");
-const {
-  getPokemonExpNeeded,
   calculateEffectiveSpeed,
-  calculateWorth,
   getAbilityOrder,
   getPokemonOrder,
-  getPartyPokemonIds,
+  getPokemonIdToIndex,
   getAvailableForms,
-  getFormChangeCost,
 } = require("../utils/pokemonUtils");
-const { locations, locationConfig } = require("../config/locationConfig");
+const { collectionCapacity } = require("../utils/collectionCapacity");
+const { calculateTrainingProgress, getTrainingYield } = require("../utils/trainingUtils");
 const {
   buildSpeciesDexEmbed,
   buildPokemonListEmbed,
@@ -72,14 +64,16 @@ const {
   SWAP_COST,
 } = require("../config/equipmentConfig");
 const { buildIdConfigSelectRow } = require("../components/idConfigSelectRow");
-const { getItems, removeItems, addItems } = require("../utils/trainerUtils");
+const { getItems, removeItems } = require("../utils/trainerUtils");
 const {
   backpackItemConfig,
   backpackItems,
+  backpackCategories,
 } = require("../config/backpackConfig");
-const { drawIterable, drawUniform } = require("../utils/gachaUtils");
+const { prepareBackpackChange, writeBackpackChange } = require("./backpack");
 const { buildPokemonSelectRow } = require("../components/pokemonSelectRow");
 const { buildEquipmentSelectRow } = require("../components/equipmentSelectRow");
+const { previewRelease, releaseReasons, setLock } = require("./pokemonRelease");
 const { stageNames } = require("../config/stageConfig");
 const { emojis } = require("../enums/emojis");
 const { trainerEventEnum } = require("../enums/gameEnums");
@@ -89,13 +83,15 @@ const PAGE_SIZE = 10;
 
 /**
  * @param {WithId<Pokemon>} pokemon
+ * @param {string=} previousOwner
  * @returns {Promise<{err: string?}>}
  */
-const updatePokemon = async (pokemon) => {
+const updatePokemon = async (pokemon, previousOwner = pokemon.userId) => {
   try {
     const res = await updateDocument(
       collectionNames.USER_POKEMON,
-      { _id: idFrom(pokemon._id) },
+      { _id: pokemon._id, userId: previousOwner, releaseId: { $exists: false },
+        locked: pokemon.locked ? true : { $in: [false, null] } },
       { $set: pokemon }
     );
     if (res.modifiedCount === 0) {
@@ -106,58 +102,6 @@ const updatePokemon = async (pokemon) => {
     logger.error(err);
   }
 };
-
-/**
- * @param {string} userId
- * @param {{
- *  page?: number,
- *  pageSize?: number,
- *  filter?: any,
- *  sort?: any,
- *  allowNone?: boolean
- * }} listOptions
- * @returns {Promise<{data: WithId<Pokemon>[]?, lastPage?: boolean, err: string?}>}
- */
-const listPokemons = async (userId, listOptions) => {
-  // listOptions: { page, pageSize, filter, sort, allowNone }
-  const filter = { userId, ...listOptions.filter };
-  const pageSize = listOptions.pageSize || PAGE_SIZE;
-  const page = listOptions.page || 1;
-  const sort = listOptions.sort || null;
-  const allowNone = listOptions.allowNone || false;
-
-  // get pokemon with pagination
-  try {
-    const query = new QueryBuilder(collectionNames.LIST_POKEMON)
-      .setFilter(filter)
-      .setLimit(pageSize)
-      .setPage(page - 1)
-      .setSort(sort);
-
-    const res = await query.find();
-    if (res.length === 0 && !allowNone) {
-      return {
-        data: null,
-        err: "No Pokemon found. Check your filter, or use `/gacha` to catch some Pokemon!",
-      };
-    }
-    if (res.length > pageSize) {
-      res.pop();
-      return { data: res, lastPage: false, err: null };
-    }
-    return { data: res, lastPage: true, err: null };
-  } catch (error) {
-    logger.error(error);
-    return { data: null, err: "Error getting Pokemon." };
-  }
-};
-
-/**
- * @param {Trainer} trainer
- * @param {(Parameters<typeof listPokemons>)[1]} listOptions
- */
-const listPokemonsFromTrainer = async (trainer, listOptions) =>
-  await listPokemons(trainer.userId, listOptions);
 
 /**
  * @param {any} pokemon
@@ -301,10 +245,11 @@ const DEPRECATEDcalculateAndUpdatePokemonStats = async (
     oldIvTotal !== pokemon.ivTotal
   ) {
     try {
+      const { locked, releaseId, ...changes } = pokemon;
       const res = await findAndUpdateDocument(
         collectionNames.USER_POKEMON,
-        { userId: pokemon.userId, _id: idFrom(pokemon._id) },
-        { $set: pokemon }
+        { userId: pokemon.userId, _id: pokemon._id, releaseId: { $exists: false } },
+        { $set: changes }
       );
       if (!res.value) {
         logger.warn(`Failed to update Pokemon ${pokemon._id}.`);
@@ -334,37 +279,110 @@ const calculateAndUpdatePokemonStats = async (
 };
 
 /**
+ * Owned records shared by Discord lists and browser projections. Trusted legacy
+ * filters execute in Mongo; derived CP/IV sorting happens after this pure read.
+ * @param {string} userId
+ * @param {Record<string, any>=} filter
+ * @returns {Promise<WithId<Pokemon>[]>}
+ */
+const findOwnedPokemons = async (userId, filter = {}) => {
+  const store = await getCollection(collectionNames.USER_POKEMON);
+  const records = /** @type {WithId<Pokemon>[]} */ (await store.find({ ...filter, userId }).toArray());
+  return records.map((pokemon) => calculatePokemonStats({ ...pokemon }, pokemonConfig[pokemon.speciesId]));
+};
+
+/**
+ * @param {string} userId
+ * @param {{
+ *  page?: number,
+ *  pageSize?: number,
+ *  filter?: any,
+ *  sort?: any,
+ *  allowNone?: boolean
+ * }} listOptions
+ * @returns {Promise<{data: WithId<Pokemon>[]?, lastPage?: boolean, err: string?}>}
+ */
+const listPokemons = async (userId, listOptions) => {
+  // listOptions: { page, pageSize, filter, sort, allowNone }
+  const filter = { ...listOptions.filter, userId };
+  const pageSize = listOptions.pageSize || PAGE_SIZE;
+  const page = listOptions.page || 1;
+  const sort = listOptions.sort || null;
+  const allowNone = listOptions.allowNone || false;
+
+  // get pokemon with pagination
+  try {
+    const records = await findOwnedPokemons(userId, filter);
+    if (sort) {
+      // Keep the trusted Discord query grammar; HTTP compiles its own allowlist.
+      const fields = Object.entries(sort);
+      const pokedexOrder = fields.some(([field]) => field === "pokedexOrder") ? getPokemonIdToIndex() : null;
+      const valueAt = (pokemon, field) => field === "pokedexOrder" ? pokedexOrder[pokemon.speciesId] :
+        field.split(".").reduce((value, key) => value?.[key], pokemon);
+      records.sort((a, b) => {
+        for (const [field, direction] of fields) {
+          const aValue = valueAt(a, field);
+          const bValue = valueAt(b, field);
+          let comparison = 0;
+          if (typeof aValue === "string" && typeof bValue === "string") comparison = aValue.localeCompare(bValue);
+          else if (aValue > bValue) comparison = 1;
+          else if (aValue < bValue) comparison = -1;
+          if (comparison) return comparison * Number(direction);
+        }
+        return a._id.toString().localeCompare(b._id.toString());
+      });
+    }
+    const res = records.slice((page - 1) * pageSize, page * pageSize + 1);
+    if (res.length === 0 && !allowNone) {
+      return {
+        data: null,
+        err: "No Pokemon found. Check your filter, or use `/gacha` to catch some Pokemon!",
+      };
+    }
+    if (res.length > pageSize) {
+      res.pop();
+      return { data: res, lastPage: false, err: null };
+    }
+    return { data: res, lastPage: true, err: null };
+  } catch (error) {
+    logger.error(error);
+    return { data: null, err: "Error getting Pokemon." };
+  }
+};
+
+/**
+ * @param {Trainer} trainer
+ * @param {(Parameters<typeof listPokemons>)[1]} listOptions
+ */
+const listPokemonsFromTrainer = async (trainer, listOptions) =>
+  await listPokemons(trainer.userId, listOptions);
+
+/**
+ * Shared owned lookup for Discord and HTTP. Reads derive current stats without
+ * overwriting a persisted build or owner with an earlier snapshot.
+ * @param {string} userId
+ * @param {string} pokemonId
+ * @returns {Promise<WithId<Pokemon> | null>}
+ */
+const findOwnedPokemon = async (userId, pokemonId) => {
+  if (typeof pokemonId !== "string" || !/^[a-f\d]{24}$/i.test(pokemonId)) return null;
+  const store = await getCollection(collectionNames.USER_POKEMON);
+  const pokemon = /** @type {WithId<Pokemon> | null} */ (await store.findOne({ userId, _id: idFrom(pokemonId) }));
+  return pokemon ? calculatePokemonStats({ ...pokemon }, pokemonConfig[pokemon.speciesId]) : null;
+};
+
+/**
  *
  * @param {string} userId
  * @param {string} pokemonId
  * @returns {Promise<{data: WithId<Pokemon>?, err: string?}>}
  */
 const getPokemonFromUserId = async (userId, pokemonId) => {
-  // find instance of pokemon in trainer's collection
   try {
-    let id = null;
-    try {
-      id = idFrom(pokemonId);
-    } catch (error) {
-      return { data: null, err: "Invalid Pokemon ID." };
-    }
-    const query = new QueryBuilder(collectionNames.USER_POKEMON).setFilter({
-      userId,
-      _id: id,
-    });
-
-    const res = await query.findOne();
-
-    if (!res) {
-      return {
-        data: null,
-        err: "Pokemon not found or Pokemon not owned by you.",
-      };
-    }
-    return await DEPRECATEDcalculateAndUpdatePokemonStats(
-      res,
-      pokemonConfig[res.speciesId]
-    );
+    const pokemon = await findOwnedPokemon(userId, pokemonId);
+    return pokemon ? { data: pokemon, err: null } : {
+      data: null, err: "Pokemon not found or Pokemon not owned by you.",
+    };
   } catch (error) {
     logger.error(error);
     return { data: null, err: "Error getting Pokemon." };
@@ -478,31 +496,6 @@ const getIdFromNameOrId = async (user, nameOrId, interaction, defer = true) => {
 };
 
 /**
- * @param {Trainer} trainer
- * @param {string[]} pokemonIds
- * @returns {Promise<{data: number?, err: string?}>}
- */
-const releasePokemons = async (trainer, pokemonIds) => {
-  // remove pokemon from trainer's collection
-  try {
-    const res = await deleteDocuments(collectionNames.USER_POKEMON, {
-      userId: trainer.userId,
-      _id: { $in: pokemonIds.map(idFrom) },
-    });
-    if (res.deletedCount === 0) {
-      return { data: null, err: "No Pokemon found." };
-    }
-    logger.info(
-      `${trainer.user.username} released ${res.deletedCount} Pokemon.`
-    );
-    return { data: res.deletedCount, err: null };
-  } catch (error) {
-    logger.error(error);
-    return { data: null, err: "Error releasing Pokemon." };
-  }
-};
-
-/**
  * Generic function to transform a Pokémon (evolution or form change)
  * @param {WithId<Pokemon>} pokemon The Pokémon to transform
  * @param {PokemonIdEnum} targetSpeciesId The new species ID
@@ -570,82 +563,40 @@ const transformPokemon = (pokemon, targetSpeciesId) => {
  * @param {WithId<Pokemon>} pokemon
  * @param {number} exp
  * @param {StatArray=} evs
- * @returns {Promise<{data: {exp: number, level: number, evs: StatArray}, err: string?}>}
+ * @param {boolean=} guarded Narrow, conditional training write; other progression callers retain their existing writes.
+ * @returns {Promise<{data: {exp: number, level: number, evs: StatArray}?, err: string?}>}
  */
 const addPokemonExpAndEVs = async (
   trainer,
   pokemon,
   exp,
-  evs = [0, 0, 0, 0, 0, 0]
+  evs = [0, 0, 0, 0, 0, 0],
+  guarded = false
 ) => {
-  // get species data
-  const speciesData = pokemonConfig[pokemon.speciesId];
-
-  // add EVs
-  const gainedEvs = /** @type {StatArray} */ ([0, 0, 0, 0, 0, 0]);
-  if (!pokemon.evs) {
-    pokemon.evs = [0, 0, 0, 0, 0, 0];
-  }
-  for (let i = 0; i < 6; i += 1) {
-    const total = pokemon.evs.reduce((a, b) => a + b, 0);
-    // check to see if pokemon has max total EVs
-    if (total >= MAX_TOTAL_EVS && evs[i] > 0) {
-      break;
+  const progress = calculateTrainingProgress(trainer, pokemon, exp, evs);
+  const candidate = calculatePokemonStats({ ...pokemon, exp: progress.exp, evs: progress.evs, level: progress.level }, pokemonConfig[pokemon.speciesId]);
+  const filter = { userId: trainer.userId, _id: idFrom(pokemon._id), releaseId: { $exists: false } };
+  let patch = /** @type {Partial<WithId<Pokemon>>} */ (candidate);
+  if (guarded) {
+    // Guard every observed progression/build input, while unrelated fields remain writable.
+    for (const field of ["exp", "level", "evs", "speciesId", "natureId", "ivs", "equipments"]) {
+      filter[field] = pokemon[field] === undefined ? { $exists: false } : { $eq: pokemon[field] };
     }
-
-    // check to see if pokemon has max single EVs
-    if (pokemon.evs[i] >= MAX_SINGLE_EVS && evs[i] > 0) {
-      pokemon.evs[i] = MAX_SINGLE_EVS;
-      continue;
-    }
-    // check for min evs
-    if (pokemon.evs[i] <= 0 && evs[i] < 0) {
-      pokemon.evs[i] = 0;
-      continue;
-    }
-
-    // new evs to add = min(evs[i], remaining single, remainin total)
-    let newEvs = Math.min(
-      evs[i],
-      MAX_SINGLE_EVS - pokemon.evs[i],
-      MAX_TOTAL_EVS - total
-    );
-    if (pokemon.evs[i] + newEvs < 0) {
-      newEvs = -pokemon.evs[i];
-    }
-    pokemon.evs[i] += newEvs;
-    gainedEvs[i] = newEvs;
+    patch = { exp: candidate.exp, level: candidate.level, evs: candidate.evs,
+      stats: candidate.stats, combatPower: candidate.combatPower, ivTotal: candidate.ivTotal };
   }
 
-  // calculate exp based on trainer level
-  // multiply by 2 if trainer has celebi
-  const mult = trainer.hasCelebi ? 2 : 1;
-  exp = Math.max(Math.floor(exp * expMultiplier(trainer.level) * mult), 1);
-  if (!pokemon.exp) {
-    pokemon.exp = 0;
+  if (!guarded) {
+    Object.assign(pokemon, candidate);
+    delete patch.locked;
+    delete patch.releaseId;
   }
-  pokemon.exp += exp;
-
-  // add exp to pokemon
-  while (
-    pokemon.exp >=
-    getPokemonExpNeeded(pokemon.level + 1, speciesData.growthRate)
-  ) {
-    if (pokemon.level >= 100) {
-      break;
-    }
-    pokemon.level += 1;
-  }
-
-  // calculate new stats
-  pokemon = calculatePokemonStats(pokemon, speciesData);
-
   // update pokemon
   try {
     const res = await updateDocument(
       collectionNames.USER_POKEMON,
-      { userId: trainer.userId, _id: idFrom(pokemon._id) },
-      { $set: pokemon }
+      filter,
+      { $set: patch }
     );
     if (res.modifiedCount === 0) {
       logger.warn(`Failed to update Pokemon ${pokemon._id}.`);
@@ -657,11 +608,8 @@ const addPokemonExpAndEVs = async (
     return { data: null, err: "Error updating Pokemon." };
   }
 
-  const data = {
-    exp,
-    level: pokemon.level,
-    evs: gainedEvs,
-  };
+  Object.assign(pokemon, candidate);
+  const data = { ...progress.gains, level: candidate.level };
 
   return { data, err: null };
 };
@@ -671,43 +619,25 @@ const addPokemonExpAndEVs = async (
  * @param {WithId<Trainer>} trainer
  * @param {WithId<Pokemon>} pokemon
  * @param {LocationEnum} locationId
- * @returns {ReturnType<addPokemonExpAndEVs>}
+ * @returns {Promise<{data: {exp: number, level: number, evs: StatArray}?, err: string?, warning?: string}>}
  */
 const trainPokemon = async (trainer, pokemon, locationId) => {
-  const locationData = locationConfig[locationId];
-
-  // get trainer location level
-  const locationLevel = trainer.locations[locationId];
-
-  let exp = 2;
-  let evs = /** @type {StatArray} */ ([0, 0, 0, 0, 0, 0]);
-  // get exp and evs based on location
-  if (!locationLevel) {
-    // if home (no location), continue
-    if (locationId !== locations.HOME)
-      return {
-        data: null,
-        err: "You don't own that location! View your locations with `/locations`, and buy more at the `/pokemart`!",
-      };
-  } else {
-    const levelConfig = locationData.levelConfig[locationLevel];
-    // get exp and evs based on location
-    exp = levelConfig.exp;
-    evs = levelConfig.evs;
-  }
-
-  // add exp and evs
-  const trainRes = await addPokemonExpAndEVs(trainer, pokemon, exp, evs);
-  if (!trainRes.err && trainRes.data) {
-    await emitTrainerEvent(trainerEventEnum.TRAINED_POKEMON, {
-      trainer,
-      pokemon,
-      exp: trainRes.data.exp,
-      evs: trainRes.data.evs,
+  const config = getTrainingYield(trainer, locationId);
+  if (!config) return { data: null, err: "You don't own that location! View your locations with `/locations`, and buy more at the `/pokemart`!" };
+  // Use the same pure calculation for preview and application, including stored EXP at level 100.
+  const progress = await addPokemonExpAndEVs(trainer, pokemon,
+    config.exp, config.evs, true);
+  if (progress.err || !progress.data) return progress;
+  try {
+    const event = await emitTrainerEvent(trainerEventEnum.TRAINED_POKEMON, {
+      trainer, pokemon, exp: progress.data.exp, evs: progress.data.evs,
     });
+    if (event?.err) return { ...progress, warning: "Training saved, but quest progress could not be confirmed. Refresh before training again." };
+  } catch (error) {
+    logger.error(error);
+    return { ...progress, warning: "Training saved, but quest progress could not be confirmed. Refresh before training again." };
   }
-
-  return trainRes;
+  return progress;
 };
 
 /**
@@ -769,147 +699,20 @@ const canUpgradeEquipment = (
 };
 
 /**
- * @param {WithId<Trainer>} trainer
- * @param {WithId<Pokemon>} pokemon
- * @param {EquipmentTypeEnum} equipmentType
- * @returns {Promise<{data: string?, err: string?}>}
- */
-const upgradeEquipmentLevel = async (trainer, pokemon, equipmentType) => {
-  const equipment = pokemon.equipments[equipmentType];
-  if (!equipment) {
-    return { data: null, err: "Error upgrading equipment." };
-  }
-  if (!canUpgradeEquipment(trainer, pokemon, equipmentType, true)) {
-    return { data: null, err: "You can't upgrade that equipment right now!" };
-  }
-  const equipmentData = equipmentConfig[equipmentType];
-  const { material } = equipmentData;
-  const materialData = backpackItemConfig[material];
-
-  // withdraw cost from trainer
-  const moneyCost = levelUpCost(equipment.level) * POKEDOLLAR_MULTIPLIER;
-  const materialCost = levelUpCost(equipment.level);
-  removeItems(trainer, material, materialCost);
-  try {
-    const res = await updateDocument(
-      collectionNames.USERS,
-      { _id: idFrom(trainer._id) },
-      { $inc: { money: -moneyCost }, $set: { backpack: trainer.backpack } }
-    );
-    if (res.modifiedCount === 0) {
-      logger.warn(`Failed to update trainer ${trainer._id} money.`);
-      return { data: null, err: "Error upgrading equipment." };
-    }
-  } catch (error) {
-    logger.error(error);
-    return { data: null, err: "Error upgrading equipment." };
-  }
-
-  // update equipment
-  equipment.level += 1;
-  const { err } = await DEPRECATEDcalculateAndUpdatePokemonStats(
-    pokemon,
-    pokemonConfig[pokemon.speciesId],
-    true
-  );
-  if (err) {
-    return { data: null, err };
-  }
-  return {
-    data: `Equipment upgraded to level ${equipment.level} for ${formatMoney(
-      moneyCost
-    )} and ${materialData.emoji} x${materialCost}!`,
-    err: null,
-  };
-};
-
-/**
  * @param {WithId<Pokemon>} pokemon
  * @returns  {Promise<{data?: string?, err: string?}>}
  */
 const toggleLock = async (pokemon) => {
-  pokemon.locked = !pokemon.locked;
   try {
-    const res = await updateDocument(
-      collectionNames.USER_POKEMON,
-      { _id: idFrom(pokemon._id) },
-      { $set: { locked: pokemon.locked } }
-    );
-    if (res.modifiedCount === 0) {
-      logger.warn(`Failed to update Pokemon ${pokemon._id}.`);
-      return { data: null, err: "Error locking Pokemon." };
-    }
+    const saved = await setLock(pokemon.userId, String(pokemon._id), Boolean(pokemon.locked));
+    if (!saved) return { err: "Pokémon changed. Refresh before locking or unlocking it." };
+    pokemon.locked = !pokemon.locked;
   } catch (error) {
     logger.error(error);
     return { data: null, err: "Error locking Pokemon." };
   }
 
   return { err: null };
-};
-
-/**
- *
- * @param {WithId<Trainer>} trainer
- * @param {WithId<Pokemon>} pokemon
- * @param {EquipmentTypeEnum} equipmentType
- * @param {EquipmentModifierSlotEnum} slotId
- * @returns
- */
-const rerollStatSlot = async (trainer, pokemon, equipmentType, slotId) => {
-  const equipment = pokemon.equipments[equipmentType];
-  if (!equipment) {
-    return { data: null, err: "Error rerolling stat slot." };
-  }
-  if (!canUpgradeEquipment(trainer, pokemon, equipmentType, false, true)) {
-    return { data: null, err: "You can't reroll that stat slot right now!" };
-  }
-  const equipmentData = equipmentConfig[equipmentType];
-  const { material } = equipmentData;
-  const materialData = backpackItemConfig[material];
-  const slotData = equipmentData.slots[slotId];
-
-  // withdraw cost from trainer
-  const moneyCost = STAT_REROLL_COST * POKEDOLLAR_MULTIPLIER;
-  const materialCost = STAT_REROLL_COST;
-  removeItems(trainer, material, materialCost);
-  try {
-    const res = await updateDocument(
-      collectionNames.USERS,
-      { _id: idFrom(trainer._id) },
-      { $inc: { money: -moneyCost }, $set: { backpack: trainer.backpack } }
-    );
-    if (res.modifiedCount === 0) {
-      logger.warn(`Failed to update trainer ${trainer._id} money.`);
-      return { data: null, err: "Error rerolling stat slot." };
-    }
-  } catch (error) {
-    logger.error(error);
-    return { data: null, err: "Error rerolling stat slot." };
-  }
-
-  // update equipment
-  equipment.slots[slotId] = {
-    modifier: drawIterable(slotData.modifiers, 1)[0],
-    quality: drawUniform(0, 100, 1)[0],
-  };
-  const slot = equipment.slots[slotId];
-
-  const { err } = await DEPRECATEDcalculateAndUpdatePokemonStats(
-    pokemon,
-    pokemonConfig[pokemon.speciesId],
-    true
-  );
-  if (err) {
-    return { data: null, err };
-  }
-  return {
-    data: `Stat slot ${slotId} rerolled to ${
-      modifierConfig[slot.modifier].name
-    } (${slot.quality}%) for ${formatMoney(moneyCost)} and ${
-      materialData.emoji
-    } x${materialCost}!`,
-    err: null,
-  };
 };
 
 // to be used in mongo aggregate or other
@@ -1392,35 +1195,10 @@ const canRelease = async (trainer, pokemonIds) => {
     };
   }
 
-  // see if any pokemon are mythical
   for (const pokemon of toRelease.data) {
-    if (
-      pokemon.rarity === rarities.MYTHICAL &&
-      process.env.STAGE !== stageNames.ALPHA
-    ) {
-      return {
-        err: `You can't release or trade ${pokemon.name} (${pokemon._id}) because it's mythical!`,
-      };
-    }
-  }
-
-  // see if any pokemon are locked
-  for (const pokemon of toRelease.data) {
-    if (pokemon.locked) {
-      return {
-        err: `You can't release or trade ${pokemon.name} (${pokemon._id}) because it's locked!`,
-      };
-    }
-  }
-
-  // see if any pokemon are in a team
-  const partyUniqueIds = getPartyPokemonIds(trainer);
-  for (const pokemon of toRelease.data) {
-    if (partyUniqueIds.includes(pokemon._id.toString())) {
-      return {
-        err: `You can't release or trade ${pokemon.name} (${pokemon._id}) because it's in one of your parties!`,
-      };
-    }
+    if (pokemon.releaseId) return { err: "A release is already in progress." };
+    const [reason] = releaseReasons(trainer, pokemon);
+    if (reason) return { err: `${pokemon.name} (${pokemon._id}) can’t be released or traded. ${reason}` };
   }
 
   return { toRelease, err: null };
@@ -1465,8 +1243,9 @@ const buildReleaseSend = async (user, pokemonIds) => {
   }
   const { toRelease } = checkRelease;
 
-  // calculate total worth of pokemon
-  const totalWorth = calculateWorth(toRelease.data, null);
+  const preview = await previewRelease(trainer.data, pokemonIds.map(id => id.toLowerCase()));
+  if (preview.items.some(item => item.reasons.length)) return { err: "Pokémon changed. Review your selection again." };
+  const totalWorth = preview.total;
 
   // build list embed
   const embed = buildPokemonListEmbed(
@@ -1476,7 +1255,8 @@ const buildReleaseSend = async (user, pokemonIds) => {
   );
 
   // build confirmation prompt
-  const stateId = setState({ userId: user.id, pokemonIds }, 150);
+  const command = { requestId: randomUUID(), items: preview.items.map(({ id, version }) => ({ id, version })) };
+  const stateId = setState({ userId: user.id, command }, 150);
   const releaseData = {
     stateId,
   };
@@ -1563,6 +1343,10 @@ const buildEquipmentUpgradeSend = async ({
   const equipment = pokemon.equipments[equipmentType];
   if (!equipment) {
     return { err: `Pokemon doesn't have ${equipmentType} equipment!` };
+  }
+  if (state.expectedEquipmentType !== equipmentType || !state.expectedEquipment) {
+    state.expectedEquipmentType = equipmentType;
+    state.expectedEquipment = structuredClone(equipment);
   }
 
   const { button } = state;
@@ -1895,12 +1679,12 @@ const buildEquipmentSwapSend = async ({
     if (pokemonUpdate.err) {
       return { err: pokemonUpdate.err };
     }
-    await DEPRECATEDcalculateAndUpdatePokemonStats(
+    const secondUpdate = await DEPRECATEDcalculateAndUpdatePokemonStats(
       pokemon2,
       pokemonConfig[pokemon2.speciesId],
       true
     );
-    // TODO: why don't we check for error here lol
+    if (secondUpdate.err) return { err: secondUpdate.err };
 
     return {
       send: {
@@ -1941,18 +1725,15 @@ const buildEquipmentSwapSend = async ({
 const buildNatureSend = async ({ stateId = null, user = null } = {}) => {
   const state = getState(stateId);
 
-  let trainer = await getTrainer(user);
-  if (trainer.err) {
-    return { err: trainer.err };
-  }
-  trainer = trainer.data;
+  const trainerResult = await getTrainer(user);
+  if (trainerResult.err) return { err: trainerResult.err };
+  const trainer = trainerResult.data;
 
-  let pokemon = await getPokemon(trainer, state.pokemonId);
-  if (pokemon.err) {
-    return { err: pokemon.err };
-  }
-  pokemon = pokemon.data;
+  const pokemonResult = await getPokemon(trainer, state.pokemonId);
+  if (pokemonResult.err) return { err: pokemonResult.err };
+  let pokemon = pokemonResult.data;
 
+  if (!Object.prototype.hasOwnProperty.call(state, "expectedNatureId")) state.expectedNatureId = pokemon.natureId;
   const { natureId } = state;
   const natureData = natureConfig[natureId];
   // if nature exists, change pokemon nature for display
@@ -2018,14 +1799,7 @@ const buildNatureSend = async ({ stateId = null, user = null } = {}) => {
  * @returns {Promise<{numPokemon?: number, err?: string}>}
  */
 const checkNumPokemon = async (trainer, quantity = 0) => {
-  let pokemonLimit = MAX_POKEMON;
-  // if trainer has computer lab locations, increase pokemon limit
-  const labLevel = trainer.locations[locations.COMPUTER_LAB];
-  if (labLevel) {
-    pokemonLimit =
-      locationConfig[locations.COMPUTER_LAB].levelConfig[labLevel].storage;
-  }
-
+  const pokemonLimit = collectionCapacity(trainer);
   // check for max pokemon
   try {
     const numPokemon = await countDocuments(collectionNames.USER_POKEMON, {
@@ -2048,258 +1822,110 @@ const checkNumPokemon = async (trainer, quantity = 0) => {
 };
 
 /**
- * @param {CompactUser} user
+ * Transfer a held item using current owner/stock and the caller's observed item.
+ * Held-item effects belong to battles, so this never recalculates stored stats.
+ * @param {import("./trainer").TrainerIdentity} user
+ * @param {string} pokemonId
+ * @param {HeldItemIdEnum | null} heldItemId
+ * @param {HeldItemIdEnum | null=} expectedHeldItemId
+ * @returns {Promise<{data?: {trainer: WithId<Trainer>, pokemon: WithId<Pokemon>, changed: boolean}, err?: string, code?: string, status?: number}>}
+ */
+const transferHeldItem = async (user, pokemonId, heldItemId, expectedHeldItemId) => {
+  /**
+   * @param {unknown} id
+   * @returns {boolean}
+   */
+  const isHeldItem = (id) => typeof id === "string" && Object.prototype.hasOwnProperty.call(backpackItemConfig, id) &&
+    backpackItemConfig[id].category === backpackCategories.HELD_ITEMS;
+  if (heldItemId !== null && !isHeldItem(heldItemId)) return { err: "Invalid held item.", code: "invalid_held_item", status: 400 };
+  if (typeof pokemonId !== "string" || !/^[a-f\d]{24}$/i.test(pokemonId)) {
+    return { err: "Pokemon not found or Pokemon not owned by you.", code: "pokemon_not_found", status: 404 };
+  }
+  /** @type {WithId<Trainer>} */
+  let trainer;
+  /** @type {WithId<Pokemon> | null} */
+  let pokemon;
+  try {
+    const result = await getTrainer(user, false);
+    trainer = result.data;
+    if (result.err || !trainer || trainer.userId !== user.id) return { err: result.err || "Error getting trainer.", code: "trainer_unavailable", status: 503 };
+    const store = await getCollection(collectionNames.USER_POKEMON);
+    pokemon = /** @type {WithId<Pokemon> | null} */ (await store.findOne({ userId: user.id, _id: idFrom(pokemonId) }));
+  } catch {
+    return { err: "Could not load Pokemon. Refresh before trying again.", code: "pokemon_unavailable", status: 503 };
+  }
+  if (!pokemon) return { err: "Pokemon not found or Pokemon not owned by you.", code: "pokemon_not_found", status: 404 };
+  const current = pokemon.heldItemId ?? null;
+  if (expectedHeldItemId !== undefined && expectedHeldItemId !== current) {
+    return { err: "This Pokemon's held item changed. Refresh before trying again.", code: "held_item_changed", status: 409 };
+  }
+  if (heldItemId === current) return { data: { trainer, pokemon, changed: false } };
+  if (current !== null && !isHeldItem(current)) return { err: "Invalid current held item. Refresh before trying again.", code: "invalid_held_item", status: 409 };
+  const deltas = /** @type {Record<string, number>} */ ({});
+  if (heldItemId !== null) deltas[heldItemId] = -1;
+  if (current !== null) deltas[current] = 1;
+  const inventory = prepareBackpackChange(trainer, deltas);
+  if (!inventory) return { err: "You don't have this item!", code: "insufficient_items", status: 400 };
+  const filter = { userId: user.id, _id: pokemon._id, releaseId: { $exists: false },
+    heldItemId: pokemon.heldItemId === undefined ? { $exists: false } : { $eq: pokemon.heldItemId } };
+  try {
+    const savedTrainer = await writeBackpackChange(inventory);
+    if (!savedTrainer) return { err: "Your Bag changed. Refresh before trying again.", code: "inventory_changed", status: 409 };
+    const saved = await findAndUpdateDocument(collectionNames.USER_POKEMON, filter,
+      { $set: { heldItemId } }, { upsert: false, returnDocument: "after" });
+    if (saved.value) return { data: { trainer: savedTrainer, pokemon: /** @type {WithId<Pokemon>} */ (saved.value), changed: true } };
+    if (await writeBackpackChange(inventory, true)) {
+      return { err: "This Pokemon changed. Refresh before trying again.", code: "held_item_changed", status: 409 };
+    }
+  } catch {
+    // A lost response may follow an applied write; do not refund or replay.
+  }
+  return { err: "The change could not be confirmed. Refresh Pokemon and Bag before trying again.", code: "configuration_uncertain", status: 503 };
+};
+
+/**
+ * @param {import("./trainer").TrainerIdentity} user
  * @param {string} pokemonId
  * @param {HeldItemIdEnum} heldItemId
- * @returns {Promise<{data?: {trainer: WithId<Trainer>, pokemon: WithId<Pokemon>}, err?: string}>}
+ * @param {HeldItemIdEnum | null=} expectedHeldItemId
+ * @returns {ReturnType<typeof transferHeldItem>}
  */
-const changeHeldItem = async (user, pokemonId, heldItemId) => {
-  const { data: trainer, err: trainerErr } = await getTrainer(user);
-  if (trainerErr) {
-    return { err: trainerErr };
-  }
-  const { data: pokemon, err: pokemonErr } = await getPokemon(
-    trainer,
-    pokemonId
-  );
-  if (pokemonErr) {
-    return { err: pokemonErr };
-  }
-  if (getItems(trainer, heldItemId) < 1) {
-    return { err: "You don't have this item!" };
-  }
-
-  if (pokemon.heldItemId) {
-    addItems(trainer, pokemon.heldItemId, 1);
-  }
-  removeItems(trainer, heldItemId, 1);
-  pokemon.heldItemId = heldItemId;
-
-  const { data: newTrainer, err: trainerUpdateErr } = await updateTrainer(
-    trainer
-  );
-  if (trainerUpdateErr) {
-    return { err: trainerUpdateErr };
-  }
-  const { data: newPokemon, err: pokemonUpdateErr } =
-    await calculateAndUpdatePokemonStats(pokemon, { force: true });
-  if (pokemonUpdateErr) {
-    return { err: pokemonUpdateErr };
-  }
-
-  return {
-    data: { trainer: newTrainer, pokemon: newPokemon },
-  };
+const changeHeldItem = async (user, pokemonId, heldItemId, expectedHeldItemId) => {
+  if (heldItemId === null || heldItemId === undefined) return { err: "Invalid held item.", code: "invalid_held_item", status: 400 };
+  return transferHeldItem(user, pokemonId, heldItemId, expectedHeldItemId);
 };
 
 /**
- * @param {CompactUser} user
+ * @param {import("./trainer").TrainerIdentity} user
  * @param {string} pokemonId
- * @returns {Promise<{data?: {trainer: WithId<Trainer>, pokemon: WithId<Pokemon>}, err?: string}>}
+ * @param {HeldItemIdEnum | null=} expectedHeldItemId
+ * @returns {ReturnType<typeof transferHeldItem>}
  */
-const removeHeldItem = async (user, pokemonId) => {
-  const { data: trainer, err: trainerErr } = await getTrainer(user);
-  if (trainerErr) {
-    return { err: trainerErr };
-  }
-  const { data: pokemon, err: pokemonErr } = await getPokemon(
-    trainer,
-    pokemonId
-  );
-  if (pokemonErr) {
-    return { err: pokemonErr };
-  }
-
-  if (pokemon.heldItemId) {
-    addItems(trainer, pokemon.heldItemId, 1);
-  }
-  pokemon.heldItemId = null;
-
-  const { data: newTrainer, err: trainerUpdateErr } = await updateTrainer(
-    trainer
-  );
-  if (trainerUpdateErr) {
-    return { err: trainerUpdateErr };
-  }
-  const { data: newPokemon, err: pokemonUpdateErr } =
-    await calculateAndUpdatePokemonStats(pokemon, { force: true });
-  if (pokemonUpdateErr) {
-    return { err: pokemonUpdateErr };
-  }
-
-  return {
-    data: { trainer: newTrainer, pokemon: newPokemon },
-  };
-};
-
-/**
- * Checks if a Pokémon can change forms and validates requirements
- * @param {WithId<Pokemon>} pokemon Pokémon to change
- * @param {PokemonIdEnum} formSpeciesId Target form ID
- * @param {WithId<Trainer>} trainer Trainer object
- * @returns {{canChange: boolean, err: string}} Result with error message if applicable
- */
-const canChangeForm = (pokemon, formSpeciesId, trainer) => {
-  if (!getAvailableForms(pokemon.speciesId).includes(formSpeciesId)) {
-    return {
-      canChange: false,
-      err: `${pokemon.name} cannot change into this form.`,
-    };
-  }
-
-  // Check if already in target form
-  if (pokemon.speciesId === formSpeciesId) {
-    return {
-      canChange: false,
-      err: `${pokemon.name} is already in this form.`,
-    };
-  }
-
-  // Check if user has enough money
-  const cost = getFormChangeCost(pokemon.speciesId);
-  if (trainer.money < cost) {
-    return {
-      canChange: false,
-      err: `You need ${formatMoney(cost)} to change ${pokemon.name}'s form.`,
-    };
-  }
-
-  return { canChange: true, err: null };
-};
-
-/**
- * Changes a Pokémon's form
- * @param {any} user User initiating the form change
- * @param {string} pokemonId ID of the Pokémon to change form
- * @param {PokemonIdEnum} formSpeciesId Target form ID
- * @returns {Promise<{data: WithId<Pokemon>, err: string?}>}
- */
-const changeForm = async (user, pokemonId, formSpeciesId) => {
-  // Get trainer
-  const trainerResult = await getTrainer(user);
-  if (trainerResult.err) {
-    return { data: null, err: trainerResult.err };
-  }
-  const trainer = trainerResult.data;
-
-  // Get Pokémon
-  const pokemonResult = await getPokemon(trainer, pokemonId);
-  if (pokemonResult.err) {
-    return { data: null, err: pokemonResult.err };
-  }
-  const pokemon = pokemonResult.data;
-
-  const { canChange, err: canChangeErr } = canChangeForm(
-    pokemon,
-    formSpeciesId,
-    trainer
-  );
-  if (!canChange) {
-    return { data: null, err: canChangeErr };
-  }
-
-  // Deduct cost
-  const cost = getFormChangeCost(pokemon.speciesId);
-  trainer.money -= cost;
-  const updateTrainerResult = await updateTrainer(trainer);
-  if (updateTrainerResult.err) {
-    return { data: null, err: updateTrainerResult.err };
-  }
-
-  // Change form
-  const transformedPokemon = transformPokemon(pokemon, formSpeciesId);
-
-  // Update Pokémon in database
-  try {
-    const res = await updateDocument(
-      collectionNames.USER_POKEMON,
-      { userId: pokemon.userId, _id: idFrom(pokemon._id) },
-      { $set: transformedPokemon }
-    );
-    if (res.modifiedCount === 0) {
-      logger.warn(`Failed to change form for Pokemon ${pokemon._id}.`);
-      // Refund money if update fails
-      trainer.money += cost;
-      await updateTrainer(trainer);
-      return { data: null, err: "Error changing Pokémon form." };
-    }
-    logger.info(`Changed form for Pokemon ${pokemon._id}.`);
-    return {
-      data: transformedPokemon,
-      err: null,
-    };
-  } catch (error) {
-    logger.error(error);
-    // Refund money if update fails
-    trainer.money += cost;
-    await updateTrainer(trainer);
-    return { data: null, err: "Error changing Pokémon form." };
-  }
-};
-
-/**
- * @param {WithId<Pokemon>} pokemon
- * @param {PokemonIdEnum} evolutionSpeciesId
- * @returns {Promise<{data: {pokemon: WithId<Pokemon>, species: string}?, err: string?}>}
- */
-const evolvePokemon = async (pokemon, evolutionSpeciesId) => {
-  // get evolved pokemon
-  pokemon = transformPokemon(pokemon, evolutionSpeciesId);
-  const evolutionSpeciesData = pokemonConfig[evolutionSpeciesId];
-
-  // update pokemon
-  try {
-    const res = await updateDocument(
-      collectionNames.USER_POKEMON,
-      { userId: pokemon.userId, _id: idFrom(pokemon._id) },
-      { $set: pokemon }
-    );
-    if (res.modifiedCount === 0) {
-      logger.warn(`Failed to evolve Pokemon ${pokemon._id}.`);
-      return { data: null, err: "Error evolving Pokemon." };
-    }
-    logger.info(`Evolved Pokemon ${pokemon._id}.`);
-
-    const { data: trainer, err: trainerErr } = await getTrainerFromId(
-      pokemon.userId
-    );
-    if (!trainerErr) {
-      await emitTrainerEvent(trainerEventEnum.EVOLVED_POKEMON, {
-        trainer,
-        pokemon,
-      });
-    }
-    return { data: { pokemon, species: evolutionSpeciesData.name }, err: null };
-  } catch (error) {
-    logger.error(error);
-    return { data: null, err: "Error evolving Pokemon." };
-  }
-};
+const removeHeldItem = async (user, pokemonId, expectedHeldItemId) =>
+  transferHeldItem(user, pokemonId, null, expectedHeldItemId);
 
 module.exports = {
+  findOwnedPokemon,
+  findOwnedPokemons,
   updatePokemon,
   listPokemons,
   listPokemonsFromTrainer,
   getPokemon,
   getPokemonFromUserId,
-  getEvolvedPokemon: transformPokemon,
-  evolvePokemon,
   calculatePokemonStatsNoEquip,
   calculatePokemonStats,
   calculateAndUpdatePokemonStats,
   DEPRECATEDcalculateAndUpdatePokemonStats,
   getIdFromNameOrId,
-  releasePokemons,
   canRelease,
   addPokemonExpAndEVs,
   trainPokemon,
   setBattleEligible,
   getBattleEligible,
   canUpgradeEquipment,
-  upgradeEquipmentLevel,
-  rerollStatSlot,
   getPokemonOwnershipStats,
   checkNumPokemon,
+  collectionCapacity,
   buildPokemonInfoSend,
   buildPokemonAllInfoSend,
   buildPokedexSend,
@@ -2312,7 +1938,5 @@ module.exports = {
   buildNatureSend,
   changeHeldItem,
   removeHeldItem,
-  canChangeForm,
-  changeForm,
   transformPokemon,
 };

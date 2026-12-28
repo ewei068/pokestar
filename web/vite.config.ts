@@ -12,6 +12,8 @@ export default defineConfig(({ mode, command }) => {
     throw new Error("Set both WEB_DEV_TLS_CERT and WEB_DEV_TLS_KEY for local HTTPS.");
   }
   return {
+    // Worktrees can share node_modules but must optimize their own imports.
+    cacheDir: ".cache/vite",
     plugins: [react(), {
       name: "production-module-boundary",
       apply: "build",

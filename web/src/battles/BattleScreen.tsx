@@ -15,6 +15,9 @@ import type { BattleCatalog } from "./types";
 import type { BattleSession } from "./useBattleSession";
 import type { BattleAudio } from "./audio/useBattleAudio";
 import type { BattleMusic } from "./audio/useBattleMusic";
+import { PageBack } from "../navigation/PageBack";
+import { navigationHref } from "../navigation/routes";
+import { isMenuClick } from "../settings/useSiteSounds";
 import "./battle-ui.css";
 
 export const BattleScreen = ({ catalog, session, audio, music }: {
@@ -41,16 +44,15 @@ export const BattleScreen = ({ catalog, session, audio, music }: {
   ]) : null;
   const confirmation = useTargetConfirmation(targetingScope, targetIds, targetPokemon);
   const playInteraction = (event: MouseEvent<HTMLDivElement>) => {
-    const target = event.target as Element;
-    if (target.closest?.("button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), summary"))
-      void audio?.playSelect();
+    if (isMenuClick(event.target)) audio?.enableOnInteraction();
   };
 
+  const battlesHref = navigationHref(new URL(window.location.href), "play");
   if (loading && !battle) return <div className="battle-surface"><main className="page-shell"><p>Loading battle…</p></main></div>;
   if (!battle) return <div className="battle-surface" onClickCapture={playInteraction}><main className="page-shell">
-    <a className="back-link" href={import.meta.env.BASE_URL}>← Battles</a>
+    <PageBack label="Battles" href={battlesHref} />
     <p role="alert">{error || "Battle unavailable."}</p>
-    <button type="button" onClick={() => { void refresh(); }}>Retry</button>
+    <button type="button" className="ui-button ui-button--small" onClick={() => { void refresh(); }}>Retry</button>
   </main></div>;
 
   const displayView = playing ? (waitingForArt ? playing.previousView : playing.view) : battle.view;
@@ -88,6 +90,7 @@ export const BattleScreen = ({ catalog, session, audio, music }: {
   };
   const chooseTarget = (id: string, pointerType: string) => {
     if (!canChoose || !targetIds.includes(id)) return;
+    setTrayCollapsed(false);
     setHoveredMoveId(null);
     setDetail(null);
     setInspectorFocus("pokemon");
@@ -103,24 +106,22 @@ export const BattleScreen = ({ catalog, session, audio, music }: {
       [`--arena-${kind}-color`, colors.main], [`--arena-${kind}-background`, colors.light], [`--arena-${kind}-border`, colors.border],
     ])),
   } as CSSProperties}><main className="page-shell arena-page">
-    <div className="arena-toolbar"><a className="back-link" href={import.meta.env.BASE_URL}>← Battles</a>
+    <div className="ui-panel arena-toolbar"><PageBack label="Battles" href={battlesHref} />
       <span className="arena-debug">Debug · Battle {battle.battleId.slice(0, 8)} · Revision {playing?.revision ?? battle.revision}</span>
       {music?.showControls && music.trackTitle && <div className="arena-music-control">
         <span title={music.trackTitle}>♫ {music.trackTitle}</span>
-        <button type="button" onClick={() => { void music.toggle(); }}>
+        <button type="button" className="ui-button ui-button--small" onClick={() => { void music.toggle(); }}>
           {music.playing ? "Pause music" : "Play music"}</button>
       </div>}</div>
     {audio?.error && <p role="alert" className="error">{audio.error}</p>}
     {music?.error && <p role="alert" className="error">{music.error}</p>}
-    <div className="arena-title"><div><small>{battle.mode.type || "Battle"} · TURN {displayView.turn}</small>
+    <div className="ui-panel arena-title"><div><small>{battle.mode.type || "Battle"} · TURN {displayView.turn}</small>
       <h1>{ownNames.map(name => teamDisplayName(displayView, name)).join(" & ") || "Your team"} <span className="arena-versus">VS</span> {rivalNames.map(name => teamDisplayName(displayView, name)).join(" & ") || "Opponents"}</h1></div>
-      {displayView.weather?.weatherId && <div className={`arena-weather ${playing?.changes.weather ? "is-state-changing" : ""}`} title="Battle weather">
+      {displayView.weather?.weatherId && <div className={`ui-badge arena-weather ${playing?.changes.weather ? "is-state-changing" : ""}`} title="Battle weather">
         {weatherIcon[displayView.weather.weatherId] || "◌"}
         <span>{displayView.weather.weatherId}<small>{displayView.weather.duration} {displayView.weather.duration === 1 ? "turn" : "turns"}</small></span></div>}
     </div>
     {displayView.ended && <p className="notice">{displayView.winner ? `${teamDisplayName(displayView, displayView.winner)} won the battle!` : "The battle ended in a draw."} {battleCopy.battleEnded}</p>}
-    {!playing && battle.completionStatus === "processing" && <p className="notice">{battleCopy.rewardsPending}</p>}
-    {!playing && battle.completionStatus === "failed" && <p className="notice">{battleCopy.rewardsFailed}</p>}
     {!versionMatches && <p role="alert" className="error">{battleCopy.battleOutdated}</p>}
     {error && <p role="alert" className="error">{error}</p>}
     {notice && <p role="status" className="notice">{notice}</p>}

@@ -98,13 +98,47 @@ describe("BattleService", () => {
     expect(onCompleted).toHaveBeenCalledTimes(1);
   });
 
+  it("publishes only the participant's ephemeral grants on continuing views", async () => {
+    const onCompleted = jest.fn(async (_battle, record, grants) => {
+      grants.set(record.participantIds[0], {
+        money: 300, items: { 1: 2 },
+        levelUps: [{ id: "owned", name: "Pikachu", speciesId: "25", shiny: false, fromLevel: 5, toLevel: 6 }],
+      });
+      grants.set("another-participant", { money: 9000, items: {}, levelUps: [] });
+      return "Discord completion text";
+    });
+    const { service, store } = makeService({ onCompleted });
+    const { battle, result } = await finishOneHitBattle(service);
+    const userId = (await store.get(battle.id)).participantIds[0];
+    const web = new BattleWebService(service);
+    const base = { battleId: battle.id, userId };
+    const continuation = await web.get({ ...base, sinceRevision: result.revision - 1 });
+    expect(continuation).toHaveProperty("completionGrants", {
+      rewards: [{ kind: "money", quantity: 300 }, { kind: "item", name: "Greatball", quantity: 2, icon: "great-ball.png" }],
+      levelUps: [{ id: "owned", name: "Pikachu", speciesId: "25", shiny: false, fromLevel: 5, toLevel: 6 }],
+    });
+    expect(await web.get({ ...base, afterStateId: continuation.stateId })).toEqual({ found: true, unchanged: true });
+    expect(await web.get(base)).not.toHaveProperty("completionGrants");
+    expect(await web.get({ ...base, userId: "another-participant", sinceRevision: 0 })).toEqual({ found: false });
+    const record = await store.get(battle.id);
+    expect(record.completionSummary).toBe("Discord completion text");
+    expect(record).not.toHaveProperty("completionGrants");
+    expect(onCompleted).toHaveBeenCalledTimes(1);
+  });
+
   it("records a failed completion for manual reconciliation", async () => {
-    const onCompleted = jest.fn().mockRejectedValue(new Error("reward write failed"));
+    const onCompleted = jest.fn(async (_battle, record, grants) => {
+      grants.set(record.participantIds[0], { money: 300, items: {}, levelUps: [] });
+      throw new Error("reward write failed");
+    });
     const { service, store } = makeService({ onCompleted });
     const { battle } = await finishOneHitBattle(service);
     const record = await store.get(battle.id);
     expect(record.completionStatus).toBe("failed");
     expect(record.completionError).toContain("reward write failed");
+    const web = new BattleWebService(service);
+    expect(await web.get({ battleId: battle.id, userId: record.participantIds[0], sinceRevision: 0 }))
+      .not.toHaveProperty("completionGrants");
     await service.get({ battleId: battle.id, userId: battle.activePokemon.userId });
     expect(onCompleted).toHaveBeenCalledTimes(1);
   });

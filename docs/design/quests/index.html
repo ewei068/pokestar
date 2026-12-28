@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rewards · Pokestar design study</title>
+  <link rel="stylesheet" href="/reward-list.css">
+  <link rel="stylesheet" href="/study.css">
+</head>
+<body>
+  <header class="site-header"><strong>✦ Pokestar</strong><span id="money"></span></header>
+  <main id="rewards-view">
+    <div class="page-heading"><h1>Rewards</h1><div class="all"><button id="claim-all" class="primary">Claim all</button><small>Daily quests and achievements</small></div></div>
+    <nav aria-label="Rewards views" class="views">
+      <button data-view="daily" aria-pressed="true">Daily quests</button>
+      <button data-view="achievements" aria-pressed="false">Achievements</button>
+    </nav>
+    <p id="feedback" role="status"></p>
+    <div class="workspace" id="workspace">
+      <section class="panel catalog" aria-label="Quest list">
+        <h2 id="group-title">Daily quests</h2>
+        <p id="reset-time" class="muted">Resets at 00:00 UTC</p>
+        <div id="quests" class="quest-list"></div>
+      </section>
+      <section id="detail" class="panel detail" aria-label="Quest details"></section>
+    </div>
+    <details class="study"><summary>Design study</summary>
+      <label for="outcome">Next claim</label>
+      <select id="outcome"><option value="saved">Saved</option><option value="failed">Not saved</option><option value="unknown">Connection lost</option></select>
+      <button id="reset">Reset progress</button>
+      <p>Simulated progress and claims.</p>
+    </details>
+  </main>
+  <main id="play-view" hidden>
+    <h1 tabindex="-1">Play</h1>
+    <section class="panel play-example" aria-label="Trainer battle example">
+      <h2>Trainer battles</h2>
+      <section class="reward-panel" aria-label="Daily Reward">
+        <header><h3>Daily Reward</h3></header>
+        <ul class="reward-list">
+          <li class="reward-row"><img class="reward-icon" src="/images/items/poke-ball.png" alt=""><span>3</span><span>Pokeball</span></li>
+        </ul>
+      </section>
+    </section>
+  </main>
+  <nav class="site-nav" aria-label="Main navigation">
+    <a href="#play" id="nav-play">Play</a><span>Pokémon</span><span>Catch</span>
+    <a href="#daily" id="nav-rewards">Rewards<span id="reward-dot" class="reward-dot" aria-hidden="true" hidden></span></a>
+    <span>More</span>
+  </nav>
+  <aside class="receipt-toast" aria-labelledby="receipt-title" id="receipt" hidden>
+    <div class="toast-heading">
+      <div><h2 id="receipt-title">Rewards claimed</h2><p id="receipt-summary"></p></div>
+      <button id="close-receipt" type="button" aria-label="Dismiss reward receipt">×</button>
+    </div>
+    <ul id="receipt-rewards" class="reward-list"></ul>
+  </aside>
+  <span id="receipt-announcement" class="sr-only" role="status" aria-atomic="true"></span>
+  <script type="module" src="/study.js"></script>
+</body>
+</html>

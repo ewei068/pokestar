@@ -44,6 +44,9 @@ export const soundConfig = {
     fairy: { physical: move("fairy", "physical", 1.55, 420), special: move("fairy", "special", 1.15, 420), status: move("fairy", "status", 0.35, 420) },
   } satisfies Record<VfxType, Record<VfxKind, SoundClip>>,
   select: result("select.wav"),
+  reward: { ...result("reward.mp3", 0.4), offsetSeconds: 0.52 },
+  levelUp: { ...result("level-up.mp3", 0.5), offsetSeconds: 0.14 },
+  ultimate: result("ultimate-reveal.wav", 0.64),
   results: {
     hit: result("hit.wav"), faint: result("faint.wav"), restore: result("restore.wav"),
     "status-burn": result("status-burn.wav"),
@@ -59,4 +62,4 @@ export const soundConfig = {
 };
 
 export type ResultSoundKey = keyof typeof soundConfig.results;
-export type SoundKey = `move:${VfxType}:${VfxKind}` | ResultSoundKey | "select" | `cry:${string}`;
+export type SoundKey = `move:${VfxType}:${VfxKind}` | ResultSoundKey | "select" | "ultimate" | `cry:${string}`;

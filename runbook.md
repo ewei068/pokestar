@@ -210,7 +210,11 @@ Follow the [manual Pages setup](web/README.md#manual-github-pages-deployment):
    Pushes do not deploy. Domain/API changes require a new build/deployment.
 
 The custom domain uses `/`; no repository `WEB_BASE_PATH` variable is needed.
-The initial rollout intentionally omits Discord-to-web battle links.
+The initial rollout omitted Discord-to-web battle links. With the #195 backend
+changes, `WEB_BATTLER_ENABLED=true` enables private web prompts. Set
+`WEB_SITE_ORIGIN` and `WEB_BASE_PATH` to the player-facing site. New active
+durable battles get a link for the initiating player. Players can turn off
+both web prompts under **Enable Web Upsell** in `/settings`.
 
 ## Subsequent backend updates
 

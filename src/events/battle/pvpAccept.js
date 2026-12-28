@@ -11,6 +11,7 @@ const {
   isDurableBattleEnabled,
 } = require("../../services/durableBattle");
 const { renderBattle } = require("../../battle/discord/durableBattleMessages");
+const { startDiscordBattle } = require("../../battle/discord/startDiscordBattle");
 const { getStartTurnSend } = require("../../services/battle");
 const { validatePartyForBattle } = require("../../services/party");
 const { getState } = require("../../services/state");
@@ -86,7 +87,10 @@ const pvpAccept = async (interaction, data) => {
 
   battle.addTeam("Team2", false);
   battle.addTrainer(trainer.data, validate.data, "Team2");
-  const started = await service.start({ battle, mode: { type: "pvp" } });
+  const started = await startDiscordBattle(service, interaction.user.id, {
+    battle,
+    mode: { type: "pvp" },
+  });
   state.durableBattleId = started.battleId;
   state.battle = null;
 

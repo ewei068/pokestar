@@ -1,0 +1,80 @@
+.shop {max-width:1000px}
+.tabs,.line,.hero,.stepper,.shelf button {display:flex; align-items:center}
+.tabs {gap:8px; margin:0 0 16px}
+.tabs button {min-width:112px; font-size:15px}
+.timer {font-size:14px; color:var(--site-soft); margin-left:auto}
+.workspace {display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:18px; align-items:start}
+.shelf {max-height:clamp(365px,calc(100dvh - 280px),790px); overflow:auto}
+.shelf button {width:100%; padding:14px 16px; text-align:left; gap:14px; border:none; background:transparent; min-height:78px}
+.shelf button + button {border-top:1px solid var(--site-rule)}
+.shelf button:hover {background:var(--site-control-hover)}
+.shelf button[aria-current] {background:linear-gradient(100deg,#604961,#443754); box-shadow:inset 4px 0 var(--site-gold)}
+.shelf button[aria-current]:hover {background:linear-gradient(100deg,#765974,#534465)}
+.shelf button:focus-visible {outline-offset:-3px}
+.shelf small {color:var(--site-soft); display:block; margin-top:5px; font-size:13px}
+.price {margin-left:auto; font-size:15px; color:var(--site-accent)}
+.sprite {display:grid; place-items:center; width:44px; height:44px; font-size:32px; flex:none}
+.sprite img,.mix {height:100%; width:100%; object-fit:contain; image-rendering:pixelated; filter:drop-shadow(0 3px 1px #19142c55)}
+.mix {position:relative}
+.mix img {width:68%; height:68%; position:absolute; top:0; right:0}
+.mix img:nth-child(2) {top:26%; right:32%}
+.mix img:nth-child(3) {top:36%; right:0}
+.detail {overflow:hidden; min-width:0}
+.hero {padding:16px 22px; gap:18px; background:linear-gradient(106deg,#3e5c8c,#353255); border-bottom:1px solid var(--site-rule)}
+.tone-0 {background:linear-gradient(106deg,#904b62,#473251)}
+.tone-9 {background:linear-gradient(106deg,#8c4578,#42345c)}
+.tone-8 {background:linear-gradient(106deg,#90703d,#50415a)}
+.tone-14,.tone-1,.tone-12,.tone-11 {background:linear-gradient(106deg,#286d67,#2d3c55)}
+.hero .sprite {height:72px; width:72px; font-size:50px}
+.hero h2 {font-size:22px; margin:0 0 6px; font-weight:400}
+.hero div {font-size:14px}
+.benefit,.order {padding:18px 22px; font-size:15px}
+.detail p {line-height:1.48; color:var(--site-soft); margin-bottom:14px}
+.detail p:last-child {margin-bottom:0}
+.line {justify-content:space-between; gap:12px; line-height:1.45}
+.line + .line {margin-top:7px}
+.line strong {text-align:right; color:var(--site-accent); font-weight:400}
+.order {background:#211b3380; border-top:1px solid var(--site-rule); padding-bottom:22px}
+.stepper {gap:6px; margin-bottom:16px}
+.stepper button {min-width:44px; font-size:16px}
+.stepper label {margin-right:auto}
+.stepper input {text-align:center;width:56px; background:var(--site-inset)}
+.order > button {width:100%; font-size:16px; margin-top:16px}
+#return {width:calc(100% - 36px); margin:0 18px 18px}
+.confirmed {margin-left:auto; color:#b9edcc; font-size:24px}
+.detail .message {padding:12px 20px; background:#59354c; color:#ffdfdb; margin:0}
+.entry {display:grid; gap:12px; padding:20px; max-width:440px}
+.entry button {display:grid; grid-template-columns:24px 1fr auto; text-align:left; gap:12px; padding:12px 16px}
+.entry svg {width:24px; height:24px; stroke-linecap:round; stroke-linejoin:round}
+.entry p,.entry h2 {margin:0}
+@media(max-width:1010px){
+  .workspace {gap:12px}
+  .shelf button {gap:8px; padding:10px;font-size:14px}
+  .sprite {width:36px;height:36px;font-size:26px}
+  .price {font-size:14px}
+  .benefit,.order,.hero {padding:16px}
+  .hero h2 {font-size:19px}
+  .hero {gap:12px}
+  .hero .sprite {height:54px; width:54px; font-size:40px}
+}
+@media(max-width:760px){
+  .shop {padding-top:12px}
+  .tabs {flex-wrap:wrap; margin-bottom:12px}
+  .tabs button {min-width:0; font-size:14px}
+  .timer {font-size:12px}
+  .workspace {display:block}
+  .shelf {overflow:visible; max-height:none}
+  .shelf button {min-height:68px}
+  .shelf small {font-size:12px}
+  .detail {margin-top:6px}
+  .stepper {flex-wrap:wrap}
+  .stepper input {width:46px}
+  .stepper button {padding-inline:6px}
+  .benefit,.order {font-size:14px}
+}
+@media(max-width:360px){
+  .stepper label {width:100%}
+  .tabs button {flex:1}
+  .tabs .timer {width:100%; text-align:right}
+}
+.tabs .timer {color:var(--site-ink); text-shadow:0 1px 3px #171126,0 0 5px #171126}

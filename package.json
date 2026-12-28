@@ -4,6 +4,7 @@
   "description": "",
   "main": "src/index.js",
   "scripts": {
+    "dev:web": "node web/scripts/localWeb.mjs",
     "test": "jest",
     "typecheck": "tsc --noEmit -p .",
     "lint": "eslint"

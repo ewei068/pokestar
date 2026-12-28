@@ -8,8 +8,9 @@ uses that layout without a prototype flag.
 ## Field and formations
 
 - Render one continuous battlefield. Teams and occupied cells have no cards,
-  panel backgrounds or rectangular selection borders. The arena frame follows
-  the site's square corners, thin solid border and small offset shadow.
+  panel backgrounds or rectangular selection borders. The arena frame keeps
+  square corners, a thin solid border and a small offset shadow; the broader
+  Jewel shell may use modest corner radii.
 - Use a quiet background, centered and cropped with `cover`. Dim it separately
   so sprites, meters and labels remain readable. Never stretch source art.
 - On desktop, the participant is left and the rival right; front rows face the
@@ -104,6 +105,6 @@ not establish that path. Check missing/custom assets and reduced motion when
 changing sprite or animation code.
 
 Keep temporary screenshots and review scripts outside the shipped tree.
-Development stories use the same production board. Shared tokens/components
-remain a later extraction when another feature supplies real repetition, as
-specified in the main web UI guide.
+Development stories use the same production board. Surrounding controls, panels
+and inspection badges use the shared UI stylesheet/components specified in the
+main web UI guide. Keep arena HUD geometry and combat cues local.

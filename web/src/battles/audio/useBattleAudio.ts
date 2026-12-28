@@ -51,7 +51,7 @@ export const useBattleAudio = () => {
       setError(null);
       if (!warmedRef.current) {
         warmedRef.current = true;
-        const clips = [soundConfig.select, ...Object.values(soundConfig.results),
+        const clips = [soundConfig.ultimate, ...Object.values(soundConfig.results),
           ...Object.values(soundConfig.moves).flatMap(row => Object.values(row))];
         void player.current.warm(clips);
       }
@@ -68,14 +68,13 @@ export const useBattleAudio = () => {
     if (readyRef.current) warmCries();
   }, [warmCries]);
 
-  const playSelect = useCallback(async () => {
-    if (settingsRef.current.muted || settingsRef.current.sfxVolume === 0 || !await enable()) return;
-    const played = await player.current?.play({ clip: soundConfig.select, delayMs: 0,
-      maxSeconds: 1.5 });
-    if (played === false) setError(battleCopy.sfxPlaybackFailed);
+  const enableOnInteraction = useCallback(() => {
+    if (!settingsRef.current.muted && settingsRef.current.sfxVolume > 0) void enable();
   }, [enable]);
 
   const playFrame = useCallback((frame: PlaybackFrame, catalog: BattleCatalog, reducedMotion: boolean) => {
+    // A turn-start cry can still be ringing when an automatic ultimate begins.
+    if (frame.stage === "ultimate") player.current?.stopAll();
     if (!readyRef.current || settingsRef.current.muted || settingsRef.current.sfxVolume === 0 || !player.current) return;
     for (const sound of soundsForFrame(frame, catalog, reducedMotion)) {
       void player.current.play(sound).then(played => {
@@ -85,7 +84,7 @@ export const useBattleAudio = () => {
   }, []);
 
   const stopAll = useCallback(() => player.current?.stopAll(), []);
-  return { error, playSelect, playFrame, stopAll, setBattleSpecies };
+  return { error, enableOnInteraction, playFrame, stopAll, setBattleSpecies };
 };
 
 export type BattleAudio = ReturnType<typeof useBattleAudio>;

@@ -7,13 +7,19 @@ const origin = process.env.WEB_TEST_ORIGIN || 'http://127.0.0.1:5173';
 const browser = await chromium.launch();
 try {
   for (const width of [1440, 390]) {
-    const page = await browser.newPage({ viewport: { width, height: 900 } });
+    const touch = width === 390;
+    const page = await browser.newPage({ viewport: { width, height: 900 }, hasTouch: touch, isMobile: touch });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.goto(`${origin}/?previewBattle=1&story=ready`);
+    // Load the story data without mounting a second battle or requesting remote sprites.
+    await page.route(`${origin}/fixture`, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }));
+    await page.goto(`${origin}/fixture`);
     const fixture = await page.evaluate(async () => {
       const { makeBattleStory } = await import('/src/battles/dev/battleStories.ts');
       const story = makeBattleStory('ready');
+      for (const species of Object.values(story.catalog.species)) {
+        species.sprite = species.shinySprite = '/images/pokemon/mew.png';
+      }
       return { catalog: story.catalog, response: {
         ...story.battle, found: true, stateId: 'layout-test', updates: [],
       } };
@@ -23,8 +29,12 @@ try {
     let submitted = 0;
     await page.route('**/api/**', async route => {
       const { pathname } = new URL(route.request().url());
-      let body = fixture.response;
-      if (pathname === '/api/me') body = { discordUserId: 'layout-test' };
+      let body = { ...fixture.response, discordUserId: 'layout-test' };
+      if (pathname === '/api/me' || pathname === '/api/player/trainer') body = {
+        discordUserId: 'layout-test',
+        trainer: { displayName: 'Layout test', avatarUrl: null, level: 1, money: 0, exp: null },
+      };
+      if (pathname === '/api/player/quests') body = { discordUserId: 'layout-test', available: false };
       if (pathname === '/api/catalog') body = fixture.catalog;
       if (pathname.endsWith('/actions')) {
         submitted++;
@@ -34,9 +44,19 @@ try {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
     });
     await page.goto(`${origin}/?battle=layout-test`);
-    await page.getByRole('button', { name: /Eruption/ }).click();
+    const move = page.getByRole('button', { name: /Eruption/ });
+    if (touch) await move.tap();
+    else await move.click();
     const target = page.getByRole('button', { name: /^Gengar,.*use selected move/ });
     await target.scrollIntoViewIfNeeded();
+    const confirm = page.getByRole('button', { name: 'Confirm', exact: true });
+    if (touch) {
+      await page.getByRole('button', { name: 'Collapse battle actions' }).tap();
+      await target.tap();
+      assert.equal(submitted, 0, 'A first tap must not submit an action');
+      assert.equal(await confirm.isVisible(), true, 'A first tap must reveal Confirm even after collapsing the tray');
+      assert.equal(await target.evaluate(button => button.classList.contains('is-primary')), true);
+    }
     await page.evaluate(() => {
       window.layoutSamples = [];
       window.sampleLayout = true;
@@ -46,7 +66,8 @@ try {
       };
       sample();
     });
-    await target.click();
+    if (touch) await confirm.tap();
+    else await target.click();
     try {
       await page.locator('.arena-command-foot').getByText('Waiting for the result…', { exact: true }).waitFor();
       await page.waitForTimeout(250);

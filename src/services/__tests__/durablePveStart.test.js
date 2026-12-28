@@ -26,6 +26,7 @@ const { getState } = require("../state");
 const { getDurableBattleService } = require("../durableBattle");
 const { renderBattle } = require("../../battle/discord/durableBattleMessages");
 const { buildPveSend } = require("../battle");
+const { runWithContext } = require("../bot/asyncContext");
 
 describe("PvE durable start", () => {
   it("stores the generated setup and opens its battle ID", async () => {
@@ -36,16 +37,18 @@ describe("PvE durable start", () => {
     /** @type {jest.Mock} */ (getState).mockReturnValue(state);
     /** @type {jest.Mock} */ (getTrainer).mockResolvedValue({ data: trainer.trainer });
     /** @type {jest.Mock} */ (validatePartyForBattle).mockResolvedValue({ data: trainer.party.pokemons });
-    const service = { start: jest.fn().mockResolvedValue({ battleId: "pve-1" }) };
+    const service = { start: jest.fn().mockResolvedValue({ battleId: "pve-1", status: "active" }) };
     /** @type {jest.Mock} */ (getDurableBattleService).mockResolvedValue(service);
     /** @type {jest.Mock} */ (renderBattle).mockResolvedValue({ content: "Current battle" });
 
-    const result = await buildPveSend({
+    const context = { user: trainer.trainer.user };
+    const result = await runWithContext(() => buildPveSend({
       stateId: "menu",
       user: trainer.trainer.user,
       view: "battle",
-    });
+    }), context);
 
+    expect(context).toHaveProperty("startedBattleId", "pve-1");
     expect(result).toEqual({ send: { content: "Current battle" }, err: null });
     expect(service.start).toHaveBeenCalledWith({
       battle: expect.objectContaining({ hasStarted: false }),

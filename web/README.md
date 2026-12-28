@@ -9,12 +9,44 @@ HTTPS, Pages publishing and the missing-API-flag CORS diagnosis.
 
 ## Local development
 
-1. Set the bot environment values from `.env.in`, including
-   `WEB_BATTLER_ENABLED=true`, `WEB_SITE_ORIGIN=http://localhost:5173`,
-   `WEB_DISCORD_REDIRECT_URI=http://localhost:3000/api/auth/discord/callback`,
-   and `DISCORD_CLIENT_SECRET`. Register that exact redirect URI with Discord.
-2. Run the bot and its local MongoDB service.
-3. In `web/`, run `npm ci` and `npm run dev`. Vite proxies `/api` to the bot.
+For the desktop app with real sign-in and saved progress, run from the
+**feature checkout root**. Use the Node version in `.nvmrc` (`nvm use`).
+Install missing dependencies with `npm ci` and `npm ci --prefix web`.
+Check for symlinked dependency directories first to avoid replacing another
+worktree's dependencies. Local MongoDB must be running.
+
+```sh
+npm run dev:web -- --check
+# If stopped, run in a long-lived terminal and leave it running
+npm run dev:web
+```
+
+Open http://localhost:5173/. The launcher serves Vite and the real Express
+API on loopback without starting the Discord bot. It overrides LAN HTTPS
+settings for this process only. It checks the page, proxied signed-out
+`/api/me` (401 with `login_required`) and the Discord login URL with callback
+`http://localhost:3000/api/auth/discord/callback`. This callback must be
+registered with Discord. These checks do not complete sign-in or exercise
+writes. The app uses the existing local Pokestar database.
+
+- Settings come from `POKESTAR_WEB_ENV`, then the checkout's root `.env`,
+  then the shared path from `git config --local --get pokestar.webEnv`.
+  Use an absolute path to a trusted local development file with `STAGE=ALPHA`,
+  `MONGODB_URL=mongodb://127.0.0.1:27017` (or localhost), `CLIENT_ID` and
+  `DISCORD_CLIENT_SECRET`. Keep secrets outside version control.
+- To share a known working file with sibling worktrees, run
+  `git config --local pokestar.webEnv "$PWD/.env"` in its checkout once.
+  Only the path is stored. Update the path before retiring that checkout.
+  Check this setting before assuming credentials are missing.
+- If a port is busy, inspect `lsof -nP -iTCP:3000 -iTCP:5173 -sTCP:LISTEN`
+  and `lsof -a -p PID -d cwd`. Reuse a healthy pair from the right checkout.
+  For a restart, stop only identified Pokestar development processes. Restart
+  after backend edits. Keep the registered ports. Recheck from a second shell.
+- For full Discord bot testing use the bot setup from `.env.in` with
+  `WEB_BATTLER_ENABLED=true`, `WEB_SITE_ORIGIN=http://localhost:5173` and
+  `WEB_DISCORD_REDIRECT_URI` set to the registered callback above. Run the
+  bot instead of the desktop launcher, then `npm run dev --prefix web`
+  with matching Vite settings.
 
 For a visual review of the production battle screen without login, open
 `http://localhost:5173/?previewBattle=1` while Vite runs. The story bar has
@@ -50,6 +82,46 @@ progression; Vite hot reload alone updates only the client.
 
 Durable battle starts also need `DURABLE_BATTLES_ENABLED=true`. Keep the
 separate raid flag off until the remaining raid cutover work is complete.
+
+## Pokémon item and nature changes
+
+From an inspected Pokémon, open Train and use the **Item & nature** tab. Held
+selection/removal applies directly; selecting a nature previews all six stats,
+and Change nature uses one Mint. Bag Mint/Equip instead opens the active party
+and asks for confirmation. An uncertain result requires an explicit refresh;
+the client never resends the change automatically.
+
+The API provides `GET /api/player/pokemon/:id/build`,
+`POST /api/player/pokemon/:id/nature` and
+`POST /api/player/pokemon/:id/held-item`. These use the authenticated actor and
+existing read/action quotas; the backend owns previews, stock and persistence.
+See [local acceptance](../docs/verification/nature-held-items-2026-11-08.md) for
+verification and the existing cross-document reliability limits.
+
+### Vite cache recovery
+
+If the page is blank or Vite reports a missing optimized chunk or an outdated
+dependency, check the browser's failed module requests. The launcher checks
+the HTML and API, so it can pass when a browser still has an old module URL.
+Use the feature checkout's Node version from `.nvmrc` and the registered
+`http://localhost:5173/` address. Hard-refresh the tab (⌘ Shift R on macOS).
+
+Vite uses `web/.cache/vite` in each checkout. This keeps the generated files
+separate when `web/node_modules` points to a sibling worktree. If the error
+persists, verify the server's working directory and stop that checkout's
+launcher. From the feature root, move only its generated cache aside and
+restart the paired app and API.
+
+```sh
+mv web/.cache/vite "$(mktemp -d)/vite"
+npm run dev:web
+```
+
+If the cache is absent, start the launcher directly. Leave shared dependencies
+alone. From a second shell run `npm run dev:web -- --check`, then hard-refresh
+and verify the page renders without failed JavaScript requests. A signed-out
+browser should reach Discord sign-in. A signed-in browser should load the
+existing trainer. Keep the launcher running.
 
 ## Local HTTPS and phone testing (macOS)
 
@@ -116,6 +188,31 @@ The certificate directory and local env file are ignored by Git. Server TLS path
 and keys are not exposed as frontend environment variables. If the Mac's IP
 changes, regenerate the server certificate with the new IP and update the host,
 backend origins and Discord redirect. A router DHCP reservation avoids that churn.
+
+### Reuse HTTPS settings across worktrees
+
+Keep the certificate pair in the main checkout's ignored `web/.certs/` directory,
+so removing a temporary worktree does not remove the certificates. In that
+checkout's ignored `web/.env.local`, set `WEB_DEV_HOST` and `WEB_DEV_API_TARGET`
+as above and use **absolute** paths for `WEB_DEV_TLS_CERT` and `WEB_DEV_TLS_KEY`.
+Keep the key readable only by your user (`chmod 600`).
+
+For each new worktree, link that shared web environment once, from its root:
+
+```sh
+POKESTAR_MAIN=/absolute/path/to/main/pokestar
+ln -s "$POKESTAR_MAIN/web/.env.local" web/.env.local
+npm run dev --prefix web
+```
+
+If the worktree already has `web/.env.local`, inspect it before replacing it;
+keep a separate file when that worktree needs a different host, proxy or base
+path. Symlinks and certificate paths stay local and ignored by Git. The linked
+file shares web settings, while the backend still reads the worktree's root
+`.env`; its site origin and OAuth callback must match the shared HTTPS address.
+Vite reads `web/.env.local`, not the backend's root `.env`. Restart Vite after
+changing the shared settings. Environment variables supplied on the launch
+command override the file, so ordinary startup needs no inline TLS variables.
 
 ## Static build
 
@@ -258,3 +355,12 @@ adds Pokémon; it skips existing files (`--force` re-encodes them, adding their
 full size to Git history). It needs `ffmpeg` on `PATH` or in `FFMPEG`. Custom
 species must be mapped to a real cry in `src/battles/audio/crySpecies.json`;
 `npm test` fails when a configured species has no cry.
+
+### Catch recovery
+
+Web Catch uses the same save sequence as Discord and works on standalone
+MongoDB. The browser remembers unfinished requests per account. **Check result**
+uses the same request ID to retrieve a saved receipt. A request that already
+started will never spend again under that ID. If the save was interrupted and
+there is no receipt, check the collection before starting another catch.
+See the [known gap](../docs/technical-debt.md#catch-can-stop-between-debit-and-award).

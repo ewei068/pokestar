@@ -12,6 +12,7 @@ describe("battle display catalog", () => {
     }));
     expect(catalog.moves.m84.name).toBeTruthy();
     expect(catalog.moves.m84.execute).toBeUndefined();
+    expect(catalog.moves["m89-1"]).toMatchObject({ name: "Cataclysmic Quake", tier: "Ultimate" });
     expect(catalog.types[9].name).toBe("Fire");
     expect(Object.values(catalog.effects).some((effect) => effect.type === "Buff")).toBe(true);
     expect(catalog.statuses.Burn.description).toContain("damage");
