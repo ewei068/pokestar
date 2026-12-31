@@ -10,12 +10,13 @@ service contracts and final implementation sequencing remain future work;
 the approved ticket release cut is recorded below.
 The implementation and verification below describe the existing battle experience.
 
-**Battle tutorial study · 2026-12-30:** [#276](https://github.com/ewei068/pokestar/issues/276)
-uses the [interactive first turn study](../design/battle-tutorial/README.md)
-for design review. The preview uses the real battle screen, a fixture and a
-separate browser marker. The proposed walkthrough starts on a playable turn
-and records the first visible cue. It ends on target selection. Production
-integration awaits feedback.
+**Battle tutorial · 2026-12-30:** [#276](https://github.com/ewei068/pokestar/issues/276)
+implements the approved [first turn walkthrough](../design/battle-tutorial/README.md).
+The battle screen records the first visible cue once per browser. The study
+uses the same walkthrough with a separate marker. Chrome and WebKit checks
+with simulated battle responses covered waiting, skip-only and finished turns,
+move inspection, target selection, touch confirmation and re-entry. Only the
+player's action submitted a move.
 
 **Web enhancements · 2026-12-30:** [#277](https://github.com/ewei068/pokestar/issues/277)
 supersedes the Catch recovery behavior below. The server returns the result

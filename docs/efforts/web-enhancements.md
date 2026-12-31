@@ -9,9 +9,9 @@ and [Project 3](https://github.com/users/ewei068/projects/3/views/2)
 filtered by `label:web-enhancement` for live progress. Follow the
 [ticket workflow](../agents/issue-tracker.md#batch-workflow).
 
-**Next** — Review the [first battle walkthrough](../design/battle-tutorial/README.md)
-for [#276](https://github.com/ewei068/pokestar/issues/276) with the maintainer
-before implementing it. The maintainer approved #269, #273 and #277.
+**Next** — The [first battle walkthrough](../design/battle-tutorial/README.md)
+for [#276](https://github.com/ewei068/pokestar/issues/276) is ready for testing.
+The maintainer approved #269, #273 and #277.
 The next queued mobile task is [#268](https://github.com/ewei068/pokestar/issues/268).
 Keep [#267](https://github.com/ewei068/pokestar/issues/267) paused (`needs-info`)
 until the maintainer provides reproduction details or a video. Resume from

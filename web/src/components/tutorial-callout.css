@@ -1,0 +1,18 @@
+[data-tutorial-highlight] { outline:2px solid #ffe395; outline-offset:2px; }
+.tutorial-pointer {
+  position:fixed; z-index:23; width:min(306px, calc(100vw - 24px));
+  padding:14px; border:1px solid var(--site-accent); background:#392e47; box-shadow:0 5px 20px #160e2780;
+}
+.tutorial-pointer strong { color:var(--site-accent); }
+.tutorial-pointer p { margin:4px 0 12px; line-height:1.45; }
+.tutorial-pointer::before {
+  content:""; position:absolute; width:12px; height:12px; background:inherit;
+  border-top:1px solid var(--site-accent); border-left:1px solid var(--site-accent);
+  left:calc(var(--tutorial-tip) - 7px); top:-7px; transform:rotate(45deg);
+}
+.tutorial-pointer[data-side="above"]::before { top:auto; bottom:-7px; transform:rotate(225deg); }
+.tutorial-pointer[data-side="right"]::before { top:calc(var(--tutorial-tip) - 7px); left:-7px; transform:rotate(-45deg); }
+.tutorial-buttons { display:flex; justify-content:flex-end; gap:8px; }
+@media (max-width:760px) {
+  body:has(.tutorial-pointer:not([hidden])) .site-toast { top:12px; bottom:auto; }
+}

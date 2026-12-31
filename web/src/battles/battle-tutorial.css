@@ -1,0 +1,40 @@
+.battle-surface [data-tutorial-covered] { opacity: 0; }
+.battle-surface [data-tutorial-highlight] {
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px #392e4777, 0 0 20px #f4c34e33;
+}
+.battle-surface .arena-team[data-tutorial-highlight] { border-radius: 4px; }
+.tutorial-pointer[data-step] { visibility: hidden; width: min(298px, calc(100vw - 24px)); }
+.tutorial-pointer[data-step] p { font-size: 14px; }
+.tutorial-pointer[data-step] .tutorial-buttons button { min-width: 56px; }
+.tutorial-pointer[data-step] .tutorial-buttons button:first-child { background: transparent; border-color: transparent; box-shadow: none; }
+.tutorial-pointer[data-step] .tutorial-buttons button:first-child:hover { background: var(--site-control-hover); }
+.tutorial-pointer[data-step]:not([data-step="inspect"]) {
+  display: flex; align-items: center; gap: 8px; padding: 10px 12px; width: min(350px, calc(100vw - 24px));
+}
+.tutorial-pointer[data-step]:not([data-step="inspect"]) p { margin-bottom: 0; }
+.tutorial-pointer[data-step="target"] { width: min(420px, calc(100vw - 24px)); }
+.tutorial-pointer[data-step] .tutorial-buttons { margin-left: auto; }
+@media (max-width: 640px) and (max-height: 520px) {
+  .battle-surface:has(.tutorial-pointer[data-step]) .arena-commands:not(.is-targeting) {
+    position: static;
+  }
+}
+@media (max-width: 760px) {
+  .tutorial-pointer[data-step] { width: min(340px, calc(100vw - 24px)); }
+}
+@media (max-width: 640px) and (max-height: 650px) {
+  .tutorial-pointer[data-step]:is([data-step="team"], [data-step="opponent"]) {
+    display: flex; align-items: center; gap: 6px; padding: 7px 9px;
+  }
+  .tutorial-pointer[data-step]:is([data-step="team"], [data-step="opponent"]) p { margin: 0; font-size: 12px; }
+  .tutorial-pointer[data-step] .tutorial-buttons { gap: 4px; }
+  .tutorial-pointer[data-step] .tutorial-buttons button { min-width: 54px; }
+}
+@media (max-height: 490px) and (min-width: 560px), (min-width: 641px) and (max-width: 900px) {
+  .tutorial-pointer[data-step="inspect"] {
+    display: flex; align-items: center; gap: 12px; width: min(500px, calc(100vw - 24px));
+    padding: 10px 12px;
+  }
+  .tutorial-pointer[data-step="inspect"] p { margin-bottom: 0; }
+}

@@ -5,6 +5,8 @@ import { BattleLog } from "./results/BattleLog";
 import { effectColors, resultAnimationConfig } from "./results/config";
 import { BattleGrid } from "./BattleGrid";
 import { BattleInspector } from "./BattleInspector";
+import { BattleTip } from "./BattleTutorial";
+import { useBattleTutorial } from "./useBattleTutorial";
 import type { InspectDetail } from "./BattleInspector";
 import { highlightedPokemonId } from "./eventPresentation";
 import { MovePanel } from "./MovePanel";
@@ -20,11 +22,12 @@ import { navigationHref } from "../navigation/routes";
 import { isMenuClick } from "../settings/useSiteSounds";
 import "./battle-ui.css";
 
-export const BattleScreen = ({ catalog, session, audio, music }: {
+export const BattleScreen = ({ catalog, session, audio, music, tutorialKey }: {
   catalog: BattleCatalog;
   session: BattleSession;
   audio?: BattleAudio;
   music?: BattleMusic;
+  tutorialKey?: string;
 }) => {
   const {
     battle, loading, busy, error, notice, selectedMoveId, inspectedPokemonId,
@@ -43,6 +46,12 @@ export const BattleScreen = ({ catalog, session, audio, music }: {
     battle.battleId, battle.revision, battle.view.activePokemonId, selectedMoveId,
   ]) : null;
   const confirmation = useTargetConfirmation(targetingScope, targetIds, targetPokemon);
+  const actor = battle?.view.pokemon[battle.view.activePokemonId ?? ""];
+  const playable = canChoose && !battle.view.ended && actor && battle.availableActions.moves.some(
+    move => actor.moveIds?.[move.moveId] && move.targetPokemonIds.length > 0);
+  const tutorial = useBattleTutorial(tutorialKey, playable ? JSON.stringify([
+    battle.battleId, battle.revision, actor.id,
+  ]) : null);
   const playInteraction = (event: MouseEvent<HTMLDivElement>) => {
     if (isMenuClick(event.target)) audio?.enableOnInteraction();
   };
@@ -67,7 +76,7 @@ export const BattleScreen = ({ catalog, session, audio, music }: {
   const inspected = displayView.pokemon[
     hoveredPokemonId || inspectedPokemonId || displayView.activePokemonId || ""
   ] || null;
-  const inspectorMoveId = hoveredPokemonId ? null
+  const inspectorMoveId = tutorial.step === "inspect" ? selectedMoveId : hoveredPokemonId ? null
     : hoveredMoveId || (inspectorFocus === "move" ? selectedMoveId : null);
   const teamNames = Object.keys(displayView.teams);
   const ownNames = teamNames.filter((name) => battle.myTeamNames.includes(name));
@@ -80,9 +89,11 @@ export const BattleScreen = ({ catalog, session, audio, music }: {
     setHoveredMoveId(null);
     setDetail(null);
     setInspectorFocus(moveId ? "move" : "pokemon");
+    tutorial.selectMove(moveId);
     selectMove(moveId);
   };
   const inspect = (id: string) => {
+    tutorial.inspectPokemon();
     setHoveredMoveId(null);
     setDetail(null);
     setInspectorFocus("pokemon");
@@ -90,6 +101,7 @@ export const BattleScreen = ({ catalog, session, audio, music }: {
   };
   const chooseTarget = (id: string, pointerType: string) => {
     if (!canChoose || !targetIds.includes(id)) return;
+    tutorial.end();
     setTrayCollapsed(false);
     setHoveredMoveId(null);
     setDetail(null);
@@ -145,5 +157,9 @@ export const BattleScreen = ({ catalog, session, audio, music }: {
         catalog={catalog} onOpenDetail={(next) => { setHoveredMoveId(null); setDetail(next); }}
         onBack={() => setDetail(null)} />
     </aside></div>
-  </main></div>;
+  </main>
+    {tutorial.step && actor && <BattleTip step={tutorial.step} actor={actor.name}
+      move={catalog.moves[selectedMoveId ?? ""]?.name ?? ""}
+      markSeen={tutorial.markSeen} onNext={tutorial.next} onSkip={tutorial.end} />}
+  </div>;
 };

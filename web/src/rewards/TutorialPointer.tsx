@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { OverlayDialog } from "../components/OverlayDialog";
+import { TutorialCallout } from "../components/TutorialCallout";
 import type { SiteRoute } from "../navigation/routes";
 import { tutorialLessons } from "./tutorialLessons";
 import type { TutorialCatalog } from "./types";
@@ -135,13 +136,10 @@ export function TutorialPointer({ route, guidance }: {
   const copy = cue.id === "welcome" ? "Open Rewards for 10 extra Poké Balls." :
     cue.state === "complete" ? "Claim your tutorial reward in Rewards." :
     lesson?.text || "Open Rewards to see this lesson.";
-  return <><aside ref={panel} className="ui-panel tutorial-pointer" hidden aria-label="Tutorial guidance">
-    <strong>{cue.name}</strong><p id={id}>{copy}</p>
-    <div className="tutorial-buttons">
+  return <><TutorialCallout panel={panel} label="Tutorial guidance" title={cue.name} text={copy} id={id}>
       <button className="ui-button" type="button" onClick={() => hide(false)}>Dismiss</button>
       <button className="ui-button" type="button" onClick={() => setConfirm(true)}>Skip</button>
-    </div>
-  </aside>
+  </TutorialCallout>
   {confirm && <OverlayDialog label="Skip tutorial guidance?" className="ui-panel tutorial-skip-dialog" onDismiss={() => setConfirm(false)}>
     <h2>Skip tutorial guidance?</h2>
     <p>We’ll stop showing pointers. You can still earn and claim tutorial rewards in Rewards → Tutorial, where you can also resume guidance.</p>

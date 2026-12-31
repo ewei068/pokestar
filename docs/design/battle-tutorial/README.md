@@ -30,7 +30,7 @@ of effect. **Sunny Day** points back to the active Pokémon. On a short phone,
 the study scrolls to the relevant part of the field. You can scroll to see
 the rest of the board.
 
-## Proposed behavior
+## Implementation
 
 - Wait for a playable turn. An opponent's turn, playback, a finished battle
   or a turn with no usable move should leave the first opportunity available.
@@ -51,4 +51,16 @@ Chrome and WebKit completed all five steps at 320 × 568, 390 × 844,
 touch confirmation, immediate Skip, early selection, Cancel, self-targeting,
 waiting for a turn and reloading after the first cue. The preview sent no API
 requests during the walkthrough. The web build and all 265 client tests passed.
-Physical devices and live battle timing remain for implementation verification.
+The study and battle page share the same callout, steps and positioning. The
+study uses its own marker so replaying it leaves the live preference alone.
+The Inspect panel keeps the chosen move visible during the explanation, even
+when the pointer passes over a Pokémon. The target cue explains reach and
+area of effect.
+
+The normal battle route passed Chrome and WebKit checks with simulated HTTP
+responses at 320 × 568, 390 × 844 and 1,280 × 800. Waiting, completed and
+skip-only turns left the marker unset. Choosing Quick Attack showed its stats.
+Touch submitted one action after Confirm. Mouse selection submitted one action
+directly. Reloading and entering another battle left guidance off. The main
+tutorial still supported Cancel and Dismiss. Short landscape checks covered
+568 × 320 and 640 × 360. Physical devices and real battle timing remain open.

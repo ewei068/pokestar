@@ -30,5 +30,6 @@ export const BattlePage = ({ battleId, catalog, onCompletion }: {
       if (ultimate) audio.stopAll();
     };
   }, [session.playing?.id, session.waitingForArt, session.reducedMotion, catalog, audio.playFrame, audio.stopAll]);
-  return <BattleScreen catalog={catalog} session={session} audio={audio} music={music} />;
+  return <BattleScreen catalog={catalog} session={session} audio={audio} music={music}
+    tutorialKey="pokestar:battle-tutorial:seen" />;
 };
