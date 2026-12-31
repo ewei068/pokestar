@@ -9,9 +9,10 @@ and [Project 3](https://github.com/users/ewei068/projects/3/views/2)
 filtered by `label:web-enhancement` for live progress. Follow the
 [ticket workflow](../agents/issue-tracker.md#batch-workflow).
 
-**Next** — Pick up [#268](https://github.com/ewei068/pokestar/issues/268) on mobile
-browser controls and tutorial pointers. [#269](https://github.com/ewei068/pokestar/issues/269)
-is ready for device testing.
+**Next** — Review [About](https://github.com/ewei068/pokestar/issues/273)
+and [Catch without replay](https://github.com/ewei068/pokestar/issues/277).
+The maintainer approved [#269](https://github.com/ewei068/pokestar/issues/269).
+The next queued mobile task is [#268](https://github.com/ewei068/pokestar/issues/268).
 Keep [#267](https://github.com/ewei068/pokestar/issues/267) paused (`needs-info`)
 until the maintainer provides reproduction details or a video. Resume from
 the [navigation investigation](../verification/mobile-navigation.md) then.
@@ -23,7 +24,8 @@ the [navigation investigation](../verification/mobile-navigation.md) then.
   feature completion.
 - [#268](https://github.com/ewei068/pokestar/issues/268) covers mobile browser
   controls and tutorial pointer alignment. [#269](https://github.com/ewei068/pokestar/issues/269)
-  covers Catch result readability. Timebox [#270](https://github.com/ewei068/pokestar/issues/270)
+  covers Catch result readability. [#277](https://github.com/ewei068/pokestar/issues/277)
+  removes result recovery. Timebox [#270](https://github.com/ewei068/pokestar/issues/270)
   to a simple native select fix if feasible.
 - Review [the mark](https://github.com/ewei068/pokestar/issues/271),
   [signed-out landing](https://github.com/ewei068/pokestar/issues/272)

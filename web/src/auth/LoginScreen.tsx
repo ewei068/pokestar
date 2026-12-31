@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { privacyHref } from "../navigation/projectLinks";
 import { loginErrorMessage } from "./loginState";
 
 export const LoginScreen = ({ error, pending, onRetry, homeHref }: {
@@ -31,6 +32,7 @@ export const LoginScreen = ({ error, pending, onRetry, homeHref }: {
           {actionLabel}
         </button>
         {error && <a className="login-back" href={homeHref}>Back to battles</a>}
+        <a className="login-back" href={privacyHref} target="_blank" rel="noopener noreferrer">Privacy Policy</a>
       </div>
     </section>
   </main>;

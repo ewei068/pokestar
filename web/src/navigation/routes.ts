@@ -108,6 +108,9 @@ export const readRewardsRoute = (url: URL): RewardsRoute => {
 export const rewardsHref = (current: URL, view: RewardsRoute["view"], questId: string | null = null) =>
   siteHref(current, "rewards", { rewardsView: view === "daily" ? null : view, quest: questId });
 
+export const isAboutRoute = (url: URL) => readRoute(url).page === "more" && url.searchParams.get("moreView") === "about";
+export const aboutHref = (current: URL) => siteHref(current, "more", { moreView: "about" });
+
 export const isCraftingRoute = (url: URL) => readRoute(url).page === "more" && url.searchParams.get("moreView") === "crafting";
 export const readCraftRecipe = (url: URL) => isCraftingRoute(url) ? url.searchParams.get("recipe") : null;
 export const craftingHref = (current: URL, recipe: string | null = null) =>

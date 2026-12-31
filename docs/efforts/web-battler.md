@@ -10,6 +10,16 @@ service contracts and final implementation sequencing remain future work;
 the approved ticket release cut is recorded below.
 The implementation and verification below describe the existing battle experience.
 
+**Web enhancements · 2026-12-30:** [#277](https://github.com/ewei068/pokestar/issues/277)
+supersedes the Catch recovery behavior below. The server returns the result
+once and rejects old request IDs. The browser keeps the reveal and repeat
+selection in memory for the current visit. The shared debit and award sequence
+remains tracked in the [debt log](../technical-debt.md).
+[#273](https://github.com/ewei068/pokestar/issues/273) adds About under More
+and links to the README privacy section from sign-in. Chrome checks at 320
+and 1,280 px covered signed-out privacy, About links, keyboard navigation,
+Back, and simulated Catch reload, departure and repeat.
+
 **Release integration · 2026-12-27:** The maintainer authorized merging the
 current stack through [PR #240](https://github.com/ewei068/pokestar/pull/240).
 The [release handoff](web-release-handoff.md) records the remaining work

@@ -3,7 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { ApiError } from "../http";
 import { DiscordLink } from "../navigation/DiscordLink";
 import { PageBack } from "../navigation/PageBack";
-import { craftingHref, readCraftRecipe, routeHref, shopHref } from "../navigation/routes";
+import { aboutHref, craftingHref, isAboutRoute, readCraftRecipe, routeHref, shopHref } from "../navigation/routes";
+import { privacyHref, repositoryHref } from "../navigation/projectLinks";
 import { SiteIcon } from "../navigation/SiteIcon";
 import { usePlayer } from "../player/PlayerProvider";
 import type { CraftCommand, CraftItem, CraftQuantity, CraftResult } from "./types";
@@ -40,14 +41,32 @@ function loadPending(prefix: string): CraftCommand | null {
 }
 
 export function MorePage() {
+  const url = new URL(window.location.href);
+  if (isAboutRoute(url)) return <main className="page-shell destination-page">
+    <PageBack href={routeHref(url, { page: "more", battleId: null })} label="More" />
+    <h1>About Pokestar</h1>
+    <section className="ui-panel craft-entry">
+      <DiscordLink />
+      <a className="ui-button" href="https://top.gg/bot/1093411444877439066" target="_blank" rel="noopener noreferrer">
+        <span>Pokestar on Top.gg</span><span aria-hidden="true">↗</span>
+      </a>
+      <a className="ui-button" href={repositoryHref} target="_blank" rel="noopener noreferrer">
+        <span>Pokestar on GitHub</span><span aria-hidden="true">↗</span>
+      </a>
+      <a className="ui-button" href={privacyHref} target="_blank" rel="noopener noreferrer">
+        <span>Privacy Policy</span><span aria-hidden="true">↗</span>
+      </a>
+    </section>
+  </main>;
   return <main className="page-shell destination-page">
     <h1>More</h1>
     <section className="ui-panel craft-entry">
-      <a className="ui-button" href={craftingHref(new URL(window.location.href))}><SiteIcon name="crafting" /><span>Crafting</span><span aria-hidden="true">→</span></a>
-      <a className="ui-button" data-tutorial-anchor="shop" href={shopHref(new URL(window.location.href))}>
+      <a className="ui-button" href={craftingHref(url)}><SiteIcon name="crafting" /><span>Crafting</span><span aria-hidden="true">→</span></a>
+      <a className="ui-button" data-tutorial-anchor="shop" href={shopHref(url)}>
         <SiteIcon name="shop" /><span>Pokemart</span><span aria-hidden="true">→</span>
       </a>
       <DiscordLink />
+      <a className="ui-button" href={aboutHref(url)}><span>About</span><span aria-hidden="true">→</span></a>
     </section>
   </main>;
 }

@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { SettingsMenu } from "../settings/AudioSettings";
 import { DiscordLink } from "./DiscordLink";
-import { isCraftingRoute, isShopRoute, mainPages, navigationHref, routeHref } from "./routes";
+import { isAboutRoute, isCraftingRoute, isShopRoute, mainPages, navigationHref, routeHref } from "./routes";
 import type { SitePage, SiteRoute } from "./routes";
 import { SiteIcon } from "./SiteIcon";
 import { useSiteRoute } from "./useSiteRoute";
@@ -17,7 +17,8 @@ export const SiteShell = ({ children, account, resources, rewardsAvailable, rewa
   const { route, followLink } = useSiteRoute();
   const content = useRef<HTMLDivElement>(null);
   const currentUrl = new URL(window.location.href);
-  const title = route.battleId ? "Battle" : isCraftingRoute(currentUrl) ? "Crafting" : isShopRoute(currentUrl) ? "Pokemart" : pageLabels[route.page];
+  const title = route.battleId ? "Battle" : isAboutRoute(currentUrl) ? "About" :
+    isCraftingRoute(currentUrl) ? "Crafting" : isShopRoute(currentUrl) ? "Pokemart" : pageLabels[route.page];
   const previous = useRef({ route, title });
   useEffect(() => {
     document.title = `${title} | Pokestar`;
