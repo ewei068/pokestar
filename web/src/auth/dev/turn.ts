@@ -24,7 +24,7 @@ export const catalog: BattleCatalog = {
   },
 };
 
-function take(moveId: string, label: string, result: string, positions: number[], damage: number[]) {
+function take(moveId: string, label: string, positions: number[], damage: number[]) {
   const targets = roster.filter(mon => mon.teamName === rival && positions.includes(mon.position));
   const patternTiles = positions.map(position => ({ teamName: rival, position }));
   const primaryTargetId = rival + "-143";
@@ -38,11 +38,11 @@ function take(moveId: string, label: string, result: string, positions: number[]
   const revision = opening.revision + 1;
   const response: BattleResponse = { ...opening, revision, stateId: moveId, view: events.reduce(applyEventView, opening.view),
     updates: [{ revision, action: { action: "useMove", moveId, targetPokemonId: primaryTargetId }, events, log: [] }] };
-  return { moveId, name: catalog.moves[moveId].name, label, result, positions, patternTiles, targetIds, primaryTargetId, response };
+  return { moveId, name: catalog.moves[moveId].name, label, positions, patternTiles, targetIds, primaryTargetId, response };
 }
 
 export const takes = [
-  take("m52", "One target", "Ember hit only Snorlax!", [2], [44]),
-  take("m53", "One column", "All 3 in Snorlax’s column were hit!", [2, 6, 10], [58, 117, 28]),
-  take("m284", "Front row", "All 3 in the front row were hit!", [1, 2, 3, 4], [126, 94, 51]),
+  take("m52", "One target", [2], [44]),
+  take("m53", "One column", [2, 6, 10], [58, 117, 28]),
+  take("m284", "Front row", [1, 2, 3, 4], [126, 94, 51]),
 ];

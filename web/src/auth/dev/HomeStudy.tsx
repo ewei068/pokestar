@@ -3,6 +3,8 @@ import { BattleGrid } from "../../battles/BattleGrid";
 import { useBattlePlayback } from "../../battles/useBattlePlayback";
 import { privacyHref } from "../../navigation/projectLinks";
 import { DiscordLink } from "../../navigation/DiscordLink";
+import { Chevron } from "../../components/Chevron";
+import { HomeHighlights } from "./HomeHighlights";
 import { catalog, opening, takes } from "./turn";
 import "../../battles/battle-ui.css";
 import "./home-study.css";
@@ -33,8 +35,7 @@ function TryTurn() {
   }
   const prompt = playback.waitingForArt ? "Loading the attack…" : frame ? "Typhlosion used " + last?.name + "!"
     : mon ? mon.name + "  ·  " + mon.hp + "/" + mon.maxHp + " HP"
-    : last ? last.result
-    : "What will Typhlosion do?";
+    : last ? "Try again" : "Try a turn";
   return <section className="home-turn" aria-label="Try a turn">
     <div className="home-field">
       {!frame && <span className="home-vs" aria-hidden="true">VS</span>}
@@ -46,7 +47,6 @@ function TryTurn() {
     </div>
     <div className="home-tray ui-panel">
       <div className="home-prompt">
-        <span>{last && !frame ? "Try again" : "Try a turn"}</span>
         <strong role="status">{prompt}</strong>
         {frame && <button className="ui-button ui-button--small" onClick={playback.skipPlayback}>Skip</button>}
       </div>
@@ -66,16 +66,21 @@ function TryTurn() {
 
 export function HomeStudy() {
   const signIn = useRef<HTMLDialogElement>(null);
+  const openSignIn = () => signIn.current?.showModal();
   return <div className="home-study">
     <main>
-      <header>
-        <h1>Pokestar<span aria-hidden="true">✦</span></h1>
-        <p>Catch rare Pokémon and battle with all six at once!</p>
-        <button className="ui-button ui-button--primary" onClick={() => signIn.current?.showModal()}>
-          <img src={discord} alt="" width="24" />Sign in with Discord to play
-        </button>
-      </header>
-      <TryTurn />
+      <div className="home-hero">
+        <header>
+          <h1>Pokestar<span aria-hidden="true">✦</span></h1>
+          <p>Catch rare Pokémon and battle with all six at once!</p>
+          <button className="ui-button ui-button--primary" onClick={openSignIn}>
+            <img src={discord} alt="" width="24" />Sign in with Discord to play
+          </button>
+        </header>
+        <TryTurn />
+        <a className="home-more" href="#highlights">Explore Pokestar <Chevron /></a>
+      </div>
+      <HomeHighlights onSignIn={openSignIn} />
     </main>
     <footer>
       <span>Prefer the Discord bot?</span>
@@ -87,7 +92,7 @@ export function HomeStudy() {
       <form method="dialog">
         <h2>Sign in with Discord</h2>
         <p>This preview stops here. In the game, Discord would open to sign you in.</p>
-        <button className="ui-button">Back to the battle</button>
+        <button className="ui-button">Back to Pokestar</button>
       </form>
     </dialog>
   </div>;

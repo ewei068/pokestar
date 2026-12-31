@@ -1,0 +1,139 @@
+/* The night side of the same field. One skyline behind all three moments. */
+.home-highlights {
+  position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; min-height: min(92svh, 880px); padding: clamp(42px, 8vh, 84px) 15px;
+  background: linear-gradient(#211b37, #362d57 45%, #4e416d 70%, #211b35);
+  text-align: center; color: var(--site-ink); overflow: hidden;
+}
+.home-highlights::before, .home-highlights::after {
+  content: ""; pointer-events: none; position: absolute; inset: 0; z-index: -1;
+}
+.home-highlights::before {
+  background: url('../../battles/arena/assets/battle-background.webp') center 18% / cover;
+  filter: grayscale(1); mix-blend-mode: luminosity; opacity: .14;
+  mask-image: linear-gradient(transparent 7%, black 47%, transparent 93%);
+}
+.home-highlights::after {
+  background-image: radial-gradient(1px at 23px 34px,#fff6c9 90%, transparent),
+    radial-gradient(1px at 155px 77px,#eedaff99 90%, transparent), radial-gradient(1px at 80px 128px,#fff8 90%, transparent);
+  background-size: 257px 211px, 323px 262px, 181px 225px;
+  mask-image: linear-gradient(transparent, black 16%, transparent 74%);
+}
+.home-highlights h2 {
+  font-size: clamp(36px, 4.5vw, 66px); letter-spacing: -.045em; margin: 0; color: #fff1ac;
+  text-shadow: 0 3px #7e5048, 0 6px #17122e; transform: skew(-6deg); line-height: 1.1;
+}
+.home-highlights .trail-toggle { gap: 8px; margin-top: 10px; background: none; border-color: transparent; box-shadow: none; color: var(--site-soft); }
+.trail-toggle span { color: var(--site-accent); font-size: 11px; }
+.trail-stops { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); width: min(100%, 1160px); gap: 2%; margin: 20px auto 58px; }
+.trail-stop { --tone: #f8c7ff; --phase: 0s; }
+.trail-forge { --tone: #ffbb83; --phase: -6s; }
+.trail-climb { --tone: #a1eeff; --phase: -4s; }
+.trail-scene {
+  font-size: clamp(124px, 17vw, 188px); display: grid; place-items: center; position: relative;
+  height: 1.27em; margin-bottom: 10px; pointer-events: none;
+}
+.trail-stage {
+  display: grid; place-items: center; position: relative; width: 100%; height: 1em;
+  align-self: start; isolation: isolate;
+}
+.trail-stage > * { position: absolute; }
+.trail-stage img { image-rendering: pixelated; object-fit: contain; filter: drop-shadow(0 4px 0 #140e2d66); }
+.trail-stage::before {
+  content: ""; position: absolute; inset: -.2em 0; z-index: -2;
+  background: radial-gradient(ellipse closest-side, var(--tone), transparent 95%); opacity: .35;
+}
+.trail-burst {
+  width: 1.65em; height: 1.65em; max-width: 100%; z-index: -1;
+  background: repeating-conic-gradient(var(--tone) 0deg 9deg, transparent 9deg 24deg);
+  mask-image: radial-gradient(closest-side, black 20%, transparent 100%);
+  animation-name: trail-flare; opacity: .25;
+}
+.trail-stars { width: 100%; height: 100%; display: grid; place-items: center; pointer-events: none; }
+.trail-stars i {
+  position: absolute; font-size: .13em; font-style: normal; color: #fff4a3; rotate: var(--angle);
+  animation-name: trail-spark; transform: translateY(-3.45em);
+}
+.trail-stars i:nth-child(even) { font-size: .1em; color: white; transform: translateY(-5.1em); }
+.trail-outcome { position: absolute; bottom: 3%; color: var(--tone); font-size: clamp(14px, 1.35vw, 19px);
+  text-shadow: 0 2px 2px #1c1932, 0 0 6px #201936; animation-name: trail-reveal; }
+.trail-stop h3 { font-size: clamp(19px, 2vw, 27px); margin: 0 auto 10px; letter-spacing: -.025em; }
+.trail-stop p { max-width: 29ch; margin: auto; line-height: 1.5; font-size: clamp(15px, 1.35vw, 18px); text-wrap: pretty; }
+.trail-login.ui-button { gap: 11px; font-size: 17px; padding: 12px 21px; }
+.trail-login img { filter: brightness(.2); }
+
+/* The reel scrolls six slots, decelerates, then isolates the winning sprite. */
+.trail-reel { width: 100%; height: 1em; overflow: hidden; mask-image: linear-gradient(90deg, transparent, black 25% 75%, transparent); }
+.trail-reel div { display: flex; align-items: center; position: absolute; left: 50%; width: .76em; height: 100%;
+  transform: translateX(-650%); animation-name: trail-roll; }
+.trail-reel img { width: 100%; height: 100%; flex: none; }
+.trail-reel img:not(:nth-child(7)) { animation-name: trail-side; opacity: 0; }
+.trail-reel img:nth-child(7) { animation-name: trail-catch; transform: scale(1.26); }
+@keyframes trail-roll {
+  0% { transform: translateX(-50%); animation-timing-function: cubic-bezier(.22,.42,.25,1); }
+  33%, 100% { transform: translateX(-650%); }
+}
+@keyframes trail-side { 0%, 28% { opacity: .9; } 35%, 100% { opacity: 0; } }
+@keyframes trail-catch { 0%, 32% { transform: scale(1); } 37% { transform: scale(1.38); } 42%, 100% { transform: scale(1.26); } }
+
+/* Material particles feed the last level of the ten-segment gauge. */
+.trail-shards { display: grid; place-items: center; width: 1em; height: 1em; animation-name: trail-swirl; opacity: 0; }
+.trail-shards span { position: absolute; display: grid; place-items: center; }
+.trail-shards img { width: .16em; position: absolute; transform: translateY(-.41em); }
+.trail-bracer { width: .65em; animation-name: trail-upgrade; }
+.trail-gauge { display: flex; gap: 2px; padding: 3px; background: #19142c; bottom: 3%; width: .86em; height: .079em; }
+.trail-gauge i { flex: 1; background: #ffb557; box-shadow: inset 0 2px #ffec93; }
+.trail-gauge i:last-child { animation-name: trail-fill; }
+@keyframes trail-swirl {
+  0% { transform: scale(.7); opacity: 0; }
+  9%, 22% { opacity: 1; transform: rotate(60deg); }
+  33%, 100% { opacity: 0; transform: scale(.12) rotate(160deg); }
+}
+@keyframes trail-upgrade {
+  0%, 20% { transform: scale(.86); } 31% { transform: scale(.72); }
+  36% { transform: scale(1.24); filter: brightness(1.55); } 44%, 100% { transform: none; }
+}
+@keyframes trail-fill { 0%, 33% { opacity: .15; } 36%, 100% { opacity: 1; } }
+
+.trail-tower { width: .7em; bottom: 0; filter: drop-shadow(0 4px 0 #1b123866); }
+.trail-light { animation-name: trail-lights; }
+.trail-prize { width: .34em; top: -5%; animation-name: trail-reward; }
+@keyframes trail-lights { 0%, 19% { fill: #524678; } 34%, 100% { fill: #ffe491; } }
+@keyframes trail-reward {
+  0%, 30% { opacity: 0; transform: translateY(90%) scale(.3); }
+  36% { opacity: 1; transform: translateY(-24%) scale(1.06); }
+  42%, 66%, 91% { transform: none; } 54%, 79% { transform: translateY(-10%); }
+}
+
+@keyframes trail-flare {
+  0%, 29% { transform: scale(.6); opacity: 0; } 36% { opacity: .55; }
+  48%, 89% { opacity: .2; } 100% { opacity: 0; transform: rotate(45deg) scale(1.25); }
+}
+@keyframes trail-spark {
+  0%, 31% { opacity: 0; transform: scale(.1); } 36% { opacity: 1; }
+  45% { opacity: .8; transform: translateY(-3.8em); } 54%, 100% { opacity: 0; transform: translateY(-4.8em) scale(.3); }
+}
+@keyframes trail-reveal {
+  0%, 32% { transform: translateY(5px); opacity: 0; }
+  37% { transform: translateY(-3px); opacity: 1; }
+  41%, 94% { transform: none; opacity: 1; } 100% { opacity: 0; }
+}
+.trail-scene * {
+  animation-duration: 8s; animation-delay: var(--phase); animation-iteration-count: infinite;
+}
+.home-highlights[data-paused=true] .trail-scene *, .trail-scene[data-offscreen] * { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .trail-scene * { animation: none; }
+  .home-highlights .trail-toggle { display: none; }
+}
+@media (max-width: 760px) {
+  .home-highlights { padding: 36px 12px; }
+  .home-highlights h2 { font-size: clamp(27px, 7.5vw, 40px); }
+  .trail-stops { grid-template-columns: 1fr; gap: 30px; max-width: 520px; margin: 18px auto 38px; }
+  .trail-stop { display: grid; grid-template-columns: 44% 1fr; gap: 4%; align-items: center; text-align: left; }
+  .trail-scene { font-size: clamp(102px, 30vw, 142px); margin: 0; }
+  .trail-stop h3 { margin: 0 0 6px; font-size: clamp(18px, 5vw, 23px); text-wrap: balance; }
+  .trail-stop p { font-size: clamp(14px, 3.7vw, 17px); line-height: 1.4; margin: 0; }
+  .trail-outcome { font-size: clamp(12px, 3.4vw, 15px); text-align: center; }
+  .trail-login.ui-button { font-size: 15px; padding: 9px 16px; }
+}

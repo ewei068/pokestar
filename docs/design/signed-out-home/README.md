@@ -28,11 +28,29 @@ replays the same Typhlosion turn against Snorlax with a different result.
 Ember hits one opponent. Flamethrower reaches the Pokémon behind Snorlax.
 Eruption sweeps the front row and plays the ultimate animation. The small
 diagrams follow the board when the teams stack on a phone.
+The tray says **Try a turn** before the first move and **Try again** after
+each attack. Select a Pokémon to see its current HP.
 
 The preview uses the [game's move definitions](../../../src/config/battleConfig.js)
 and [Typhlosion's move set](../../../src/config/pokemonConfig.js) for the
 choices. The demo's damage values are fixed. The [study source](../../../web/src/auth/dev/HomeStudy.tsx)
 uses the battle grid and playback to show the effects and HP changes.
+
+## Beyond the battlefield
+
+Scroll down or choose **Explore Pokestar**. The second scene follows a
+trainer from catching an Epic Dragonite to upgrading a Power Bracer with
+Willpower Shards and earning a Masterball from Palmer on floor 5 of the
+Battle Tower. These animated examples illustrate the web game with fixed
+outcomes. Check the [Catch](../../../src/config/pokemonConfig.js),
+[equipment](../../../src/config/equipmentConfig.js) and
+[tower](../../../src/config/npcConfig.js) data for the underlying rules.
+
+The page scrolls continuously, so a visitor can stop anywhere to watch a
+scene. The [three illustrations](../../../web/src/auth/dev/HomeHighlights.tsx)
+loop every eight seconds and pause individually offscreen. **Pause animations**
+stops them together. Reduced motion shows their final states. The lower sign-in
+button opens the same preview dialog as the hero.
 
 ## Sign-in and links
 
@@ -53,8 +71,9 @@ The header mark and indexing have separate decisions in #271 and #274.
 Chrome and WebKit displayed the sign-in action and all three moves on the
 first screen at 320 × 568, 390 × 844, 667 × 375, 768 × 1,024, 1,280 × 720
 and 1,440 × 900. On the shortest screens, scroll to the footer for the
-community and privacy links. The attack sequence, Skip, reduced motion and
-sign-in dialog worked in both engines. The study sent no account requests
+community and privacy links. The attack sequence, Skip, section link, pause,
+resume, reduced motion and both sign-in buttons worked in both engines.
+The study sent no account requests
 or game actions. The preview uses remote sprite URLs and plays silently.
 
 The regular app retained the signed-out screen, privacy link and battle
