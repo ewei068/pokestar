@@ -1,0 +1,46 @@
+.battle-study-tools { gap: 8px; font-size: 13px; }
+.battle-study-tools > span { color: var(--site-soft); }
+.battle-study-tools select {
+  background: var(--site-control); border: 1px solid var(--site-line); color: var(--site-ink);
+  font: inherit; padding: 4px; min-height: 32px; border-radius: var(--site-radius);
+}
+.battle-tutorial-study [data-study-covered] { opacity: 0; }
+.battle-tutorial-study [data-tutorial-highlight] {
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px #392e4777, 0 0 20px #f4c34e33;
+}
+.battle-tutorial-study .arena-team[data-tutorial-highlight] { border-radius: 4px; }
+.battle-tip { visibility: hidden; width: min(298px, calc(100vw - 24px)); }
+.battle-tip p { font-size: 14px; }
+.battle-tip .tutorial-buttons button { min-width: 56px; }
+.battle-tip .tutorial-buttons button:first-child { background: transparent; border-color: transparent; box-shadow: none; }
+.battle-tip .tutorial-buttons button:first-child:hover { background: var(--site-control-hover); }
+.battle-tip:not([data-step="inspect"]) {
+  display: flex; align-items: center; gap: 8px; padding: 10px 12px; width: min(350px, calc(100vw - 24px));
+}
+.battle-tip:not([data-step="inspect"]) p { margin-bottom: 0; }
+.battle-tip .tutorial-buttons { margin-left: auto; }
+@media (max-width: 760px) {
+  .battle-study-tools { justify-content: space-between; }
+  .battle-study-tools select { min-width: 0; }
+  .battle-tip { width: min(340px, calc(100vw - 24px)); }
+}
+@media (max-width: 640px) and (max-height: 650px) {
+  .battle-tip:is([data-step="team"], [data-step="opponent"]) {
+    display: flex; align-items: center; gap: 6px; padding: 7px 9px;
+  }
+  .battle-tip:is([data-step="team"], [data-step="opponent"]) p { display: none; }
+  .battle-tip .tutorial-buttons { gap: 4px; }
+  .battle-tip .tutorial-buttons button { min-width: 54px; }
+}
+@media (max-width: 360px) {
+  .battle-study-tools > span { display: none; }
+}
+
+@media (max-height: 490px) and (min-width: 560px), (min-width: 641px) and (max-width: 900px) {
+  .battle-tip[data-step="inspect"] {
+    display: flex; align-items: center; gap: 12px; width: min(500px, calc(100vw - 24px));
+    padding: 10px 12px;
+  }
+  .battle-tip[data-step="inspect"] p { margin-bottom: 0; }
+}

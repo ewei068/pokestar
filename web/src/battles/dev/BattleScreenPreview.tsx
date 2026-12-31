@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BattleScreen } from "../BattleScreen";
 import { BattleReceiptStudy } from "./BattleReceiptStudy";
+import { BattleTutorialStudy } from "./BattleTutorialStudy";
 import { useBattleMusic } from "../audio/useBattleMusic";
 import { SettingsMenu } from "../../settings/AudioSettings";
 import { applyEventView } from '../results/events';
@@ -203,4 +204,5 @@ const BattleStoryBrowser = () => {
   </div>;
 };
 
-export const BattleScreenPreview = requestedStory === "receipt" ? BattleReceiptStudy : BattleStoryBrowser;
+export const BattleScreenPreview = requestedStory === "tutorial" ? BattleTutorialStudy :
+  requestedStory === "receipt" ? BattleReceiptStudy : BattleStoryBrowser;

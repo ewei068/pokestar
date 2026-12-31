@@ -2,6 +2,7 @@
 export const storyGroups = [
   { title: "Battle states", stories: [
     { id: "ready", title: "Ready to act", description: "An ordinary turn with two dense formations." },
+    { id: "tutorial", title: "Battle tutorial", description: "Try a first turn with battle guidance." },
     { id: "area-target", title: "Area target", description: "Eruption is selected; hover a rival to inspect its full footprint." },
     { id: "opponent-perspective", title: "Other participant", description: "The second participant owns the left/bottom team and its mirrored sprites." },
     { id: "effects", title: "Status and effects", description: "Statuses, buffs, debuffs, ability, and item details compete for space." },

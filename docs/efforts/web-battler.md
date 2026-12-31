@@ -10,6 +10,13 @@ service contracts and final implementation sequencing remain future work;
 the approved ticket release cut is recorded below.
 The implementation and verification below describe the existing battle experience.
 
+**Battle tutorial study · 2026-12-30:** [#276](https://github.com/ewei068/pokestar/issues/276)
+uses the [interactive first turn study](../design/battle-tutorial/README.md)
+for design review. The preview uses the real battle screen, a fixture and a
+separate browser marker. The proposed walkthrough starts on a playable turn
+and records the first visible cue. It ends on target selection. Production
+integration awaits feedback.
+
 **Web enhancements · 2026-12-30:** [#277](https://github.com/ewei068/pokestar/issues/277)
 supersedes the Catch recovery behavior below. The server returns the result
 once and rejects old request IDs. The browser keeps the reveal and repeat

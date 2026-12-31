@@ -9,9 +9,9 @@ and [Project 3](https://github.com/users/ewei068/projects/3/views/2)
 filtered by `label:web-enhancement` for live progress. Follow the
 [ticket workflow](../agents/issue-tracker.md#batch-workflow).
 
-**Next** — Review [About](https://github.com/ewei068/pokestar/issues/273)
-and [Catch without replay](https://github.com/ewei068/pokestar/issues/277).
-The maintainer approved [#269](https://github.com/ewei068/pokestar/issues/269).
+**Next** — Review the [first battle walkthrough](../design/battle-tutorial/README.md)
+for [#276](https://github.com/ewei068/pokestar/issues/276) with the maintainer
+before implementing it. The maintainer approved #269, #273 and #277.
 The next queued mobile task is [#268](https://github.com/ewei068/pokestar/issues/268).
 Keep [#267](https://github.com/ewei068/pokestar/issues/267) paused (`needs-info`)
 until the maintainer provides reproduction details or a video. Resume from
@@ -34,8 +34,8 @@ the [navigation investigation](../verification/mobile-navigation.md) then.
   and [analytics](https://github.com/ewei068/pokestar/issues/275) with the
   public entry point and privacy disclosures.
 - [#276](https://github.com/ewei068/pokestar/issues/276) introduces battle
-  controls once on first UI entry, independent of past battles and the
-  main tutorial.
+  controls once per browser on the first playable turn, independent of past
+  battles and the main tutorial.
 
 Keep this checkpoint short. Replace the next action at milestones and keep
 detailed evidence with the relevant issue or verification record.
