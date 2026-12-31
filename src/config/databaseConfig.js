@@ -56,7 +56,6 @@ const collectionNames = Object.freeze({
   EQUIPMENT: "equipment",
   BATTLES: "battles",
   CRAFT_RECEIPTS: "craftReceipts",
-  CATCH_RECEIPTS: "catchReceipts",
   WEB_SESSIONS: "webSessions",
 });
 

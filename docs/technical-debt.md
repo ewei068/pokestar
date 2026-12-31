@@ -21,8 +21,8 @@ existing action and readiness rules when exposing the nested move.
 **Deferred.** A player can lose balls without receiving the full catch if
 the process stops or a write fails between debiting the backpack and inserting
 the Pokémon. Discord and web both use [the same save sequence](../src/services/gacha.js).
-Web can retrieve a completed result after a lost response. If the server has
-a request marker without a result, the UI directs the player to their collection.
+Web shows the result during the current visit. If the response is lost, the
+player can check their collection before catching again.
 
 Revisit if players report missing awards or if an acquisition flow introduces
 higher stakes. Use the Catch issue to connect reports and decide whether

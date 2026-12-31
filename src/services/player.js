@@ -842,20 +842,19 @@ const createPlayerService = () => {
    * @param {Record<string, unknown>} input
    */
   const makeCatch = async (userId, input) => {
-    if (!input || typeof input.requestId !== "string" || !/^[a-f0-9-]{36}$/i.test(input.requestId)
-        || typeof input.pokeballId !== "string" || typeof input.bannerIndex !== "number"
+    if (!input || typeof input.pokeballId !== "string" || typeof input.bannerIndex !== "number"
         || typeof input.quantity !== "number" || typeof input.version !== "string" || input.version.length > 4096
-        || Object.keys(input).some(key => !["requestId", "pokeballId", "bannerIndex", "quantity", "version"].includes(key))) {
+        || Object.keys(input).some(key => !["pokeballId", "bannerIndex", "quantity", "version"].includes(key))) {
       throw new PlayerError("invalid_catch");
     }
     try {
-      const receipt = await catchPokemon(userId, input.requestId, {
+      const result = await catchPokemon(userId, {
         pokeballId: input.pokeballId, bannerIndex: input.bannerIndex, quantity: input.quantity, version: input.version,
       });
       const trainer = await requireTrainer(userId);
       return {
-        bannerName: receipt.bannerName,
-        pokemons: receipt.pokemons.map(pokemon => {
+        bannerName: result.bannerName,
+        pokemons: result.pokemons.map(pokemon => {
           const caught = projectPokemonDetail(pokemon, trainer);
           return { ...caught, baseOddsDenominator: baseCatchOddsDenominator(caught) };
         }),

@@ -10,6 +10,7 @@ const { buildNpcBattle } = require('../npcBattle');
 const { getDurableBattleService } = require('../durableBattle');
 const { validatePartyForBattle } = require('../party');
 const { createMockTrainer } = require('../../__testing__/mocks/trainer');
+const { usePokeball } = jest.mocked(require('../gacha'));
 
 const nature = jest.mocked(require('../pokemonNature').changePokemonNature);
   const held = jest.mocked(require('../pokemon').changeHeldItem);
@@ -23,6 +24,7 @@ jest.mock('../durableBattle', () => ({ isDurableBattleEnabled: () => true, getDu
 jest.mock('../npcBattle', () => ({ ...jest.requireActual('../npcBattle'), buildNpcBattle: jest.fn() }));
 
 jest.mock('../trainer', () => ({ getTrainer: jest.fn(), addExpAndMoneyTrainer: jest.fn() }));
+jest.mock('../gacha', () => ({ ...jest.requireActual('../gacha'), usePokeball: jest.fn() }));
 jest.mock('../pokemonNature', () => ({ ...jest.requireActual('../pokemonNature'), changePokemonNature: jest.fn() }));
 jest.mock('../pokemon', () => ({ ...jest.requireActual('../pokemon'), changeHeldItem: jest.fn(), removeHeldItem: jest.fn() }));
 jest.mock('../pokemonEquipment', () => ({ ...jest.requireActual('../pokemonEquipment'), upgradeEquipmentLevel: jest.fn(), rerollStatSlot: jest.fn() }));
@@ -47,6 +49,21 @@ beforeEach(() => {
     return { toArray: async () => documents };
   }), findOne: jest.fn(async (filter) => documents.find((p) => p.userId === filter.userId && p._id.equals(filter._id)) || null) });
   service = createPlayerService();
+});
+
+test('Catch rejects old replay requests and allows only one concurrent spend', async () => {
+  const { banners } = await service.getCatch(actor);
+  const selection = { pokeballId: '0', bannerIndex: 0, quantity: 1, version: banners[0].version };
+  await expect(service.makeCatch(actor, { ...selection, requestId: '12345678-1234-4234-8234-123456789abc' }))
+    .rejects.toMatchObject({ code: 'invalid_catch' });
+  expect(usePokeball).not.toHaveBeenCalled();
+
+  usePokeball.mockResolvedValue({ data: { pokemons: [documents[0]] } });
+  const first = service.makeCatch(actor, selection);
+  await expect(service.makeCatch(actor, selection)).rejects.toMatchObject({ code: 'catch_pending' });
+  expect((await first).pokemons).toHaveLength(1);
+  expect(usePokeball).toHaveBeenCalledTimes(1);
+  expect(mockGetCollection).not.toHaveBeenCalled();
 });
 
 test('release review identifies all blockers and never shows a foreign record', async () => {

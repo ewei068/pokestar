@@ -1,9 +1,7 @@
-const { collectionNames } = require("../config/databaseConfig");
 const { backpackItems, backpackCategories, backpackItemConfig } = require("../config/backpackConfig");
 const { bannerConfig, bannerTypes, pokeballConfig, MAX_PITY } = require("../config/gachaConfig");
 const { pokemonConfig, rarityBins } = require("../config/pokemonConfig");
 const { jirachiMythicConfig } = require("../config/mythicConfig");
-const { getCollection } = require("../database/mongoHandler");
 const { getTrainer } = require("./trainer");
 const { BASE_SHINY_CHANCE, usePokeball } = require("./gacha");
 
@@ -21,16 +19,6 @@ class CatchError extends Error {
 }
 
 /** @typedef {{pokeballId: string, bannerIndex: number, quantity: number, version?: string}} CatchSelection */
-/**
- * @typedef {object} CatchReceipt
- * @property {string} _id
- * @property {CatchSelection} selection
- * @property {string} bannerName
- * @property {WithId<Pokemon>[]=} pokemons
- * @property {string=} rejection
- * @property {Date} createdAt
- */
-
 const bannerKinds = {
   [bannerTypes.STANDARD]: "Standard",
   [bannerTypes.ROTATING]: "Daily rotation",
@@ -93,42 +81,15 @@ const catchCatalog = (trainer) => {
   };
 };
 
-// Web runs in the bot's single HTTP process. The durable request ID also
-// prevents a retry from running the spend after a restart.
+// Reserve the user before the first await so concurrent tabs cannot both spend.
 const runningUsers = new Set();
 
 /**
- * @param {CatchReceipt} receipt
- * @param {CatchSelection} selection
- * @param {boolean} running
- */
-const readReceipt = (receipt, selection, running) => {
-  const saved = receipt.selection;
-  if (saved.pokeballId !== selection.pokeballId || saved.bannerIndex !== selection.bannerIndex
-    || saved.quantity !== selection.quantity || saved.version !== selection.version) {
-    throw new CatchError("catch_id_conflict", "This catch has a different selection.", 409);
-  }
-  if (receipt.pokemons) return { bannerName: receipt.bannerName, pokemons: receipt.pokemons };
-  if (receipt.rejection) throw new CatchError(receipt.rejection, "This catch was rejected.", 409);
-  if (running) throw new CatchError("catch_pending", "This catch is still in progress.", 409);
-  throw new CatchError("catch_unconfirmed", "Check your collection before trying again.", 409);
-};
-
-/**
- * Reuse Discord's catch and save a receipt when it returns. The request marker
- * keeps a retry from spending again if the legacy write sequence is interrupted.
  * @param {string} userId
- * @param {string} requestId
  * @param {CatchSelection} selection
  */
-const catchPokemon = async (userId, requestId, selection) => {
+const catchPokemon = async (userId, selection) => {
   const { pokeballId, bannerIndex, quantity } = selection;
-  const receipts = /** @type {import("mongodb").Collection<CatchReceipt>} */ (
-    /** @type {unknown} */ (await getCollection(collectionNames.CATCH_RECEIPTS))
-  );
-  const id = `${userId}:${requestId}`;
-  const previous = await receipts.findOne({ _id: id });
-  if (previous) return readReceipt(previous, selection, runningUsers.has(userId));
   if (runningUsers.has(userId)) throw new CatchError("catch_pending", "A catch is still in progress.", 409);
 
   if (!Object.prototype.hasOwnProperty.call(pokeballConfig, pokeballId)
@@ -145,14 +106,6 @@ const catchPokemon = async (userId, requestId, selection) => {
   try {
     const { data: trainer } = await getTrainer({ id: userId }, false);
     if (!trainer) throw new CatchError("trainer_unavailable", "Your trainer is unavailable.", 503);
-    try {
-      await receipts.insertOne({ _id: id, selection, bannerName, createdAt: new Date() });
-    } catch (error) {
-      if (error.code !== 11000) throw error;
-      const saved = await receipts.findOne({ _id: id });
-      if (!saved) throw error;
-      return readReceipt(saved, selection, false);
-    }
     const result = await usePokeball(trainer, pokeballId, bannerIndex, quantity);
     if (!result.data) {
       const reason = String(result.err || "");
@@ -160,12 +113,9 @@ const catchPokemon = async (userId, requestId, selection) => {
       if (reason.startsWith("Not enough Pokeballs")) rejection = "not_enough_balls";
       if (reason.startsWith("Max pokemon reached")) rejection = "collection_full";
       if (!rejection) throw new CatchError("catch_unconfirmed", "Check your collection before trying again.", 409);
-      await receipts.updateOne({ _id: id }, { $set: { rejection } });
       throw new CatchError(rejection, reason, 409);
     }
-    const { pokemons } = result.data;
-    await receipts.updateOne({ _id: id }, { $set: { pokemons } });
-    return { bannerName, pokemons };
+    return { bannerName, pokemons: result.data.pokemons };
   } finally {
     runningUsers.delete(userId);
   }

@@ -16,7 +16,7 @@ export type CatchCatalog = {
   shinyDenominator: number; hasJirachi: boolean;
 };
 export type CatchCommand = {
-  requestId: string; bannerIndex: number; version: string; pokeballId: string; quantity: number;
+  bannerIndex: number; version: string; pokeballId: string; quantity: number;
 };
 export type CaughtPokemon = PokemonDetail & { baseOddsDenominator: number | null };
-export type CatchReceipt = { bannerName: string; pokemons: CaughtPokemon[] };
+export type CatchResult = { bannerName: string; pokemons: CaughtPokemon[] };

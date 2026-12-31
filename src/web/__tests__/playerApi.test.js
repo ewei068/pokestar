@@ -180,7 +180,7 @@ test('Catch reads and writes use the authenticated actor and enforce site origin
   service.makeCatch = jest.fn().mockResolvedValue({ pokemons: [] });
   expect((await fetch(`${url}/catch`)).status).toBe(401);
   expect(await (await fetch(`${url}/catch`, { headers })).json()).toEqual({ banners: [], discordUserId: 'owner' });
-  const body = { requestId: 'same-attempt', bannerIndex: 0 };
+  const body = { pokeballId: '0', bannerIndex: 0, quantity: 1, version: 'current' };
   const post = (requestHeaders) => fetch(`${url}/catch`, { method: 'POST', headers: requestHeaders, body: JSON.stringify(body) });
   expect((await post({ ...headers, Origin: 'https://other.example' })).status).toBe(403);
   expect((await post({ ...headers, 'X-Player-Id': 'other' })).status).toBe(409);

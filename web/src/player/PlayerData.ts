@@ -1,7 +1,7 @@
 import type { GiftClaim, QuestCatalog, QuestClaim, QuestReceipt, TutorialClaim } from "../rewards/types";
 import type { ShopCatalog, ShopCommand, ShopResult } from "../shop/types";
 import type { CraftCatalog, CraftCommand, CraftResult } from "../crafting/types";
-import type { CatchCatalog, CatchCommand, CatchReceipt } from "../catch/types";
+import type { CatchCatalog, CatchCommand, CatchResult } from "../catch/types";
 import type { ReleaseCommand, ReleasePreview, ReleaseReceipt } from "./types";
 import { QueryClient, queryOptions } from "@tanstack/react-query";
 import { ApiError, request } from "../http";
@@ -67,7 +67,7 @@ export class PlayerData {
       queryFn: async ({ signal }) => (await this.read<PlayerEnvelope>("/player/trainer", signal)).trainer ?? null });
   }
 
-  refreshBattleProgress() {
+  refreshProgress() {
     if (this.closed) return;
     for (const key of ["trainer", "bag", "quests", "catch", "crafting", "collection", "pokemon"]) {
       void this.client.invalidateQueries({ queryKey: [...this.prefix, key] });
@@ -82,7 +82,7 @@ export class PlayerData {
   async catchPokemon(selection: CatchCommand) {
     if (this.closed) throw new Error("session_closed");
     const epoch = this.epoch;
-    const receipt = await this.send<CatchReceipt & PlayerEnvelope>("/player/catch", {
+    const result = await this.send<CatchResult & PlayerEnvelope>("/player/catch", {
       method: "POST", body: JSON.stringify(selection),
     });
     if (this.closed || this.epoch !== epoch) throw new Error("session_closed");
@@ -90,7 +90,7 @@ export class PlayerData {
     await Promise.all(affected.map(queryKey => this.client.cancelQueries({ queryKey })));
     if (this.closed || this.epoch !== epoch) throw new Error("session_closed");
     for (const queryKey of affected) void this.client.invalidateQueries({ queryKey });
-    return receipt;
+    return result;
   }
 
   quests() {

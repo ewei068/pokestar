@@ -40,7 +40,7 @@ const ReadyContent = ({ auth }: { auth: Auth }) => {
   const enqueue = toasts.enqueue;
   const announceBattleCompletion = useCallback((notices: readonly ToastNotice[]) => {
     enqueue(notices);
-    data.refreshBattleProgress();
+    data.refreshProgress();
   }, [data, enqueue]);
   const retry = () => { void profile.refetch(); };
   const account = <TrainerAccount {...trainer} pending={auth.pending === "logout"} onRetry={retry}
