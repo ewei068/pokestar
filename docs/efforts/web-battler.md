@@ -10,6 +10,12 @@ service contracts and final implementation sequencing remain future work;
 the approved ticket release cut is recorded below.
 The implementation and verification below describe the existing battle experience.
 
+**Signed-out homepage study · 2026-12-31:** [#272](https://github.com/ewei068/pokestar/issues/272)
+has one [playable title screen](../design/signed-out-home/README.md) for design
+review. A visitor can try three moves in the same six-on-six battle before
+signing in. The development study uses the battle grid and playback with fixed
+outcomes. The public page and its sign-in flow await feedback.
+
 **Battle tutorial · 2026-12-30:** [#276](https://github.com/ewei068/pokestar/issues/276)
 implements the approved [first turn walkthrough](../design/battle-tutorial/README.md).
 The battle screen records the first visible cue once per browser. The study

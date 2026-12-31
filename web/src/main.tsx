@@ -15,7 +15,11 @@ import "./upgrades/equipment.css";
 import "./upgrades/transformation.css";
 
 const root = ReactDOM.createRoot(document.getElementById("root")!);
-if (import.meta.env.DEV && new URLSearchParams(window.location.search).has("previewBattle")) {
+if (import.meta.env.DEV && new URLSearchParams(window.location.search).has("previewHome")) {
+  void import("./auth/dev/HomeStudy").then(({ HomeStudy }) => {
+    root.render(<React.StrictMode><HomeStudy /></React.StrictMode>);
+  });
+} else if (import.meta.env.DEV && new URLSearchParams(window.location.search).has("previewBattle")) {
   void import("./battles/dev/BattleScreenPreview").then(({ BattleScreenPreview }) => {
     root.render(<React.StrictMode><AudioSettingsProvider><BattleScreenPreview /></AudioSettingsProvider></React.StrictMode>);
   });
