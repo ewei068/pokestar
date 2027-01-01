@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { OverlayDialog } from "../components/OverlayDialog";
 import { TutorialCallout } from "../components/TutorialCallout";
+import { visibleBounds } from "../components/viewport";
 import type { SiteRoute } from "../navigation/routes";
 import { tutorialLessons } from "./tutorialLessons";
 import type { TutorialCatalog } from "./types";
@@ -67,26 +68,28 @@ export function TutorialPointer({ route, guidance }: {
         return;
       }
       const rect = target.getBoundingClientRect();
-      const mobileNav = nav?.getBoundingClientRect();
+      const { left, top, right, bottom } = visibleBounds();
       const inNav = Boolean(target.closest(".system-bar"));
-      const floor = !inNav && mobileNav && mobileNav.width > innerWidth / 2 ? mobileNav.top : innerHeight;
+      const floor = !inNav && nav && getComputedStyle(nav).position === "fixed" ?
+        Math.min(bottom, nav.getBoundingClientRect().top) : bottom;
       const edge = 12;
       const gap = 14;
       overlay.hidden = false;
       const { offsetWidth: width, offsetHeight: height } = overlay;
       const centerX = rect.left + rect.width / 2;
       const centerY = rect.top + rect.height / 2;
-      const above = rect.top - gap - edge;
+      const above = rect.top - gap - edge - top;
       const below = floor - rect.bottom - gap - edge;
-      const fitsRight = target.hasAttribute("data-tutorial-nav") && rect.right + gap + width + edge <= innerWidth;
-      if (rect.top < 0 || rect.bottom > floor || (!fitsRight && Math.max(above, below) < height) || height > floor - 2 * edge) {
+      const fitsRight = target.hasAttribute("data-tutorial-nav") && rect.right + gap + width + edge <= right;
+      if (rect.top < top || rect.bottom > floor || rect.left < left || rect.right > right ||
+        (!fitsRight && Math.max(above, below) < height) || height > floor - top - 2 * edge) {
         overlay.hidden = true;
         return;
       }
       const fitsAbove = above >= height && (below < height || target.hasAttribute("data-tutorial-nav"));
       const side = fitsRight ? "right" : fitsAbove ? "above" : "below";
-      const x = fitsRight ? rect.right + gap : Math.max(edge, Math.min(centerX - width / 2, innerWidth - width - edge));
-      const y = fitsRight ? Math.max(edge, Math.min(centerY - height / 2, floor - height - edge)) :
+      const x = fitsRight ? rect.right + gap : Math.max(left + edge, Math.min(centerX - width / 2, right - width - edge));
+      const y = fitsRight ? Math.max(top + edge, Math.min(centerY - height / 2, floor - height - edge)) :
         fitsAbove ? rect.top - gap - height : rect.bottom + gap;
       overlay.dataset.side = side;
       overlay.style.left = `${x}px`;
@@ -112,6 +115,8 @@ export function TutorialPointer({ route, guidance }: {
     resize?.observe(overlay);
     window.addEventListener("scroll", schedule, true);
     window.addEventListener("resize", schedule);
+    window.visualViewport?.addEventListener("resize", schedule);
+    window.visualViewport?.addEventListener("scroll", schedule);
     schedule();
     return () => {
       clearTarget();
@@ -121,6 +126,8 @@ export function TutorialPointer({ route, guidance }: {
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", schedule, true);
       window.removeEventListener("resize", schedule);
+      window.visualViewport?.removeEventListener("resize", schedule);
+      window.visualViewport?.removeEventListener("scroll", schedule);
     };
   }, [active, id, route, page, lesson, cue?.id]);
 

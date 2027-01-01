@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { TutorialCallout } from "../components/TutorialCallout";
+import { visibleBounds } from "../components/viewport";
 import type { Step } from "./useBattleTutorial";
 import "./battle-tutorial.css";
 
@@ -43,11 +44,8 @@ export function BattleTip({ step, actor, move, onNext, onSkip, markSeen }: {
         highlighted = target;
         target.setAttribute("aria-describedby", id);
       }
-      const visual = window.visualViewport;
-      const left = visual?.offsetLeft ?? 0;
-      const top = (visual?.offsetTop ?? 0) + 8;
-      const right = left + (visual?.width ?? innerWidth);
-      const bottom = (visual?.offsetTop ?? 0) + (visual?.height ?? innerHeight);
+      const { left, top: visibleTop, right, bottom } = visibleBounds();
+      const top = visibleTop + 8;
       const tray = commands.getBoundingClientRect();
       const fixed = getComputedStyle(commands).position === "fixed";
       const floor = Math.min(bottom, nav && getComputedStyle(nav).position === "fixed" ? nav.getBoundingClientRect().top : bottom,
@@ -100,11 +98,22 @@ export function BattleTip({ step, actor, move, onNext, onSkip, markSeen }: {
       frame = requestAnimationFrame(() => place(false));
     };
     const align = () => place(true);
+    let layoutWidth = innerWidth;
+    const onResize = () => {
+      // A height-only change during a scroll should not scroll the player back.
+      if (innerWidth === layoutWidth && getComputedStyle(commands).position === "fixed") {
+        update();
+      } else {
+        layoutWidth = innerWidth;
+        align();
+      }
+    };
     const resize = new ResizeObserver(align);
     [anchor, panel, commands].forEach(element => resize.observe(element));
     window.addEventListener("scroll", update, true);
-    window.visualViewport?.addEventListener("resize", align);
-    window.addEventListener("resize", align);
+    window.visualViewport?.addEventListener("resize", update);
+    window.visualViewport?.addEventListener("scroll", update);
+    window.addEventListener("resize", onResize);
     document.addEventListener("visibilitychange", align);
     align();
     const focus = step === "moves" ? commands.querySelector<HTMLElement>(".arena-move:not(:disabled), .arena-collapse[aria-expanded=false]") :
@@ -120,8 +129,9 @@ export function BattleTip({ step, actor, move, onNext, onSkip, markSeen }: {
       resize.disconnect();
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", update, true);
-      window.visualViewport?.removeEventListener("resize", align);
-      window.removeEventListener("resize", align);
+      window.visualViewport?.removeEventListener("resize", update);
+      window.visualViewport?.removeEventListener("scroll", update);
+      window.removeEventListener("resize", onResize);
       document.removeEventListener("visibilitychange", align);
     };
   }, [step, id, advance, markSeen]);

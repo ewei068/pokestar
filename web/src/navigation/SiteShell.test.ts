@@ -26,6 +26,51 @@ const shell = (rewardsAvailable = false) => createElement(AudioSettingsProvider,
 }) });
 
 describe("Jewel navigation", () => {
+  it("tracks both directions of a visible viewport change without accumulating the inset", () => {
+    const visual = Object.assign(new dom.window.EventTarget(), {
+      offsetLeft: 0, offsetTop: 0, width: 390, height: 844, scale: 1,
+    });
+    const style = document.createElement("style");
+    style.textContent = ".system-bar { position: fixed; }";
+    document.head.append(style);
+    Object.defineProperty(window, "visualViewport", { configurable: true, value: visual });
+    let frame: FrameRequestCallback | undefined;
+    Object.assign(window, {
+      requestAnimationFrame: (callback: FrameRequestCallback) => { frame = callback; return 1; },
+      cancelAnimationFrame: () => { frame = undefined; },
+    });
+    try {
+      const page = render(shell());
+      const nav = page.getByRole("navigation");
+      const app = nav.closest<HTMLElement>(".app")!;
+      const inset = () => parseFloat(app.style.getPropertyValue("--system-bar-inset")) || 0;
+      nav.getBoundingClientRect = () => new dom.window.DOMRect(0, 776 - inset(), 390, 68);
+      const change = (event: string, height: number, offsetTop: number) => {
+        Object.assign(visual, { height, offsetTop });
+        visual.dispatchEvent(new dom.window.Event(event));
+        assert.ok(frame);
+        frame(0);
+      };
+      change("resize", 764, 0);
+      assert.equal(inset(), 80);
+      change("scroll", 764, 30);
+      assert.equal(inset(), 50);
+      change("resize", 904, 0);
+      assert.equal(inset(), -60);
+      change("resize", 844, 0);
+      assert.equal(inset(), 0);
+      page.unmount();
+      assert.equal(app.style.getPropertyValue("--system-bar-inset"), "");
+    } finally {
+      cleanup();
+      style.remove();
+      Reflect.deleteProperty(window, "visualViewport");
+      for (const key of ["requestAnimationFrame", "cancelAnimationFrame"]) {
+        Reflect.deleteProperty(window, key);
+      }
+    }
+  });
+
   it("opens the support server invite from the header without leaving the current battle", async () => {
     const { SUPPORT_SERVER_INVITE } = createRequire(import.meta.url)("../../../src/config/helpConfig.js");
     const page = render(shell());

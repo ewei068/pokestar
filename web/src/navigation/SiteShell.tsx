@@ -1,5 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
+import { visibleBounds } from "../components/viewport";
 import { SettingsMenu } from "../settings/AudioSettings";
 import { DiscordLink } from "./DiscordLink";
 import { isAboutRoute, isCraftingRoute, isShopRoute, mainPages, navigationHref, routeHref } from "./routes";
@@ -16,6 +17,43 @@ export const SiteShell = ({ children, account, resources, rewardsAvailable, rewa
 }) => {
   const { route, followLink } = useSiteRoute();
   const content = useRef<HTMLDivElement>(null);
+  const navigation = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const bar = navigation.current!;
+    const shell = bar.closest<HTMLElement>(".app")!;
+    const visual = window.visualViewport;
+    if (!visual) return;
+    let inset = 0;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      // Some browsers already move fixed elements with their controls. Measure
+      // the remaining gap, accounting for the inset applied on the last frame.
+      const next = visual.scale === 1 && window.getComputedStyle(bar).position === "fixed" ?
+        Math.round(bar.getBoundingClientRect().bottom + inset - visibleBounds().bottom) : 0;
+      if (next === inset) return;
+      inset = next;
+      shell.style.setProperty("--system-bar-inset", `${inset}px`);
+    };
+    function schedule() {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    }
+    update();
+    visual.addEventListener("resize", schedule);
+    visual.addEventListener("scroll", schedule);
+    window.addEventListener("resize", schedule);
+    window.addEventListener("scroll", schedule);
+    window.addEventListener("pageshow", schedule);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      visual.removeEventListener("resize", schedule);
+      visual.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("pageshow", schedule);
+      shell.style.removeProperty("--system-bar-inset");
+    };
+  }, []);
   const currentUrl = new URL(window.location.href);
   const title = route.battleId ? "Battle" : isAboutRoute(currentUrl) ? "About" :
     isCraftingRoute(currentUrl) ? "Crafting" : isShopRoute(currentUrl) ? "Pokemart" : pageLabels[route.page];
@@ -47,7 +85,7 @@ export const SiteShell = ({ children, account, resources, rewardsAvailable, rewa
       </div>
     </header>
     <div className="site-layout">
-      <nav className="system-bar" aria-label="Main navigation">
+      <nav ref={navigation} className="system-bar" aria-label="Main navigation">
         {mainPages.map(page => <a key={page} data-tutorial-nav={page} href={(page === "rewards" && rewardsHrefOverride) || navigationHref(currentUrl, page)}
           aria-current={route.page === page ? "page" : undefined}
           aria-label={page === "rewards" && rewardsAvailable ? "Rewards, rewards available" : undefined}>

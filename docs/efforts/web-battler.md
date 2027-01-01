@@ -10,6 +10,19 @@ service contracts and final implementation sequencing remain future work;
 the approved ticket release cut is recorded below.
 The implementation and verification below describe the existing battle experience.
 
+**Mobile browser controls · 2026-12-31:** [#268](https://github.com/ewei068/pokestar/issues/268)
+measures the gap between the fixed navigation and the visible viewport. The
+bottom controls share that correction. Both tutorials reposition their callouts
+on visual viewport scroll and resize. Height changes during mobile battle
+scrolling preserve the player's scroll position.
+
+Chrome and WebKit with touch emulation reproduced a simulated 80 px clipping
+and a 60 px gap above the visible edge. After the fix, the bar tracked the edge
+within 1 px, the Rewards arrow stayed centered and the final row was tappable.
+The battle tutorial passed at five widths from 320 to 1280 px. All 270 web tests
+and the production build passed. Real browser toolbar animation and device
+safe areas still need a phone check.
+
 **Signed-out homepage · 2026-12-31:** [#272](https://github.com/ewei068/pokestar/issues/272)
 implements the [playable title screen](../design/signed-out-home/README.md).
 The public root offers three moves in a six-on-six battle with fixed outcomes.
