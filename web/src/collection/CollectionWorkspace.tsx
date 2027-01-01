@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Chevron } from "../components/Chevron";
+import { pageScrollTop } from "../components/viewport";
 import type { CollectionPage, CollectionQuery, Party, PlayerOperation, PokemonDetail, PokemonSummary } from "../player/types";
 import { PartyView, partyTargets } from "./PartyView";
 import { CollectionArtwork } from "./CollectionArtwork";
@@ -47,7 +48,7 @@ export function CollectionWorkspace(props: CollectionWorkspaceProps) {
         ? dock.getBoundingClientRect().top - 8
         : bar && bar.getBoundingClientRect().width > window.innerWidth / 2
           ? bar.getBoundingClientRect().top - 8 : window.innerHeight - 24;
-      const top = panelRef.current.getBoundingClientRect().top + window.scrollY;
+      const top = panelRef.current.getBoundingClientRect().top + pageScrollTop();
       setPanelHeight(Math.max(260, Math.min(820, bottom - top)));
     };
     resize();

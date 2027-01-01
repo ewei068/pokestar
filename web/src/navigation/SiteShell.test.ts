@@ -26,6 +26,25 @@ const shell = (rewardsAvailable = false) => createElement(AudioSettingsProvider,
 }) });
 
 describe("Jewel navigation", () => {
+  it("returns the iOS Chrome scroll container to the top when switching pages", async () => {
+    Object.defineProperty(window.navigator, "userAgent", { configurable: true, value: "Mozilla/5.0 (iPhone) CriOS/145.0" });
+    const style = document.createElement("style");
+    style.textContent = ".app.ios-chrome { overflow-y: auto; }";
+    document.head.append(style);
+    try {
+      const page = render(shell());
+      const app = page.getByRole("navigation").closest<HTMLElement>(".app")!;
+      app.scrollTop = 420;
+      app.scrollTo = () => { app.scrollTop = 0; };
+      await userEvent.setup({ document: dom.window.document }).click(page.getByRole("link", { name: "Rewards" }));
+      assert.equal(app.scrollTop, 0);
+      assert.ok(page.getByRole("heading", { name: "Rewards" }));
+    } finally {
+      style.remove();
+      Reflect.deleteProperty(window.navigator, "userAgent");
+    }
+  });
+
   it("tracks both directions of a visible viewport change without accumulating the inset", () => {
     const visual = Object.assign(new dom.window.EventTarget(), {
       offsetLeft: 0, offsetTop: 0, width: 390, height: 844, scale: 1,

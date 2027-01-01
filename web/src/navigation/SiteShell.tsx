@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
-import { visibleBounds } from "../components/viewport";
+import { pageScroller, visibleBounds } from "../components/viewport";
 import { SettingsMenu } from "../settings/AudioSettings";
 import { DiscordLink } from "./DiscordLink";
 import { isAboutRoute, isCraftingRoute, isShopRoute, mainPages, navigationHref, routeHref } from "./routes";
@@ -18,7 +18,9 @@ export const SiteShell = ({ children, account, resources, rewardsAvailable, rewa
   const { route, followLink } = useSiteRoute();
   const content = useRef<HTMLDivElement>(null);
   const navigation = useRef<HTMLElement>(null);
+  const iosChrome = /\bCriOS\//.test(window.navigator.userAgent);
   useLayoutEffect(() => {
+    if (iosChrome) return;
     const bar = navigation.current!;
     const shell = bar.closest<HTMLElement>(".app")!;
     const visual = window.visualViewport;
@@ -53,7 +55,7 @@ export const SiteShell = ({ children, account, resources, rewardsAvailable, rewa
       window.removeEventListener("pageshow", schedule);
       shell.style.removeProperty("--system-bar-inset");
     };
-  }, []);
+  }, [iosChrome]);
   const currentUrl = new URL(window.location.href);
   const title = route.battleId ? "Battle" : isAboutRoute(currentUrl) ? "About" :
     isCraftingRoute(currentUrl) ? "Crafting" : isShopRoute(currentUrl) ? "Pokemart" : pageLabels[route.page];
@@ -63,11 +65,11 @@ export const SiteShell = ({ children, account, resources, rewardsAvailable, rewa
     if (previous.current.title !== title || previous.current.route.page !== route.page ||
       previous.current.route.battleId !== route.battleId) {
       content.current?.focus();
-      window.scrollTo(0, 0);
+      pageScroller().scrollTo(0, 0);
     }
     previous.current = { route, title };
   }, [route, title]);
-  return <div className="app" onClick={followLink}>
+  return <div className={iosChrome ? "app ios-chrome" : "app"} onClick={followLink}>
     <a className="skip-link" href="#site-content" onClick={(event) => {
       event.preventDefault();
       content.current?.focus();

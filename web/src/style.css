@@ -180,11 +180,19 @@ h2 { font-size: 1rem; margin-bottom: .65rem; }
   .app { --system-bar-height: calc(var(--system-bar-size) + var(--system-bar-inset, 0px)); }
   .site-header { min-height: 68px; padding: 10px 16px; }
   .site-layout { display: block; min-height: calc(100vh - 68px); }
-  .site-content { padding-bottom: max(var(--system-bar-size), var(--system-bar-height)); }
+  .site-content { padding-bottom: calc(max(var(--system-bar-size), var(--system-bar-height)) + var(--tutorial-clearance, 0px)); }
+  .system-bar > .tutorial-pointer { position: absolute; }
   .system-bar { position: fixed; z-index: 25; bottom: var(--system-bar-inset, 0px); left: 0; right: 0; height: var(--system-bar-size);
     display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px;
     padding: 5px 8px calc(5px + env(safe-area-inset-bottom)); border: 0; border-top: 1px solid var(--site-line);
     background: #241f37; box-shadow: 0 -3px 12px #17112655; }
+  /* Keep the document still on iOS Chrome. The bar sticks to the app's own
+     scrollport, independent of the browser toolbar's fixed-layer offsets. */
+  html:has(.app.ios-chrome), body:has(.app.ios-chrome) { overflow: hidden; }
+  .app.ios-chrome { height: 100dvh; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; }
+  .ios-chrome .site-layout { min-height: calc(100dvh - 68px); }
+  .ios-chrome .system-bar { position: sticky; top: calc(100% - var(--system-bar-size)); bottom: auto;
+    margin-bottom: calc(-1 * var(--system-bar-size)); }
   .system-bar a { flex-direction: column; justify-content: center; gap: 3px; padding: 4px 0;
     min-height: 52px; font-size: .73rem; }
   .system-bar svg { width: 20px; height: 20px; }

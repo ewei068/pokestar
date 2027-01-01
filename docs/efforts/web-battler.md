@@ -10,18 +10,25 @@ service contracts and final implementation sequencing remain future work;
 the approved ticket release cut is recorded below.
 The implementation and verification below describe the existing battle experience.
 
-**Mobile browser controls · 2026-12-31:** [#268](https://github.com/ewei068/pokestar/issues/268)
-measures the gap between the fixed navigation and the visible viewport. The
-bottom controls share that correction. Both tutorials reposition their callouts
-on visual viewport scroll and resize. Height changes during mobile battle
-scrolling preserve the player's scroll position.
+**Mobile browser controls · 2026-12-31:** The first fix for
+[#268](https://github.com/ewei068/pokestar/issues/268) corrected a simulated
+gap between the fixed navigation and the visible viewport. The maintainer's
+iOS Chrome recording showed the bar clipped through its icons, the Welcome
+arrow detached and both missing after scrolling back. The
+[Chromium report](https://issues.chromium.org/issues/490150189) describes
+stale viewport measurements during toolbar changes.
 
-Chrome and WebKit with touch emulation reproduced a simulated 80 px clipping
-and a 60 px gap above the visible edge. After the fix, the bar tracked the edge
-within 1 px, the Rewards arrow stayed centered and the final row was tappable.
-The battle tutorial passed at five widths from 320 to 1280 px. All 270 web tests
-and the production build passed. Real browser toolbar animation and device
-safe areas still need a phone check.
+Mobile iOS Chrome now scrolls the game shell internally with sticky navigation.
+The browser toolbar may stay expanded. Mobile navigation callouts render inside
+the bar and reserve room for the last control. Other browsers retain the
+fixed navigation correction. Route resets, collection scroll restoration and
+battle alignment use the active scroll container.
+
+Chrome and WebKit touch emulation with an iOS Chrome user agent passed repeated
+scrolls, a deliberately stale visual height, rotation, simulated bottom padding,
+last-row taps, Rewards navigation and the battle tutorial. The regular battle
+tutorial passed at five widths from 320 to 1280 px. The real phone toolbar
+and safe area still need verification.
 
 **Signed-out homepage · 2026-12-31:** [#272](https://github.com/ewei068/pokestar/issues/272)
 implements the [playable title screen](../design/signed-out-home/README.md).

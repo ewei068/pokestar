@@ -12,10 +12,11 @@ filtered by `label:web-enhancement` for live progress. Follow the
 **Next** — Test the [signed-out homepage](../design/signed-out-home/README.md)
 for [#272](https://github.com/ewei068/pokestar/issues/272) with Discord sign-in.
 The maintainer approved #269, #273, #276 and #277.
-For [#268](https://github.com/ewei068/pokestar/issues/268), scroll down and back
-on a phone with the Welcome pointer visible. Check the bar against the browser
-controls, the arrow over Rewards, the final row and tap targets in both
-orientations. Repeat with the battle move tray open. See the
+For [#268](https://github.com/ewei068/pokestar/issues/268), repeat the recorded
+scrolls in iOS Chrome with the Welcome pointer visible. The browser controls
+may stay expanded with internal scrolling. Check the full bar, the arrow over
+Rewards, the final row and tap targets in both orientations. Repeat with the
+battle move tray open. See the
 [mobile browser controls results](web-battler.md) for simulated checks.
 Keep [#267](https://github.com/ewei068/pokestar/issues/267) paused (`needs-info`)
 until the maintainer provides reproduction details or a video. Resume from

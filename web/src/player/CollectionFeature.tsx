@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { ApiError } from "../http";
+import { pageScroller, pageScrollTop } from "../components/viewport";
 import { PartyPresetsFeature } from "../collection/PartyPresetsFeature";
 import { CollectionWorkspace } from "../collection/CollectionWorkspace";
 import { ReleaseReview } from "../collection/ReleaseReview";
@@ -68,7 +69,7 @@ export const CollectionFeature = () => {
         collectionView.current?.querySelectorAll<HTMLElement>(".collection-grid-scroll, .collection-inspect-scroll")
           .forEach((panel, index) => { panel.scrollTop = context.panels[index] || 0; });
         if (context.focus?.isConnected) context.focus.focus({ preventScroll: true });
-        window.scrollTo(0, context.scroll);
+        pageScroller().scrollTo(0, context.scroll);
       }, 0);
       previousSubpage.current = subpage;
       return () => window.clearTimeout(timer);
@@ -127,11 +128,11 @@ export const CollectionFeature = () => {
     const focus = document.activeElement instanceof HTMLElement && collectionView.current.contains(document.activeElement)
       ? document.activeElement : collectionView.current.querySelector<HTMLElement>(fallbackFocus);
     returnContext.current = { href: `${window.location.pathname}${window.location.search}${window.location.hash}`,
-      focus, scroll: window.scrollY,
+      focus, scroll: pageScrollTop(),
       panels: [...collectionView.current.querySelectorAll<HTMLElement>(".collection-grid-scroll, .collection-inspect-scroll")].map(panel => panel.scrollTop) };
     window.history.pushState({ ...window.history.state, [historyKey]: returnContext.current.href }, "", href);
     window.dispatchEvent(new window.PopStateEvent("popstate"));
-    window.scrollTo(0, 0);
+    pageScroller().scrollTo(0, 0);
   };
   const train = (id: string) => openSubpage(pokemonUpgradeHref(new URL(window.location.href), id), ".collection-train", "pokemonUpgradeFrom");
   const openPresets = () => openSubpage(partyPresetsHref(new URL(window.location.href)), ".collection-party-header-actions button", "partyPresetsFrom");

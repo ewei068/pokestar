@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { TutorialCallout } from "../components/TutorialCallout";
-import { visibleBounds } from "../components/viewport";
+import { pageScroller, visibleBounds } from "../components/viewport";
 import type { Step } from "./useBattleTutorial";
 import "./battle-tutorial.css";
 
@@ -48,7 +48,7 @@ export function BattleTip({ step, actor, move, onNext, onSkip, markSeen }: {
       const top = visibleTop + 8;
       const tray = commands.getBoundingClientRect();
       const fixed = getComputedStyle(commands).position === "fixed";
-      const floor = Math.min(bottom, nav && getComputedStyle(nav).position === "fixed" ? nav.getBoundingClientRect().top : bottom,
+      const floor = Math.min(bottom, nav && getComputedStyle(nav).position !== "static" ? nav.getBoundingClientRect().top : bottom,
         fixed && step !== "moves" ? tray.top : bottom) - 8;
       const gap = 15;
       panel.style.visibility = "hidden";
@@ -66,7 +66,7 @@ export function BattleTip({ step, actor, move, onNext, onSkip, markSeen }: {
         // Anchor the nearest legal team when the full field is taller than the viewport.
         const y = rect.height <= end - start ? clamp(rect.top, start, end - rect.height) :
           below ? end - rect.height : start;
-        window.scrollBy({ top: rect.top - y, behavior: "instant" });
+        pageScroller().scrollBy({ top: rect.top - y, behavior: "instant" });
         rect = target.getBoundingClientRect();
       }
       const cx = rect.left + rect.width / 2;

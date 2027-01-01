@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { usePlayer } from "../player/PlayerProvider";
 import { RewardList } from "../components/RewardList";
+import { pageScroller } from "../components/viewport";
 import { CollectionArtwork } from "../collection/CollectionArtwork";
 import { BattleList } from "../battles/BattleList";
 import { ApiError } from "../http";
@@ -75,7 +76,7 @@ export function PlayFeature() {
     || (view === "tower" && selection.floor != null);
   useEffect(() => {
     if (inspecting && window.matchMedia?.("(max-width:760px)").matches) {
-      window.scrollTo(0, 0);
+      pageScroller().scrollTo(0, 0);
       mobileBack.current?.focus();
     }
   }, [inspecting]);

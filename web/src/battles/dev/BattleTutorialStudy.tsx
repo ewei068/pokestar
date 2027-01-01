@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { pageScroller } from "../../components/viewport";
 import { SiteShell } from "../../navigation/SiteShell";
 import { BattleScreen } from "../BattleScreen";
 import { resetStudyTutorial } from "../useBattleTutorial";
@@ -30,7 +31,7 @@ export function BattleTutorialStudy() {
     const url = new URL(location.href);
     url.searchParams.set("turn", next);
     window.history.replaceState(null, "", url);
-    window.scrollTo(0, 0);
+    pageScroller().scrollTo(0, 0);
   }
   const session: BattleSession = {
     battle, selectedMoveId, inspectedPokemonId, loading: false, busy: false, error: null, notice,
