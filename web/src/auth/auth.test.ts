@@ -4,7 +4,7 @@ import { createElement, StrictMode } from "react";
 import { JSDOM } from "jsdom";
 import { LoginScreen } from "./LoginScreen";
 import { useAuth } from "./useAuth";
-import { loginReturnTo } from "./loginState";
+import { isHomeVisit, loginReturnTo } from "./loginState";
 import { getMe, logout, startLogin } from "../http";
 
 const dom = new JSDOM("<!doctype html><html><head><title>Pokestar Battles</title></head><body></body></html>", { url: "https://pokestar.example/" });
@@ -218,6 +218,17 @@ describe("sign-in recovery", () => {
     assert.ok(page.getByRole("heading", { name: "Couldn't sign you in" }));
     assert.doesNotMatch(page.getByRole("alert").textContent || "", /private-error/);
     assert.equal(page.getByRole("button", { name: "Opening Discord…" }).hasAttribute("disabled"), true);
+  });
+
+  it("offers the homepage for ordinary visits and keeps game destinations through sign-in", () => {
+    for (const path of ["/", "/#play", "/#highlights"]) {
+      assert.equal(isHomeVisit(new URL(path, "https://pokestar.example")), true);
+    }
+    for (const path of ["/?battle=one", "/?playView=tower#play", "/#catch", "/?moreView=about#more"]) {
+      assert.equal(isHomeVisit(new URL(path, "https://pokestar.example")), false);
+    }
+    assert.equal(loginReturnTo("/pokestar/", "", "#highlights"), "/pokestar/");
+    assert.equal(loginReturnTo("/pokestar/", "?battle=one", "#play"), "/pokestar/?battle=one#play");
   });
 
   it("preserves a hosted base path and battle query while removing prior login outcomes", () => {

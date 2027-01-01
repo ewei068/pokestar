@@ -1,0 +1,3 @@
+.home-preview-dialog { width: min(90%, 360px); padding: 0; background: var(--site-panel-solid); }
+.home-preview-dialog form { padding: 24px; }
+.home-preview-dialog::backdrop { background: #1f1539aa; }

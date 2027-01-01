@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import { baseCatalog } from "../../battles/dev/baseBattleFixture";
+import { catalog } from "./turn";
 import "./home-highlights.css";
 
 const asset = (path: string) => import.meta.env.BASE_URL + "images/" + path + ".png";
@@ -10,7 +10,7 @@ const discord = new URL("../../navigation/discord.svg", import.meta.url).href;
 function CatchReel() {
   return <div className="trail-reel">
     <div>{["448", "131", "407", "197", "94", "350", "149", "248"].map(id =>
-      <img key={id} src={baseCatalog.species[id].sprite} alt="" loading="lazy"
+      <img key={id} src={catalog.species[id].sprite} alt="" loading="lazy"
         onError={event => { if (!event.currentTarget.src.endsWith("poke-ball.png")) event.currentTarget.src = asset("items/poke-ball"); }} />)}
     </div>
   </div>;
@@ -46,15 +46,15 @@ function Tower() {
 }
 
 const moments = [
-  { id: "catch", title: "Catch rare Pokémon", scene: CatchReel, outcome: "Epic · Dragonite",
-    text: "Throw a Poké Ball and see who joins your team. You might even find a Shiny!" },
+  { id: "catch", title: "Pokémon gacha", scene: CatchReel, outcome: "Epic · Dragonite",
+    text: "Roll the gacha for rare and Shiny Pokémon." },
   { id: "forge", title: "Upgrade equipment", scene: Forge, outcome: "Power Bracer · Lv. 10",
-    text: "Spend Willpower Shards on a Power Bracer to boost your Pokémon’s Attack." },
+    text: "Fine-tune your Pokémon’s equipment to bring out its full potential." },
   { id: "climb", title: "Climb the Battle Tower", scene: Tower, outcome: "Floor 5 cleared!",
-    text: "Beat Palmer on the fifth floor to earn a Masterball. Think you can clear all 20?" },
+    text: "Clear all 20 floors for epic rewards." },
 ];
 
-export function HomeHighlights({ onSignIn }: { onSignIn: () => void }) {
+export function HomeHighlights({ onSignIn, pending, label }: { onSignIn: () => void; pending: boolean; label: string }) {
   const section = useRef<HTMLElement>(null);
   const [paused, setPaused] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -73,7 +73,7 @@ export function HomeHighlights({ onSignIn }: { onSignIn: () => void }) {
   }, []);
   return <section className="home-highlights" id="highlights" ref={section} aria-labelledby="trail-title"
     data-paused={paused || !visible}>
-    <h2 id="trail-title">Beyond the battlefield</h2>
+    <h2 id="trail-title">Game features</h2>
     <button type="button" className="trail-toggle ui-button" onClick={() => setPaused(!paused)}>
       <span aria-hidden="true">{paused ? "▶" : "Ⅱ"}</span>{paused ? "Play animations" : "Pause animations"}
     </button>
@@ -91,8 +91,8 @@ export function HomeHighlights({ onSignIn }: { onSignIn: () => void }) {
         <div><h3>{title}</h3><p>{text}</p></div>
       </div>)}
     </div>
-    <button type="button" className="trail-login ui-button ui-button--primary" onClick={onSignIn}>
-      <img src={discord} alt="" width="24" />Sign in with Discord to play
+    <button type="button" className="trail-login ui-button ui-button--primary" onClick={onSignIn} disabled={pending}>
+      <img src={discord} alt="" width="24" />{label}
     </button>
   </section>;
 }

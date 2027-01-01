@@ -21,7 +21,7 @@ export default defineConfig(({ mode, command }) => {
         const modules = Object.values(bundle).flatMap(output =>
           output.type === "chunk" ? Object.keys(output.modules) : []);
         const developmentModule = modules.find(id =>
-          /\/src\/battles\/dev\/|\.(?:test|spec)\.[jt]sx?(?:\?|$)|\/node_modules\/(?:@testing-library|jsdom|tsx|typescript)(?:\/|$)/
+          /\/src\/(?:auth|battles)\/dev\/|\.(?:test|spec)\.[jt]sx?(?:\?|$)|\/node_modules\/(?:@testing-library|jsdom|tsx|typescript)(?:\/|$)/
             .test(id.replaceAll("\\", "/")));
         if (developmentModule) this.error(`Development module included in production output: ${developmentModule}`);
       },

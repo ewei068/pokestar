@@ -27,4 +27,8 @@ export const readLoginResult = (search: string) => {
   return { error, completed, cleanSearch: clean ? `?${clean}` : "" };
 };
 
-export const loginReturnTo = (base: string, search: string, hash = "") => `${base}${readLoginResult(search).cleanSearch}${hash}`;
+export const isHomeVisit = ({ search, hash }: Pick<Location, "search" | "hash">) =>
+  !search && (!hash || hash === "#play" || hash === "#highlights");
+
+export const loginReturnTo = (base: string, search: string, hash = "") =>
+  `${base}${readLoginResult(search).cleanSearch}${hash === "#highlights" ? "" : hash}`;

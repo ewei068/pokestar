@@ -1,10 +1,9 @@
 # Signed-out homepage
 
-[Open the study](http://localhost:5173/?previewHome=1) for
+Open the [signed-out homepage](http://localhost:5173/) for
 [#272](https://github.com/ewei068/pokestar/issues/272). Run `npm run dev:web`
-from the primary checkout. The development preview uses a local battle and
-simulated sign-in. The existing sign-in route remains available at
-[localhost:5173](http://localhost:5173/).
+from the primary checkout. The [study](http://localhost:5173/?previewHome=1)
+uses the same page with a simulated sign-in dialog.
 
 ## The first impression
 
@@ -33,10 +32,10 @@ each attack. Select a Pokémon to see its current HP.
 
 The preview uses the [game's move definitions](../../../src/config/battleConfig.js)
 and [Typhlosion's move set](../../../src/config/pokemonConfig.js) for the
-choices. The demo's damage values are fixed. The [study source](../../../web/src/auth/dev/HomeStudy.tsx)
+choices. The demo's damage values are fixed. The [homepage source](../../../web/src/auth/home/HomePage.tsx)
 uses the battle grid and playback to show the effects and HP changes.
 
-## Beyond the battlefield
+## Game features
 
 Scroll down or choose **Explore Pokestar**. The second scene follows a
 trainer from catching an Epic Dragonite to upgrading a Power Bracer with
@@ -47,18 +46,19 @@ outcomes. Check the [Catch](../../../src/config/pokemonConfig.js),
 [tower](../../../src/config/npcConfig.js) data for the underlying rules.
 
 The page scrolls continuously, so a visitor can stop anywhere to watch a
-scene. The [three illustrations](../../../web/src/auth/dev/HomeHighlights.tsx)
+scene. The [three illustrations](../../../web/src/auth/home/HomeHighlights.tsx)
 loop every eight seconds and pause individually offscreen. **Pause animations**
 stops them together. Reduced motion shows their final states. The lower sign-in
-button opens the same preview dialog as the hero.
+button uses the same Discord sign-in flow as the hero.
 
 ## Sign-in and links
 
-The proposed public home is for a signed-out visitor opening the root page.
+The public home is for a signed-out visitor opening the root page.
 For a direct battle or another game link, keep the return destination through
 Discord sign-in. Preserve the existing recovery messages for cancelled,
-expired or failed sign-in and keep signed-in navigation intact. The study
-doesn't call the account API, award items or change a trainer's progress.
+expired or failed sign-in and keep signed-in navigation intact. The page
+checks the session before displaying the home screen. The demo battle runs
+locally and never sends a game action. The tower currently has 20 floors.
 
 The primary action starts web play through Discord. The secondary links lead
 to the [support server](https://discord.gg/ygVPUXeJXZ), the
@@ -73,9 +73,10 @@ first screen at 320 × 568, 390 × 844, 667 × 375, 768 × 1,024, 1,280 × 720
 and 1,440 × 900. On the shortest screens, scroll to the footer for the
 community and privacy links. The attack sequence, Skip, section link, pause,
 resume, reduced motion and both sign-in buttons worked in both engines.
-The study sent no account requests
-or game actions. The preview uses remote sprite URLs and plays silently.
+The study sent no account requests or game actions. The preview uses remote sprite URLs and plays silently.
 
-The regular app retained the signed-out screen, privacy link and battle
-return path through a simulated login failure, cancellation and missing
-session cookie. The production build and all 268 client tests passed.
+The signed-out root passed the same layout and playback checks. Both sign-in
+buttons use the existing login route. The section link returns to the game
+root after login. Simulated responses covered pending sign-in, cancellation,
+failure, missing session cookie and successful return to the game and a
+direct battle. The production build and all 269 client tests passed.

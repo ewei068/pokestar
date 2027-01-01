@@ -1,4 +1,4 @@
-import { baseBattle, baseCatalog, makePokemon, own, rival } from "../../battles/dev/baseBattleFixture";
+import { makePokemon, own, rival, sampleSpecies } from "../../battles/sampleRoster";
 import { applyEventView } from "../../battles/results/events";
 import type { BattleCatalog, BattleEvent, BattleResponse } from "../../battles/types";
 
@@ -12,15 +12,22 @@ const roster = [
   makePokemon("350", rival, 10, 178, 220, 42), makePokemon("59", rival, 11, 176, 202, 78),
 ];
 export const opening: BattleResponse = {
-  ...baseBattle, found: true, stateId: "home", updates: [],
-  view: { ...baseBattle.view, pokemon: Object.fromEntries(roster.map(mon => [mon.id, mon])),
+  battleId: "home", rulesetVersion: 2, revision: 1, status: "active", completionStatus: "none",
+  mode: { type: "Trainer battle" }, myTeamNames: [own], isMyTurn: true,
+  availableActions: { canSkip: false, moves: [] }, found: true, stateId: "home", updates: [],
+  view: { battleId: "home", ended: false, winner: null, turn: 1,
+    activePokemonId: own + "-157", weather: { duration: 0 }, pokemon: Object.fromEntries(roster.map(mon => [mon.id, mon])),
     teams: { [own]: { rows: 3, cols: 4, displayName: "You" }, [rival]: { rows: 3, cols: 4, displayName: "Rival" } } },
 };
 export const catalog: BattleCatalog = {
-  ...baseCatalog, moves: {
-    m52: { ...baseCatalog.moves.flamethrower, name: "Ember", tier: "Basic", power: 50 },
-    m53: { ...baseCatalog.moves.flamethrower, tier: "Power", power: 65, targetPattern: "Column" },
-    m284: { ...baseCatalog.moves.eruption, tier: "Ultimate", accuracy: 90, targetPattern: "Row" },
+  rulesetVersion: opening.rulesetVersion, species: sampleSpecies, effects: {}, abilities: {}, heldItems: {},
+  moves: {
+    m52: { name: "Ember", type: "fire", damageType: "Special", tier: "Basic", power: 50, accuracy: 100,
+      targetPattern: "Single", description: "Attack one Pokémon." },
+    m53: { name: "Flamethrower", type: "fire", damageType: "Special", tier: "Power", power: 65, accuracy: 100,
+      targetPattern: "Column", description: "Attack a column." },
+    m284: { name: "Eruption", type: "fire", damageType: "Special", tier: "Ultimate", power: 150, accuracy: 90,
+      targetPattern: "Row", description: "Attack the front row." },
   },
 };
 

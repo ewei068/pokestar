@@ -1,8 +1,9 @@
-import { useCallback } from "react";
+import { lazy, Suspense, useCallback } from "react";
 import { useIsMutating, useQuery } from "@tanstack/react-query";
 import { BattleFeature } from "./battles/BattleFeature";
 import { AudioSettingsProvider } from "./settings/AudioSettings";
 import { LoginScreen } from "./auth/LoginScreen";
+import { isHomeVisit } from "./auth/loginState";
 import { useAuth } from "./auth/useAuth";
 import { SiteShell, UnavailablePage } from "./navigation/SiteShell";
 import { TrainerAccount, TrainerResources, TrainerStatus } from "./trainer/TrainerAccount";
@@ -23,6 +24,7 @@ import { TutorialPointer, useTutorialGuidance } from "./rewards/TutorialPointer"
 import { tutorialLessons } from "./rewards/tutorialLessons";
 
 type Auth = ReturnType<typeof useAuth>;
+const HomePage = lazy(() => import("./auth/home/HomePage").then(module => ({ default: module.HomePage })));
 const ReadyContent = ({ auth }: { auth: Auth }) => {
   const data = usePlayer();
   const writing = useIsMutating({ mutationKey: [...data.prefix, "interaction"] }) > 0;
@@ -71,6 +73,11 @@ const AppContent = () => {
   const { state, pending, retry } = auth;
   if (state.kind === "ready") return <PlayerProvider key={state.userId} userId={state.userId}
     trainer={state.trainer} onAccountChanged={auth.refreshSession}><ReadyContent auth={auth} /></PlayerProvider>;
+  if (state.kind === "login" && !state.error && isHomeVisit(window.location)) {
+    return <Suspense fallback={<p role="status">Loading Pokestar…</p>}>
+      <HomePage onSignIn={retry} pending={pending === "login"} />
+    </Suspense>;
+  }
   return <SiteShell>{route => {
     const url = new URL(window.location.href);
     if (route.page === "more" && !isCraftingRoute(url) && !isShopRoute(url)) return <MorePage />;

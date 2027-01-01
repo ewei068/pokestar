@@ -9,8 +9,8 @@ and [Project 3](https://github.com/users/ewei068/projects/3/views/2)
 filtered by `label:web-enhancement` for live progress. Follow the
 [ticket workflow](../agents/issue-tracker.md#batch-workflow).
 
-**Next** — Review the [signed-out homepage study](../design/signed-out-home/README.md)
-for [#272](https://github.com/ewei068/pokestar/issues/272) before implementation.
+**Next** — Test the [signed-out homepage](../design/signed-out-home/README.md)
+for [#272](https://github.com/ewei068/pokestar/issues/272) with Discord sign-in.
 The maintainer approved #269, #273, #276 and #277.
 The next queued mobile task is [#268](https://github.com/ewei068/pokestar/issues/268).
 Keep [#267](https://github.com/ewei068/pokestar/issues/267) paused (`needs-info`)
