@@ -4,6 +4,41 @@ A player reports intermittent failures leaving Rewards or Play via the
 bottom bar. Selecting Gifts sometimes restores navigation. The cause is
 open. No behavior change was made during this investigation.
 
+## iOS Chrome recording and rapid taps · 2026-12-31
+
+The recording shows the public site. Around 1.3 seconds, Pokémon has the
+purple hover background while Play stays selected. At 4 seconds, More has
+the hover background while Rewards remains selected. At 16.1 seconds, Catch
+briefly highlights while Play stays selected. Scrolls intervene before some
+successful transitions. The recording shows the visual outcome only.
+
+The public bundle (index-MWLXF7d_.js) uses the fixed bar. The batch build at
+999084c uses the internal scroll container on iOS Chrome. Both delegate clicks
+to the same route handler. The hover rule changes the background and border.
+There is no application debounce or navigation lock. A tap can highlight a
+link without navigating if the browser never delivers a click. A click can
+also reach the handler and fail after it prevents the default action.
+
+The local diagnostic serves the two builds with the same read-only sample
+responses. The root uses the public bundle and /branch/ uses the batch build.
+The Mac receives event summaries at /log. Each row includes the build, run,
+elapsed milliseconds, event, event details, URL hash, selected tab, heading
+and history length. Pointer rows include the target and hit-tested tab.
+The log is held in memory and resets on restart.
+
+Chrome and WebKit emulated touch at 402 × 680 with an iOS Chrome user agent.
+Each build passed 70 transitions per engine, alternating the anchor, icon and
+text with 40–340 ms waits and periodic scrolling. All 280 reached the expected
+hash, active tab and heading. Back and Forward passed on both builds. These
+checks did not reproduce the phone failure.
+
+Two controlled probes produced the same visible symptom. A pointer sequence
+without a click left Play selected while Rewards hovered. An injected history
+exception left the same screen but recorded the click and error. WebKit also
+rejected the 101st scripted push in a burst of 100 within 10 seconds. That
+threshold is far above the recorded pace. Check the first missing event or
+exception on the device before choosing a fix.
+
 ## Baseline at 675bb82
 
 - [SiteShell](../../web/src/navigation/SiteShell.tsx) renders actual anchors

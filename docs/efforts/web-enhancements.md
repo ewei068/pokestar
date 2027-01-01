@@ -18,9 +18,10 @@ may stay expanded with internal scrolling. Check the full bar, the arrow over
 Rewards, the final row and tap targets in both orientations. Repeat with the
 battle move tray open. See the
 [mobile browser controls results](web-battler.md) for simulated checks.
-Keep [#267](https://github.com/ewei068/pokestar/issues/267) paused (`needs-info`)
-until the maintainer provides reproduction details or a video. Resume from
-the [navigation investigation](../verification/mobile-navigation.md) then.
+For [#267](https://github.com/ewei068/pokestar/issues/267), compare the first
+missed tap on iOS Chrome in the public and batch builds using the
+[navigation investigation](../verification/mobile-navigation.md).
+[#270](https://github.com/ewei068/pokestar/issues/270) tracks native selectors.
 
 ## Scope
 
